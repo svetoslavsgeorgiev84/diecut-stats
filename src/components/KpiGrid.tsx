@@ -9,8 +9,6 @@ interface KpiGridProps {
 }
 
 export function KpiGrid({ metrics, locale, t }: KpiGridProps) {
-  const reportedFormatted = formatDecimal(metrics.totalReportedHours, locale, 2);
-
   return (
     <section className="kpi-grid" aria-label="KPI">
       <article className="kpi-card">
