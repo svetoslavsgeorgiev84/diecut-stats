@@ -1,0 +1,29 @@
+{
+  "name": "diecut-stats",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Static client-side web application for visualizing die-cutting run statistics (Статистика тиражи / DieCut Stats)",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "chart.js": "4.6.2",
+    "papaparse": "5.7.1",
+    "react": "19.3.1",
+    "react-chartjs-2": "6.0.0",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/papaparse": "5.5.2",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
+  }
+}

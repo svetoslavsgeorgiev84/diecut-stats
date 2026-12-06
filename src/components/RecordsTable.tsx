@@ -1,0 +1,180 @@
+import { useEffect, useState } from 'react';
+import type { Locale, NormalizedProductionRecord } from '../types/production';
+import type { TranslationDictionary } from '../i18n/translations';
+import {
+  formatDate,
+  formatHoursAsClock,
+  formatInteger,
+} from '../i18n/formatters';
+
+interface RecordsTableProps {
+  readonly records: readonly NormalizedProductionRecord[];
+  readonly searchQuery: string;
+  readonly onSearchChange: (query: string) => void;
+  readonly onResetFilters: () => void;
+  readonly locale: Locale;
+  readonly t: TranslationDictionary;
+}
+
+export function RecordsTable({
+  records,
+  searchQuery,
+  onSearchChange,
+  onResetFilters,
+  locale,
+  t,
+}: RecordsTableProps) {
+  const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(25);
+
+  useEffect(() => {
+    setPage(1);
+  }, [records.length, searchQuery, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(records.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const endIndex = Math.min(startIndex + pageSize, records.length);
+  const pageRecords = records.slice(startIndex, endIndex);
+
+  const showingText = t.tableShowingRange
+    .replace('{from}', formatInteger(records.length === 0 ? 0 : startIndex + 1, locale))
+    .replace('{to}', formatInteger(endIndex, locale))
+    .replace('{total}', formatInteger(records.length, locale));
+
+  return (
+    <section className="table-card" aria-label={t.tableTitle}>
+      <div className="table-header">
+        <div>
+          <h2 className="section-title">{t.tableTitle}</h2>
+          <p className="table-disclaimer">{t.timeDisclaimerNote}</p>
+        </div>
+
+        <div className="table-controls">
+          <input
+            type="search"
+            className="filter-input table-search"
+            placeholder={t.tableSearchPlaceholder}
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            aria-label={t.tableSearchPlaceholder}
+          />
+          <label className="page-size-label">
+            <span>{t.tableRowsPerPage}:</span>
+            <select
+              className="filter-input page-size-select"
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value))}
+            >
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+              <option value={100}>100</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      {records.length === 0 ? (
+        <div className="no-results-box">
+          <h3>{t.noFilterResultsTitle}</h3>
+          <p>{t.noFilterResultsDescription}</p>
+          <button type="button" className="secondary-btn" onClick={onResetFilters}>
+            {t.resetFilters}
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="table-scroll">
+            <table className="records-table">
+              <thead>
+                <tr>
+                  <th>{t.columns.runNumber}</th>
+                  <th>{t.columns.date}</th>
+                  <th>{t.columns.orderNumber}</th>
+                  <th className="num-col">{t.columns.sheets}</th>
+                  <th className="num-col">{t.columns.runDuration}</th>
+                  <th className="num-col">{t.columns.reportedDuration}</th>
+                  <th className="num-col">{t.columns.itemsPerSheet}</th>
+                  <th className="num-col">{t.columns.totalItemsFormula}</th>
+                  <th className="num-col">{t.columns.speedFormula}</th>
+                  <th>{t.columns.material}</th>
+                  <th>{t.columns.machine}</th>
+                  <th className="num-col">{t.columns.nRunCount}</th>
+                  <th className="center-col">{t.columns.mySetup}</th>
+                  <th className="center-col">{t.columns.waste}</th>
+                  <th className="center-col">{t.columns.laminate}</th>
+                  <th className="center-col">{t.columns.palletLoading}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageRecords.map((rec) => (
+                  <tr key={rec.id} className={rec.isSetupOnly ? 'row-setup-only' : undefined}>
+                    <td>{rec.runNumberRaw ?? t.unknownValue}</td>
+                    <td className="nowrap">{formatDate(rec.date, locale, t.unknownValue)}</td>
+                    <td>{rec.orderNumber ?? t.unknownValue}</td>
+                    <td className="num-col">
+                      {rec.isSetupOnly ? (
+                        <span className="setup-only-pill">{t.badgeSetupOnly}</span>
+                      ) : (
+                        formatInteger(rec.sheets, locale, t.unknownValue)
+                      )}
+                    </td>
+                    <td className="num-col nowrap">
+                      {formatHoursAsClock(rec.runDurationHours, t.unknownValue)}
+                    </td>
+                    <td className="num-col nowrap">
+                      {formatHoursAsClock(rec.reportedDurationHours, t.unknownValue)}
+                    </td>
+                    <td className="num-col">
+                      {formatInteger(rec.itemsPerSheet, locale, t.unknownValue)}
+                    </td>
+                    <td className="num-col">
+                      {formatInteger(rec.computedItems, locale, t.unknownValue)}
+                    </td>
+                    <td className="num-col">
+                      {formatInteger(rec.rowSpeedSheetsPerHour, locale, t.unknownValue)}
+                    </td>
+                    <td>{rec.material ?? t.unknownValue}</td>
+                    <td className="nowrap">{rec.machine ?? t.unknownValue}</td>
+                    <td className="num-col">
+                      {formatInteger(rec.nRunValue, locale, t.unknownValue)}
+                    </td>
+                    <td className="center-col">{rec.isMySetup ? '☑' : t.unknownValue}</td>
+                    <td className="center-col">{rec.isWaste ? '☑' : t.unknownValue}</td>
+                    <td className="center-col">{rec.isLaminate ? '☑' : t.unknownValue}</td>
+                    <td className="center-col">{rec.isPalletLoading ? '☑' : t.unknownValue}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="pagination-bar">
+            <span className="pagination-info">{showingText}</span>
+            <div className="pagination-buttons">
+              <button
+                type="button"
+                className="secondary-btn"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                {t.tablePrevPage}
+              </button>
+              <span className="pagination-page-indicator">
+                {formatInteger(safePage, locale)} / {formatInteger(totalPages, locale)}
+              </span>
+              <button
+                type="button"
+                className="secondary-btn"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                {t.tableNextPage}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
