@@ -3,7 +3,7 @@ import type { Locale, NormalizedProductionRecord } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
 import {
   formatDate,
-  formatHoursAsClock,
+  // formatHoursAsClock,
   formatInteger,
 } from '../i18n/formatters';
 
@@ -19,13 +19,13 @@ interface RecordsTableProps {
 export function RecordsTable({
   records,
   searchQuery,
-  onSearchChange,
+  // onSearchChange,
   onResetFilters,
   locale,
   t,
 }: RecordsTableProps) {
   const [page, setPage] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(25);
+  const [pageSize, setPageSize] = useState<number>(100);
 
   useEffect(() => {
     setPage(1);
@@ -47,18 +47,9 @@ export function RecordsTable({
       <div className="table-header">
         <div>
           <h2 className="section-title">{t.tableTitle}</h2>
-          <p className="table-disclaimer">{t.timeDisclaimerNote}</p>
         </div>
 
         <div className="table-controls">
-          <input
-            type="search"
-            className="filter-input table-search"
-            placeholder={t.tableSearchPlaceholder}
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            aria-label={t.tableSearchPlaceholder}
-          />
           <label className="page-size-label">
             <span>{t.tableRowsPerPage}:</span>
             <select
@@ -90,18 +81,18 @@ export function RecordsTable({
                 <tr>
                   <th>{t.columns.runNumber}</th>
                   <th>{t.columns.date}</th>
-                  <th>{t.columns.orderNumber}</th>
+                  {/* <th>{t.columns.orderNumber}</th> */}
                   <th className="num-col">{t.columns.sheets}</th>
-                  <th className="num-col">{t.columns.runDuration}</th>
-                  <th className="num-col">{t.columns.reportedDuration}</th>
+                  {/* <th className="num-col">{t.columns.runDuration}</th>
+                  <th className="num-col">{t.columns.reportedDuration}</th> */}
                   <th className="num-col">{t.columns.itemsPerSheet}</th>
                   <th className="num-col">{t.columns.totalItemsFormula}</th>
                   <th className="num-col">{t.columns.speedFormula}</th>
                   <th>{t.columns.material}</th>
                   <th>{t.columns.machine}</th>
-                  <th className="num-col">{t.columns.nRunCount}</th>
+                  {/* <th className="num-col">{t.columns.nRunCount}</th> */}
                   <th className="center-col">{t.columns.mySetup}</th>
-                  <th className="center-col">{t.columns.waste}</th>
+                  {/* <th className="center-col">{t.columns.waste}</th> */}
                   <th className="center-col">{t.columns.laminate}</th>
                   <th className="center-col">{t.columns.palletLoading}</th>
                 </tr>
@@ -111,7 +102,7 @@ export function RecordsTable({
                   <tr key={rec.id} className={rec.isSetupOnly ? 'row-setup-only' : undefined}>
                     <td>{rec.runNumberRaw ?? t.unknownValue}</td>
                     <td className="nowrap">{formatDate(rec.date, locale, t.unknownValue)}</td>
-                    <td>{rec.orderNumber ?? t.unknownValue}</td>
+                    {/* <td>{rec.orderNumber ?? t.unknownValue}</td> */}
                     <td className="num-col">
                       {rec.isSetupOnly ? (
                         <span className="setup-only-pill">{t.badgeSetupOnly}</span>
@@ -119,12 +110,12 @@ export function RecordsTable({
                         formatInteger(rec.sheets, locale, t.unknownValue)
                       )}
                     </td>
-                    <td className="num-col nowrap">
+                    {/* <td className="num-col nowrap">
                       {formatHoursAsClock(rec.runDurationHours, t.unknownValue)}
                     </td>
                     <td className="num-col nowrap">
                       {formatHoursAsClock(rec.reportedDurationHours, t.unknownValue)}
-                    </td>
+                    </td> */}
                     <td className="num-col">
                       {formatInteger(rec.itemsPerSheet, locale, t.unknownValue)}
                     </td>
@@ -136,11 +127,11 @@ export function RecordsTable({
                     </td>
                     <td>{rec.material ?? t.unknownValue}</td>
                     <td className="nowrap">{rec.machine ?? t.unknownValue}</td>
-                    <td className="num-col">
+                    {/* <td className="num-col">
                       {formatInteger(rec.nRunValue, locale, t.unknownValue)}
-                    </td>
+                    </td> */}
                     <td className="center-col">{rec.isMySetup ? '☑' : t.unknownValue}</td>
-                    <td className="center-col">{rec.isWaste ? '☑' : t.unknownValue}</td>
+                    {/* <td className="center-col">{rec.isWaste ? '☑' : t.unknownValue}</td> */}
                     <td className="center-col">{rec.isLaminate ? '☑' : t.unknownValue}</td>
                     <td className="center-col">{rec.isPalletLoading ? '☑' : t.unknownValue}</td>
                   </tr>

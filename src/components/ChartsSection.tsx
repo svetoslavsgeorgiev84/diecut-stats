@@ -192,7 +192,10 @@ export function ChartsSection({ records, locale, t }: ChartsSectionProps) {
   );
 
   const machineRunsSorted = useMemo(
-    () => [...machineBuckets].sort((a, b) => b.reportedRuns - a.reportedRuns),
+    () =>
+      machineBuckets
+        .filter((m) => m.reportedRuns > 0)
+        .sort((a, b) => b.reportedRuns - a.reportedRuns),
     [machineBuckets]
   );
 
@@ -234,22 +237,22 @@ export function ChartsSection({ records, locale, t }: ChartsSectionProps) {
     [locale, t.unitRuns]
   );
 
-  const sheetsByMaterialData: ChartData<'bar', number[], string> = useMemo(
-    () => ({
-      labels: materialBuckets.map((m) => m.label),
+  const sheetsByMaterialData: ChartData<'bar', number[], string> = useMemo(() => {
+    const activeMaterials = materialBuckets.filter((m) => m.sheets > 0);
+    return {
+      labels: activeMaterials.map((m) => m.label),
       datasets: [
         {
           label: t.axisSheets,
-          data: materialBuckets.map((m) => m.sheets),
+          data: activeMaterials.map((m) => m.sheets),
           backgroundColor: 'rgba(30, 58, 95, 0.88)',
           borderColor: '#1E3A5F',
           borderWidth: 1,
           borderRadius: 5,
         },
       ],
-    }),
-    [materialBuckets, t.axisSheets]
-  );
+    };
+  }, [materialBuckets, t.axisSheets]);
 
   const sheetsByMaterialOptions: ChartOptions<'bar'> = useMemo(
     () => ({
@@ -283,7 +286,10 @@ export function ChartsSection({ records, locale, t }: ChartsSectionProps) {
   );
 
   const machineSetupsSorted = useMemo(
-    () => [...machineBuckets].sort((a, b) => b.mySetups - a.mySetups),
+    () =>
+      machineBuckets
+        .filter((m) => m.mySetups > 0)
+        .sort((a, b) => b.mySetups - a.mySetups),
     [machineBuckets]
   );
 
@@ -407,7 +413,6 @@ export function ChartsSection({ records, locale, t }: ChartsSectionProps) {
         <article className="chart-card">
           <div className="chart-card-header">
             <h3 className="chart-title">{t.chartRunsByMachineTitle}</h3>
-            <p className="chart-subtitle">{t.chartRunsByMachineSubtitle}</p>
           </div>
           <div className="chart-canvas-wrapper">
             {machineRunsSorted.length > 0 ? (
@@ -425,7 +430,7 @@ export function ChartsSection({ records, locale, t }: ChartsSectionProps) {
           </div>
           <div
             className="chart-canvas-wrapper"
-            style={{ height: `${Math.max(280, materialBuckets.length * 36)}px` }}
+            style={{ height: `${Math.max(280, materialBuckets.filter((m) => m.sheets > 0).length * 36)}px` }}
           >
             {materialBuckets.length > 0 ? (
               <Bar data={sheetsByMaterialData} options={sheetsByMaterialOptions} />
@@ -439,7 +444,6 @@ export function ChartsSection({ records, locale, t }: ChartsSectionProps) {
           <div className="chart-card-header chart-card-header-split">
             <div>
               <h3 className="chart-title">{t.chartSetupsTitle}</h3>
-              <p className="chart-subtitle">{t.chartSetupsSubtitle}</p>
             </div>
             <div className="segmented-control" role="group" aria-label={t.chartSetupsTitle}>
               <button

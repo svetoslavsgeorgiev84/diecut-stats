@@ -10,7 +10,6 @@ interface KpiGridProps {
 
 export function KpiGrid({ metrics, locale, t }: KpiGridProps) {
   const reportedFormatted = formatDecimal(metrics.totalReportedHours, locale, 2);
-  const runTimeSub = t.kpiRunTimeSub.replace('{reported}', reportedFormatted);
 
   return (
     <section className="kpi-grid" aria-label="KPI">
@@ -29,7 +28,6 @@ export function KpiGrid({ metrics, locale, t }: KpiGridProps) {
           {formatInteger(metrics.reportedRunsCount, locale)}{' '}
           <span className="kpi-unit">{t.unitRuns}</span>
         </div>
-        <span className="kpi-sub">{t.kpiRunsSub}</span>
       </article>
 
       <article className="kpi-card">
@@ -56,7 +54,6 @@ export function KpiGrid({ metrics, locale, t }: KpiGridProps) {
           {formatDecimal(metrics.totalProductionRunHours, locale, 2)}{' '}
           <span className="kpi-unit">{t.unitHours}</span>
         </div>
-        <span className="kpi-sub">{runTimeSub}</span>
       </article>
 
       <article className="kpi-card kpi-card-highlight">
@@ -76,7 +73,6 @@ export function KpiGrid({ metrics, locale, t }: KpiGridProps) {
           {formatInteger(metrics.mySetupCount, locale)}{' '}
           <span className="kpi-unit">{t.unitCount}</span>
         </div>
-        <span className="kpi-sub">{t.kpiSetupsSub}</span>
       </article>
     </section>
   );

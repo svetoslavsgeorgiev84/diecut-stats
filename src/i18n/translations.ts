@@ -95,7 +95,7 @@ export interface TranslationDictionary {
 export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
   bg: {
     appTitle: 'Статистика тиражи',
-    appSubtitle: 'Локална визуализация и анализ на данни от щанцоване (CSV)',
+    appSubtitle: 'Визуализация и анализ на данни от щанцоване',
     localBadge: '100% локално в браузъра',
     chooseCsvButton: 'Избери CSV файл',
     replaceCsvButton: 'Зареди друг CSV файл',
@@ -141,7 +141,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     kpiSetupsSub: 'Само клетки със стойност ☑',
     chartsSectionTitle: 'Графичен анализ',
     chartMonthlySheetsTitle: 'Месечни тиражни листи',
-    chartMonthlySheetsSubtitle: 'Общ брой производствени листи по месец',
+    chartMonthlySheetsSubtitle: 'Общ брой щанцовани листи по месец',
     chartMonthlyItemsTitle: 'Месечни общо изделия',
     chartMonthlyItemsSubtitle: 'Изчислени изделия (листи × изделия на лист) по месец',
     chartMonthlySpeedTitle: 'Претеглена скорост по месец',
@@ -149,7 +149,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     chartRunsByMachineTitle: 'Отчетени тиражи по машина',
     chartRunsByMachineSubtitle: 'Разпределение на сумата от „N – Тираж №“ по машина',
     chartSheetsByMaterialTitle: 'Тиражни листи по материал',
-    chartSheetsByMaterialSubtitle: 'Сравнение на обема листи по вид материал от CSV',
+    chartSheetsByMaterialSubtitle: 'Сравнение на обема листи по вид материал',
     chartSetupsTitle: 'Настройки от мен (☑)',
     chartSetupsSubtitle: 'Брой отбелязани настройки по избран разрез',
     chartSetupsByMonth: 'По месец',
@@ -184,7 +184,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     timeDisclaimerNote:
       'Забележка: „Тиражно време“ и „Отчетно време“ са отделни показатели в отчета; разликата между тях не се тълкува автоматично като престой.',
     footerNotice:
-      'DieCut Stats — статично клиентско приложение (React, TypeScript, Vite, Chart.js, PapaParse — лиценз MIT). Данните остават само в браузъра.',
+      'DieCut Stats (React, TypeScript, Vite, Chart.js, PapaParse).',
     columns: {
       runNumber: 'Тиражи №',
       date: 'Дата',
@@ -221,7 +221,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
   },
   en: {
     appTitle: 'DieCut Stats',
-    appSubtitle: 'Local browser visualization and analysis of die-cutting CSV exports',
+    appSubtitle: 'Visualization and analysis of die-cutting',
     localBadge: '100% local in browser',
     chooseCsvButton: 'Choose CSV file',
     replaceCsvButton: 'Load another CSV file',

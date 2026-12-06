@@ -88,16 +88,14 @@ export function FileUploadBar({
               {formatInteger(loadState.dataset.totalDataRows, locale)}
             </strong>
           </div>
-          <div className="file-meta-item">
-            <span className="file-meta-label">{t.warningsCountLabel}:</span>
-            <strong
-              className={`file-meta-value ${
-                loadState.dataset.warnings.length > 0 ? 'text-warning' : 'text-ok'
-              }`}
-            >
-              {formatInteger(loadState.dataset.warnings.length, locale)}
-            </strong>
-          </div>
+          {loadState.dataset.warnings.length > 0 && (
+            <div className="file-meta-item">
+              <span className="file-meta-label">{t.warningsCountLabel}:</span>
+              <strong className="file-meta-value text-warning">
+                {formatInteger(loadState.dataset.warnings.length, locale)}
+              </strong>
+            </div>
+          )}
         </div>
       )}
     </section>

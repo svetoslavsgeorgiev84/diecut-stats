@@ -22,7 +22,6 @@ export function Header({ locale, onLocaleChange, t }: HeaderProps) {
           <div>
             <div className="app-title-row">
               <h1 className="app-title">{t.appTitle}</h1>
-              <span className="local-badge">{t.localBadge}</span>
             </div>
             <p className="app-subtitle">{t.appSubtitle}</p>
           </div>
