@@ -202,7 +202,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     timeDisclaimerNote:
       'Забележка: „Тиражно време“ и „Отчетно време“ са отделни показатели в отчета; разликата между тях не се тълкува автоматично като престой.',
     footerNotice:
-      'DieCut Stats (React, TypeScript, Vite, Chart.js, PapaParse).',
+      'DieCut Stats (React, TypeScript, Vite, Chart.js, PapaParse) | Разработчици: Svetoslav Georgiev & Gemini Hydrogen.',
     columns: {
       runNumber: 'Тиражи №',
       date: 'Дата',
@@ -337,7 +337,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     timeDisclaimerNote:
       'Note: “Run time” and “Reported time” are distinct indicators; their difference is not automatically interpreted as downtime.',
     footerNotice:
-      'DieCut Stats — static client-side application (React, TypeScript, Vite, Chart.js, PapaParse — MIT Licensed). Data remains strictly in your browser.',
+      'DieCut Stats (React, TypeScript, Vite, Chart.js, PapaParse) | Developers: Svetoslav Georgiev & Gemini Hydrogen.',
     columns: {
       runNumber: 'Run # (Тиражи №)',
       date: 'Date (Дата)',
