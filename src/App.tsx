@@ -63,6 +63,7 @@ export default function App() {
 
   const rawCsvRef = useRef<RawCsvSource | null>(null);
   const t = TRANSLATIONS[locale];
+  const role = getRoleFromSession(authSession);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -272,16 +273,18 @@ export default function App() {
         <Header locale={locale} onLocaleChange={setLocale} t={t} />
 
         <main className="app-main">
-          <FileUploadBar
-            loadState={loadState}
-            locale={locale}
-            t={t}
-            role={getRoleFromSession(authSession)}
-            hasLocalCache={hasLocalCache}
-            onFileSelected={handleFileSelected}
-            onDownloadEncrypted={handleDownloadEncrypted}
-            onClearLocalCache={handleClearLocalCache}
-          />
+          {role === 'admin' && (
+            <FileUploadBar
+              loadState={loadState}
+              locale={locale}
+              t={t}
+              role={role}
+              hasLocalCache={hasLocalCache}
+              onFileSelected={handleFileSelected}
+              onDownloadEncrypted={handleDownloadEncrypted}
+              onClearLocalCache={handleClearLocalCache}
+            />
+          )}
 
           {loadState.status === 'error' && (
             <section className="error-card" role="alert">
