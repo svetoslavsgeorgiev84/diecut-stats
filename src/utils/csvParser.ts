@@ -304,6 +304,9 @@ export function parseProductionCsv(csvText: string, fileName: string): ParseCsvO
 
     const runNumberRaw = getCell(rawRow, columnMap, 'runNumber') || null;
     const dateRaw = getCell(rawRow, columnMap, 'date');
+
+    if (dateRaw === '') { return; }
+
     const orderNumber = getCell(rawRow, columnMap, 'orderNumber') || null;
     const sheetsRaw = getCell(rawRow, columnMap, 'sheets');
     const runDurationRaw = getCell(rawRow, columnMap, 'runDuration');
