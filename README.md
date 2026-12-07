@@ -50,19 +50,19 @@ npm run dev
 
 # Build for production
 npm run build
+```
 
 ---
 
-Updating Production Data (public/tiraji.enc)
-Open the application and unlock it using the Admin PIN.
+## Updating Production Data (`public/tiraji.enc`)
 
-Click Choose CSV file (or Replace CSV file) and select the latest export from Google Sheets.
-
-Click Download encrypted (tiraji.enc) to save the newly encrypted archive.
-
-Replace public/tiraji.enc in the repository and push to main — GitHub Actions will automatically deploy the updated dataset.
+1. Open the application and unlock it using the Admin PIN.
+2. Click **Choose CSV file** (or **Replace CSV file**) and select the latest export from Google Sheets.
+3. Click **Download encrypted (`tiraji.enc`)** to save the newly encrypted archive.
+4. Replace `public/tiraji.enc` in the repository and push to `main` — GitHub Actions will automatically deploy the updated dataset.
 
 ---
 
-Authors
-Built by Svetoslav Georgiev & Gemini Hydrogen.
+## Authors
+
+Built by **Svetoslav Georgiev** & **Gemini Hydrogen**.
