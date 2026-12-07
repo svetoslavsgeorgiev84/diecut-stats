@@ -1,41 +1,68 @@
-DieCut Stats v1.0
+# DieCut Stats v1.0
 
-Уеб приложение за визуализация и анализ на производствени данни от автоматични и полуавтоматични щанцоващи машини, експортирани от Google Sheets (.csv). Работи 100% в браузъра (client-side) без външен сървър или база данни.
-🔗 Жива версия (GitHub Pages): svetoslavsgeorgiev84.github.io/diecut-stats
+A client-side web application for visualizing and analyzing production data from automatic and semi-automatic die-cutting machines, exported from Google Sheets (`.csv`). Runs **100% in the browser** with no external server or database.
 
-Основни функционалности (v1.0)
-    • Двуролев ПИН достъп и заключване на сесията:
-        ◦ Начален екран със замъглен фон (backdrop-filter: blur) и проверка чрез SHA-256 хешове.
-        ◦ Състоянието на отключване се пази в sessionStorage за текущия таб (оцелява при F5, заключва се автоматично при затваряне на таба).
-        ◦ Роля Гост: преглед на филтри, KPI показатели, графики и таблица със записи.
-        ◦ Роля Администратор: достъп до качване на нови .csv файлове, управление на локалния кеш и експорт на криптиран архив (tiraji.enc).
-    • Клиентско криптиране (Web Crypto API):
-        ◦ Използва PBKDF2 + AES-GCM (256-bit) с двойно обвиване на ключа (Key Wrapping), така че един и същ криптиран файл public/tiraji.enc се декриптира автоматично както от гости, така и от администратора.
-        ◦ При зареждане на нов .csv от администратора данните се кешират криптирани в localStorage и могат да бъдат изтеглени като готов tiraji.enc с един клик.
-    • Интелигентен CSV парсер:
-        ◦ Пълна поддръжка на UTF-8 (вкл. BOM) и автоматично разпознаване на колони.
-        ◦ Автоматично пропускане на празни шаблонни редове без попълнена дата и извеждане на предупреждения при невалидни стойности.
-    • KPI показатели, филтри и графики:
-        ◦ Компактни KPI карти: общо щанцовани листи, брой тиражи, настройки, тиражно време, претеглена скорост (листи/час), общо изделия и брак/отпадък.
-        ◦ Интерактивно филтриране по период (От дата / До дата), машина, материал и текстово търсене.
-        ◦ Графики с автоматично скриване на празни категории и нулеви легенди.
-    • Двуезичен и адаптивен интерфейс:
-        ◦ Мигновено превключване между Български (BG) и English (EN).
-        ◦ Оптимизиран изглед за десктоп и мобилни екрани.
+🔗 **Live App (GitHub Pages):** [svetoslavsgeorgiev84.github.io/diecut-stats](https://svetoslavsgeorgiev84.github.io/diecut-stats/)
 
-Технологичен стек
-    • React 19 + TypeScript + Vite
-    • Chart.js 4 (react-chartjs-2) — интерактивни графики
-    • PapaParse — локално парсване на CSV файлове
-    • Web Crypto API — вградено в браузъра криптиране без външни библиотеки
-    • GitHub Actions — автоматично компилиране и публикуване в GitHub Pages
+---
 
-Локално стартиране
-# Инсталиране на зависимостите
+## Key Features (v1.0)
+
+* **Dual-Role PIN Access & Session Lock:**
+  * Blurred lock screen (`backdrop-filter: blur`) with SHA-256 PIN hash verification.
+  * Unlocked state persists in `sessionStorage` for the active browser tab (survives page refreshes and locks automatically when the tab is closed).
+  * **Guest Role:** View filters, KPI cards, charts, and the detailed records table.
+  * **Admin Role:** Full access to upload new `.csv` files, manage local cache, and export an encrypted data archive (`tiraji.enc`).
+* **Client-Side Encryption (`Web Crypto API`):**
+  * Uses `PBKDF2` + `AES-GCM` (256-bit) with dual key wrapping so a single `public/tiraji.enc` archive can be decrypted automatically by both Guest and Admin roles.
+  * Uploading a new `.csv` as an Admin caches the encrypted archive in `localStorage` and allows one-click download of an updated `tiraji.enc` file.
+* **Smart CSV Parser:**
+  * Full UTF-8 (including BOM) support with automatic column mapping.
+  * Automatically skips empty template rows without a date and surfaces validation warnings for malformed entries.
+* **KPI Metrics, Filters & Interactive Charts:**
+  * Compact KPI summary cards: total die-cut sheets, reported runs, setups, run duration, weighted speed (sheets/hour), total pieces, and waste/rejects.
+  * Interactive filtering by date range (`Start Date` / `End Date`), machine, material, and text search.
+  * Dynamic charts that automatically omit empty categories and zero-count legend items.
+* **Bilingual & Responsive UI:**
+  * Instant switching between **Bulgarian (BG)** and **English (EN)**.
+  * Responsive layout optimized for both desktop and mobile viewports.
+
+---
+
+## Tech Stack
+
+* **React 19** + **TypeScript** + **Vite**
+* **Chart.js 4** (`react-chartjs-2`) — interactive data visualizations
+* **PapaParse** — local in-browser CSV parsing
+* **Web Crypto API** — native browser cryptography with zero third-party crypto dependencies
+* **GitHub Actions** — automated build and deployment to GitHub Pages
+
+---
+
+## Local Development
+
+```bash
+# Install dependencies
 npm install
 
-# Стартиране в режим на разработка
+# Start development server
 npm run dev
 
-# Компилиране за продукция
+# Build for production
 npm run build
+
+---
+
+Updating Production Data (public/tiraji.enc)
+Open the application and unlock it using the Admin PIN.
+
+Click Choose CSV file (or Replace CSV file) and select the latest export from Google Sheets.
+
+Click Download encrypted (tiraji.enc) to save the newly encrypted archive.
+
+Replace public/tiraji.enc in the repository and push to main — GitHub Actions will automatically deploy the updated dataset.
+
+---
+
+Authors
+Built by Svetoslav Georgiev & Gemini Hydrogen.
