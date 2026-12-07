@@ -1,5 +1,12 @@
 export type Locale = 'bg' | 'en';
 
+export type UserRole = 'guest' | 'admin';
+
+export interface AuthSession {
+  readonly role: UserRole;
+  readonly pin: string;
+}
+
 export type ExpectedColumnKey =
   | 'runNumber'
   | 'date'

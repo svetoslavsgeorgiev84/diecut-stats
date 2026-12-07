@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { ChangeEvent } from 'react';
-import type { LoadState, Locale } from '../types/production';
+import type { LoadState, Locale, UserRole } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
 import { formatInteger } from '../i18n/formatters';
 
@@ -8,14 +8,22 @@ interface FileUploadBarProps {
   readonly loadState: LoadState;
   readonly locale: Locale;
   readonly t: TranslationDictionary;
+  readonly role: UserRole | null;
+  readonly hasLocalCache: boolean;
   readonly onFileSelected: (file: File) => void;
+  readonly onDownloadEncrypted: () => void;
+  readonly onClearLocalCache: () => void;
 }
 
 export function FileUploadBar({
   loadState,
   locale,
   t,
+  role,
+  hasLocalCache,
   onFileSelected,
+  onDownloadEncrypted,
+  onClearLocalCache,
 }: FileUploadBarProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -66,6 +74,26 @@ export function FileUploadBar({
           </svg>
           <span>{isLoaded ? t.replaceCsvButton : t.chooseCsvButton}</span>
         </button>
+
+        {role === 'admin' && isLoaded && (
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={onDownloadEncrypted}
+          >
+            {t.downloadEncryptedButton}
+          </button>
+        )}
+
+        {hasLocalCache && isLoaded && (
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={onClearLocalCache}
+          >
+            {t.clearLocalCacheButton}
+          </button>
+        )}
 
         {loadState.status === 'loading' && (
           <span className="status-pill status-loading" role="status">

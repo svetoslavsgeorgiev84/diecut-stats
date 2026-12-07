@@ -4,6 +4,15 @@ export interface TranslationDictionary {
   readonly appTitle: string;
   readonly appSubtitle: string;
   readonly localBadge: string;
+  readonly pinDialogTitle: string;
+  readonly pinDialogSubtitle: string;
+  readonly pinInputLabel: string;
+  readonly pinInputPlaceholder: string;
+  readonly pinSubmitButton: string;
+  readonly pinCheckingButton: string;
+  readonly pinErrorInvalid: string;
+  readonly downloadEncryptedButton: string;
+  readonly clearLocalCacheButton: string;
   readonly chooseCsvButton: string;
   readonly replaceCsvButton: string;
   readonly loadingFile: string;
@@ -97,6 +106,15 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     appTitle: 'Статистика тиражи',
     appSubtitle: 'Визуализация и анализ на данни от щанцоване',
     localBadge: '100% локално в браузъра',
+    pinDialogTitle: 'Достъп до DieCut Stats',
+    pinDialogSubtitle: 'Въведете ПИН код за преглед на статистиката.',
+    pinInputLabel: 'ПИН код',
+    pinInputPlaceholder: 'Въведете ПИН код…',
+    pinSubmitButton: 'Отключи',
+    pinCheckingButton: 'Проверка…',
+    pinErrorInvalid: 'Невалиден ПИН код. Опитайте отново.',
+    downloadEncryptedButton: 'Изтегли криптиран (tiraji.enc)',
+    clearLocalCacheButton: 'Изчисти локалния кеш',
     chooseCsvButton: 'Избери CSV файл',
     replaceCsvButton: 'Зареди друг CSV файл',
     loadingFile: 'Обработка на CSV файла в браузъра…',
@@ -223,6 +241,15 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     appTitle: 'DieCut Stats',
     appSubtitle: 'Visualization and analysis of die-cutting',
     localBadge: '100% local in browser',
+    pinDialogTitle: 'Access DieCut Stats',
+    pinDialogSubtitle: 'Enter a PIN code to view the statistics.',
+    pinInputLabel: 'PIN code',
+    pinInputPlaceholder: 'Enter PIN code…',
+    pinSubmitButton: 'Unlock',
+    pinCheckingButton: 'Verifying…',
+    pinErrorInvalid: 'Invalid PIN code. Please try again.',
+    downloadEncryptedButton: 'Download encrypted (tiraji.enc)',
+    clearLocalCacheButton: 'Clear local cache',
     chooseCsvButton: 'Choose CSV file',
     replaceCsvButton: 'Load another CSV file',
     loadingFile: 'Parsing CSV file locally in your browser…',
