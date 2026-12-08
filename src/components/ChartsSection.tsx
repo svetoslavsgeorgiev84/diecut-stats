@@ -844,7 +844,6 @@ export function ChartsSection({ records, locale, t }: ChartsSectionProps) {
         <article className="chart-card chart-card-wide">
           <div className="chart-card-header">
             <h3 className="chart-title">{t.chartSheetsByMaterialTitle}</h3>
-            <p className="chart-subtitle">{t.chartSheetsByMaterialSubtitle}</p>
           </div>
           <div
             className="chart-canvas-wrapper"

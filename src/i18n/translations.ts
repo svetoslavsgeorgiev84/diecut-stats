@@ -61,7 +61,6 @@ export interface TranslationDictionary {
   readonly chartMonthlySpeedTitle: string;
   readonly chartRunsByMachineTitle: string;
   readonly chartSheetsByMaterialTitle: string;
-  readonly chartSheetsByMaterialSubtitle: string;
   readonly chartSetupsTitle: string;
   readonly chartSetupsByMonth: string;
   readonly chartSetupsByMachine: string;
@@ -163,7 +162,6 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     chartMonthlySpeedTitle: 'Претеглена скорост по месец',
     chartRunsByMachineTitle: 'Отчетени тиражи по машина',
     chartSheetsByMaterialTitle: 'Тиражни листи по материал',
-    chartSheetsByMaterialSubtitle: 'Сравнение на обема листи по вид материал',
     chartSetupsTitle: 'Настройки от мен',
     chartSetupsByMonth: 'По месец',
     chartSetupsByMachine: 'По машина',
@@ -296,7 +294,6 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     chartMonthlySpeedTitle: 'Weighted Speed by Month',
     chartRunsByMachineTitle: 'Reported Runs by Machine',
     chartSheetsByMaterialTitle: 'Die-Cut Sheets by Material',
-    chartSheetsByMaterialSubtitle: 'Sheet volume comparison by raw CSV material label',
     chartSetupsTitle: 'Setups by me',
     chartSetupsByMonth: 'By month',
     chartSetupsByMachine: 'By machine',
