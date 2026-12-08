@@ -1,4 +1,4 @@
-# DieCut Stats v1.0
+# DieCut Stats v1.1
 
 A client-side web application for visualizing and analyzing production data from automatic and semi-automatic die-cutting machines, exported from Google Sheets (`.csv`). Runs **100% in the browser** with no external server or database.
 
@@ -6,7 +6,7 @@ A client-side web application for visualizing and analyzing production data from
 
 ---
 
-## Key Features (v1.0)
+## Key Features (v1.1)
 
 * **Dual-Role Password Access & Session Lock:**
   * Blurred lock screen (`backdrop-filter: blur`) with SHA-256 password hash verification.
@@ -65,4 +65,4 @@ npm run build
 
 ## Authors
 
-Built by **Svetoslav Georgiev** & **Gemini Hydrogen**.
+Built by **Svetoslav Georgiev**, **Gemini Hydrogen** & **GPT-6 Luna**.
