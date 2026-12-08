@@ -1,13 +1,14 @@
-import type { Locale } from '../types/production';
+import type { AppPage, Locale } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
 
 interface HeaderProps {
   readonly locale: Locale;
+  readonly activePage: AppPage;
   readonly onLocaleChange: (locale: Locale) => void;
   readonly t: TranslationDictionary;
 }
 
-export function Header({ locale, onLocaleChange, t }: HeaderProps) {
+export function Header({ locale, activePage, onLocaleChange, t }: HeaderProps) {
   return (
     <header className="app-header">
       <div className="app-header-inner">
@@ -26,6 +27,23 @@ export function Header({ locale, onLocaleChange, t }: HeaderProps) {
             <p className="app-subtitle">{t.appSubtitle}</p>
           </div>
         </div>
+
+        <nav className="app-nav" aria-label={t.mainNavigationLabel}>
+          <a
+            className={`app-nav-link ${activePage === 'analytics' ? 'active' : ''}`}
+            href="#/analytics"
+            aria-current={activePage === 'analytics' ? 'page' : undefined}
+          >
+            {t.analyticsTab}
+          </a>
+          <a
+            className={`app-nav-link ${activePage === 'planning' ? 'active' : ''}`}
+            href="#/planning"
+            aria-current={activePage === 'planning' ? 'page' : undefined}
+          >
+            {t.planningTab}
+          </a>
+        </nav>
 
         <div className="lang-switcher" role="group" aria-label="Language switcher">
           <button

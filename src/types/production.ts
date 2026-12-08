@@ -1,5 +1,7 @@
 export type Locale = 'bg' | 'en';
 
+export type AppPage = 'analytics' | 'planning';
+
 export type UserRole = 'guest' | 'admin';
 
 export interface AuthSession {
@@ -64,6 +66,54 @@ export interface NormalizedProductionRecord {
   readonly isLaminate: boolean;
   readonly isPalletLoading: boolean;
   readonly isSetupOnly: boolean;
+}
+
+export type DieToolType = 'new' | 'existing';
+
+export type MatchConfidenceLevel = 'exact' | 'core' | 'material' | 'machine' | 'none';
+
+export interface PlanningInput {
+  readonly jobName: string;
+  readonly machine: string;
+  readonly material: string;
+  readonly sheets: number;
+  readonly itemsPerSheet: number | null;
+  readonly toolType: DieToolType;
+  readonly isLaminate: boolean;
+  readonly isPalletLoading: boolean;
+  readonly isWaste: boolean;
+}
+
+export interface PlanningEstimate {
+  readonly input: PlanningInput;
+  readonly confidence: MatchConfidenceLevel;
+  readonly matchedRunCount: number;
+  readonly matchedSetupCount: number;
+  readonly weightedSpeed: number;
+  readonly optimisticSpeed: number;
+  readonly conservativeSpeed: number;
+  readonly estimatedSetupHours: number;
+  readonly estimatedRunHours: number;
+  readonly optimisticTotalHours: number;
+  readonly expectedTotalHours: number;
+  readonly conservativeTotalHours: number;
+  readonly totalPieces: number | null;
+  readonly referenceRecords: readonly NormalizedProductionRecord[];
+}
+
+export interface MachineComparisonItem {
+  readonly machine: string;
+  readonly weightedSpeed: number;
+  readonly estimatedSetupHours: number;
+  readonly estimatedRunHours: number;
+  readonly expectedTotalHours: number;
+  readonly matchedRunCount: number;
+  readonly confidence: MatchConfidenceLevel;
+}
+
+export interface PlannedQueueItem {
+  readonly id: string;
+  readonly estimate: PlanningEstimate;
 }
 
 export type CsvErrorCode =

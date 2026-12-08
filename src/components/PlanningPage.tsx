@@ -1,0 +1,793 @@
+import { useEffect, useMemo, useState } from 'react';
+import type {
+  DieToolType,
+  MatchConfidenceLevel,
+  Locale,
+  NormalizedProductionRecord,
+  PlannedQueueItem,
+  PlanningEstimate,
+  PlanningInput,
+} from '../types/production';
+import type { TranslationDictionary } from '../i18n/translations';
+import { formatDate, formatDecimal, formatHoursAsClock, formatInteger } from '../i18n/formatters';
+import { compareMachinesForJob, estimateProductionJob } from '../utils/planningEngine';
+
+const PLANNING_QUEUE_STORAGE_KEY = 'diecut-stats.planningQueue';
+const DEFAULT_MACHINE = 'SH-1060SE';
+
+interface PlanningPageProps {
+  readonly records: readonly NormalizedProductionRecord[];
+  readonly availableMachines: readonly string[];
+  readonly availableMaterials: readonly string[];
+  readonly locale: Locale;
+  readonly t: TranslationDictionary;
+}
+
+type SerializedProductionRecord = Omit<NormalizedProductionRecord, 'date'> & {
+  readonly date: string | null;
+};
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+function isNullableFiniteNumber(value: unknown): value is number | null {
+  return value === null || (typeof value === 'number' && Number.isFinite(value));
+}
+
+function isSerializedProductionRecord(value: unknown): value is SerializedProductionRecord {
+  if (!isObject(value)) {
+    return false;
+  }
+
+  const dateIsValid =
+    value.date === null ||
+    (typeof value.date === 'string' && !Number.isNaN(Date.parse(value.date)));
+
+  return (
+    typeof value.id === 'string' &&
+    typeof value.rowNumber === 'number' &&
+    Number.isFinite(value.rowNumber) &&
+    isNullableString(value.runNumberRaw) &&
+    dateIsValid &&
+    isNullableString(value.dateIso) &&
+    isNullableString(value.monthKey) &&
+    isNullableString(value.orderNumber) &&
+    isNullableFiniteNumber(value.sheets) &&
+    isNullableFiniteNumber(value.runDurationHours) &&
+    isNullableFiniteNumber(value.reportedDurationHours) &&
+    isNullableFiniteNumber(value.itemsPerSheet) &&
+    isNullableFiniteNumber(value.computedItems) &&
+    isNullableFiniteNumber(value.rowSpeedSheetsPerHour) &&
+    isNullableString(value.material) &&
+    isNullableString(value.machine) &&
+    isNullableFiniteNumber(value.nRunValue) &&
+    typeof value.isMySetup === 'boolean' &&
+    typeof value.isWaste === 'boolean' &&
+    typeof value.isLaminate === 'boolean' &&
+    typeof value.isPalletLoading === 'boolean' &&
+    typeof value.isSetupOnly === 'boolean'
+  );
+}
+
+function hydrateProductionRecord(value: unknown): NormalizedProductionRecord | null {
+  if (!isSerializedProductionRecord(value)) {
+    return null;
+  }
+
+  const { date, ...record } = value;
+  const parsedDate = date === null ? null : new Date(date);
+  if (parsedDate !== null && Number.isNaN(parsedDate.getTime())) {
+    return null;
+  }
+
+  return { ...record, date: parsedDate };
+}
+
+function isToolType(value: unknown): value is DieToolType {
+  return value === 'new' || value === 'existing';
+}
+
+function isConfidenceLevel(value: unknown): value is MatchConfidenceLevel {
+  return (
+    value === 'exact' ||
+    value === 'core' ||
+    value === 'material' ||
+    value === 'machine' ||
+    value === 'none'
+  );
+}
+
+function isPlanningInput(value: unknown): value is PlanningInput {
+  return (
+    isObject(value) &&
+    typeof value.jobName === 'string' &&
+    typeof value.machine === 'string' &&
+    typeof value.material === 'string' &&
+    typeof value.sheets === 'number' &&
+    Number.isFinite(value.sheets) &&
+    value.sheets >= 0 &&
+    isNullableFiniteNumber(value.itemsPerSheet) &&
+    (value.itemsPerSheet === null || value.itemsPerSheet >= 0) &&
+    isToolType(value.toolType) &&
+    typeof value.isLaminate === 'boolean' &&
+    typeof value.isPalletLoading === 'boolean' &&
+    typeof value.isWaste === 'boolean'
+  );
+}
+
+function isNonNegativeFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function hydrateQueueItem(value: unknown): PlannedQueueItem | null {
+  if (!isObject(value) || typeof value.id !== 'string' || !isObject(value.estimate)) {
+    return null;
+  }
+
+  const estimate = value.estimate;
+  if (
+    !isPlanningInput(estimate.input) ||
+    !isConfidenceLevel(estimate.confidence) ||
+    typeof estimate.matchedRunCount !== 'number' ||
+    !Number.isInteger(estimate.matchedRunCount) ||
+    estimate.matchedRunCount < 0 ||
+    typeof estimate.matchedSetupCount !== 'number' ||
+    !Number.isInteger(estimate.matchedSetupCount) ||
+    estimate.matchedSetupCount < 0 ||
+    !isNonNegativeFiniteNumber(estimate.weightedSpeed) ||
+    !isNonNegativeFiniteNumber(estimate.optimisticSpeed) ||
+    !isNonNegativeFiniteNumber(estimate.conservativeSpeed) ||
+    !isNonNegativeFiniteNumber(estimate.estimatedSetupHours) ||
+    !isNonNegativeFiniteNumber(estimate.estimatedRunHours) ||
+    !isNonNegativeFiniteNumber(estimate.optimisticTotalHours) ||
+    !isNonNegativeFiniteNumber(estimate.expectedTotalHours) ||
+    !isNonNegativeFiniteNumber(estimate.conservativeTotalHours) ||
+    !(estimate.totalPieces === null || isNonNegativeFiniteNumber(estimate.totalPieces)) ||
+    !Array.isArray(estimate.referenceRecords)
+  ) {
+    return null;
+  }
+
+  const referenceRecords: NormalizedProductionRecord[] = [];
+  for (const reference of estimate.referenceRecords) {
+    const hydrated = hydrateProductionRecord(reference);
+    if (hydrated === null) {
+      return null;
+    }
+    referenceRecords.push(hydrated);
+  }
+
+  const restoredEstimate: PlanningEstimate = {
+    input: estimate.input,
+    confidence: estimate.confidence,
+    matchedRunCount: estimate.matchedRunCount,
+    matchedSetupCount: estimate.matchedSetupCount,
+    weightedSpeed: estimate.weightedSpeed,
+    optimisticSpeed: estimate.optimisticSpeed,
+    conservativeSpeed: estimate.conservativeSpeed,
+    estimatedSetupHours: estimate.estimatedSetupHours,
+    estimatedRunHours: estimate.estimatedRunHours,
+    optimisticTotalHours: estimate.optimisticTotalHours,
+    expectedTotalHours: estimate.expectedTotalHours,
+    conservativeTotalHours: estimate.conservativeTotalHours,
+    totalPieces: estimate.totalPieces,
+    referenceRecords,
+  };
+
+  return { id: value.id, estimate: restoredEstimate };
+}
+
+function loadQueueFromStorage(): readonly PlannedQueueItem[] {
+  try {
+    const stored = window.localStorage.getItem(PLANNING_QUEUE_STORAGE_KEY);
+    if (stored === null) {
+      return [];
+    }
+
+    const parsed: unknown = JSON.parse(stored);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+
+    const queue: PlannedQueueItem[] = [];
+    for (const candidate of parsed) {
+      const item = hydrateQueueItem(candidate);
+      if (item !== null) {
+        queue.push(item);
+      }
+    }
+    return queue;
+  } catch {
+    return [];
+  }
+}
+
+function getDefaultMachine(availableMachines: readonly string[]): string {
+  if (availableMachines.includes(DEFAULT_MACHINE)) {
+    return DEFAULT_MACHINE;
+  }
+  return availableMachines[0] ?? DEFAULT_MACHINE;
+}
+
+function createQueueId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `plan-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function formatHours(hours: number, locale: Locale, unit: string): string {
+  return `${formatDecimal(hours, locale, 2)} ${unit} · ${formatHoursAsClock(hours)}`;
+}
+
+function formatFlag(value: boolean): string {
+  return value ? '✓' : '—';
+}
+
+export function PlanningPage({
+  records,
+  availableMachines,
+  availableMaterials,
+  locale,
+  t,
+}: PlanningPageProps) {
+  const [input, setInput] = useState<PlanningInput>(() => ({
+    jobName: '',
+    machine: getDefaultMachine(availableMachines),
+    material: availableMaterials[0] ?? '',
+    sheets: 5000,
+    itemsPerSheet: null,
+    toolType: 'new',
+    isLaminate: false,
+    isPalletLoading: false,
+    isWaste: false,
+  }));
+  const [queue, setQueue] = useState<readonly PlannedQueueItem[]>(loadQueueFromStorage);
+  const [shiftLengthHours, setShiftLengthHours] = useState<number>(8);
+
+  useEffect(() => {
+    setInput((current) => ({
+      ...current,
+      machine: availableMachines.includes(current.machine)
+        ? current.machine
+        : getDefaultMachine(availableMachines),
+      material: availableMaterials.includes(current.material)
+        ? current.material
+        : (availableMaterials[0] ?? ''),
+    }));
+  }, [availableMachines, availableMaterials]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PLANNING_QUEUE_STORAGE_KEY, JSON.stringify(queue));
+    } catch {
+      // Ignore unavailable storage or quota errors; the in-memory queue still works.
+    }
+  }, [queue]);
+
+  const estimate = useMemo(() => estimateProductionJob(records, input), [records, input]);
+  const machineComparison = useMemo(
+    () => compareMachinesForJob(records, input),
+    [records, input]
+  );
+
+  const confidenceLabels: Readonly<Record<MatchConfidenceLevel, string>> = {
+    exact: t.planningConfidenceExact,
+    core: t.planningConfidenceCore,
+    material: t.planningConfidenceMaterial,
+    machine: t.planningConfidenceMachine,
+    none: t.planningConfidenceNone,
+  };
+
+  const fastestMachine = machineComparison.reduce<string | null>((fastest, item) => {
+    if (fastest === null) {
+      return item.machine;
+    }
+    const fastestItem = machineComparison.find((candidate) => candidate.machine === fastest);
+    return fastestItem === undefined || item.weightedSpeed > fastestItem.weightedSpeed
+      ? item.machine
+      : fastest;
+  }, null);
+
+  const queueTotals = useMemo(
+    () =>
+      queue.reduce(
+        (totals, item) => ({
+          sheets: totals.sheets + item.estimate.input.sheets,
+          setupHours: totals.setupHours + item.estimate.estimatedSetupHours,
+          runHours: totals.runHours + item.estimate.estimatedRunHours,
+          totalHours: totals.totalHours + item.estimate.expectedTotalHours,
+        }),
+        { sheets: 0, setupHours: 0, runHours: 0, totalHours: 0 }
+      ),
+    [queue]
+  );
+
+  const totalPiecesEntered = input.itemsPerSheet !== null && input.itemsPerSheet > 0;
+  const canAddToPlan = Number.isFinite(input.sheets) && input.sheets > 0 && input.machine !== '';
+
+  const updateInput = (changes: Partial<PlanningInput>) => {
+    setInput((current) => ({ ...current, ...changes }));
+  };
+
+  const handleAddToPlan = () => {
+    if (!canAddToPlan) {
+      return;
+    }
+    setQueue((current) => [...current, { id: createQueueId(), estimate }]);
+  };
+
+  const handleRemoveFromPlan = (id: string) => {
+    setQueue((current) => current.filter((item) => item.id !== id));
+  };
+
+  const handleMoveInPlan = (index: number, direction: -1 | 1) => {
+    setQueue((current) => {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= current.length) {
+        return current;
+      }
+
+      const reordered = [...current];
+      const [moved] = reordered.splice(index, 1);
+      if (moved === undefined) {
+        return current;
+      }
+      reordered.splice(targetIndex, 0, moved);
+      return reordered;
+    });
+  };
+
+  return (
+    <div className="planning-page">
+      <div className="planning-layout">
+        <section className="planning-card planning-form-card">
+          <div className="planning-section-heading">
+            <div>
+              <h2 className="section-title">{t.planningTab}</h2>
+            </div>
+          </div>
+
+          <div className="planning-form-grid">
+            <label className="planning-field planning-field-wide">
+              <span className="filter-label">{t.planningJobName}</span>
+              <input
+                className="filter-input"
+                type="text"
+                value={input.jobName}
+                onChange={(event) => updateInput({ jobName: event.target.value })}
+                placeholder={t.planningJobName}
+              />
+            </label>
+
+            <label className="planning-field">
+              <span className="filter-label">{t.planningMachine}</span>
+              <select
+                className="filter-input"
+                value={input.machine}
+                onChange={(event) => updateInput({ machine: event.target.value })}
+              >
+                {availableMachines.length === 0 && <option value={input.machine}>{input.machine}</option>}
+                {availableMachines.map((machine) => (
+                  <option key={machine} value={machine}>
+                    {machine}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="planning-field">
+              <span className="filter-label">{t.planningMaterial}</span>
+              <select
+                className="filter-input"
+                value={input.material}
+                onChange={(event) => updateInput({ material: event.target.value })}
+              >
+                {availableMaterials.length === 0 && <option value="">{t.unknownValue}</option>}
+                {availableMaterials.map((material) => (
+                  <option key={material} value={material}>
+                    {material}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="planning-field">
+              <span className="filter-label">{t.planningSheets}</span>
+              <input
+                className="filter-input"
+                type="number"
+                min="1"
+                step="1"
+                required
+                value={input.sheets === 0 ? '' : input.sheets}
+                onChange={(event) =>
+                  updateInput({ sheets: event.target.value === '' ? 0 : Number(event.target.value) })
+                }
+              />
+            </label>
+
+            <label className="planning-field">
+              <span className="filter-label">{t.planningItemsPerSheet}</span>
+              <input
+                className="filter-input"
+                type="number"
+                min="1"
+                step="1"
+                value={input.itemsPerSheet ?? ''}
+                onChange={(event) =>
+                  updateInput({
+                    itemsPerSheet: event.target.value === '' ? null : Number(event.target.value),
+                  })
+                }
+              />
+              {totalPiecesEntered && estimate.totalPieces !== null && (
+                <span className="planning-input-hint">
+                  {t.planningTotalPieces}: {formatInteger(estimate.totalPieces, locale)}
+                </span>
+              )}
+            </label>
+
+            <fieldset className="planning-field planning-field-wide planning-tool-fieldset">
+              <legend className="filter-label">{t.planningToolLabel}</legend>
+              <div className="planning-tool-options">
+                <label className={`planning-tool-option ${input.toolType === 'new' ? 'active' : ''}`}>
+                  <input
+                    type="radio"
+                    name="planning-tool-type"
+                    value="new"
+                    checked={input.toolType === 'new'}
+                    onChange={() => updateInput({ toolType: 'new' })}
+                  />
+                  <span>{t.planningToolNew}</span>
+                </label>
+                <label
+                  className={`planning-tool-option ${input.toolType === 'existing' ? 'active' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="planning-tool-type"
+                    value="existing"
+                    checked={input.toolType === 'existing'}
+                    onChange={() => updateInput({ toolType: 'existing' })}
+                  />
+                  <span>{t.planningToolExisting}</span>
+                </label>
+              </div>
+              <p className="planning-help-text">{t.planningToolHelp}</p>
+            </fieldset>
+
+            <fieldset className="planning-field planning-field-wide planning-flags-fieldset">
+              <legend className="filter-label">{t.planningFlagsLabel}</legend>
+              <div className="planning-checkbox-row">
+                <label className="planning-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={input.isLaminate}
+                    onChange={(event) => updateInput({ isLaminate: event.target.checked })}
+                  />
+                  <span>{t.planningLaminate}</span>
+                </label>
+                <label className="planning-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={input.isPalletLoading}
+                    onChange={(event) => updateInput({ isPalletLoading: event.target.checked })}
+                  />
+                  <span>{t.planningPalletLoading}</span>
+                </label>
+                <label className="planning-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={input.isWaste}
+                    onChange={(event) => updateInput({ isWaste: event.target.checked })}
+                  />
+                  <span>{t.planningWaste}</span>
+                </label>
+              </div>
+            </fieldset>
+          </div>
+
+          <button
+            type="button"
+            className="primary-btn planning-add-button"
+            onClick={handleAddToPlan}
+            disabled={!canAddToPlan}
+          >
+            <span aria-hidden="true">＋</span>
+            {t.planningAddToShiftPlan}
+          </button>
+        </section>
+
+        <div className="planning-results-column">
+          <section className="planning-card planning-estimate-card">
+            <div className="planning-section-heading planning-result-heading">
+              <div>
+                <h2 className="planning-total-time">
+                  {formatHours(estimate.expectedTotalHours, locale, t.unitHours)}
+                </h2>
+                <p className="planning-result-caption">{t.planningExpectedTotalTime}</p>
+              </div>
+              <span className={`confidence-badge confidence-${estimate.confidence}`}>
+                {confidenceLabels[estimate.confidence]}
+              </span>
+            </div>
+
+            <div className="planning-time-breakdown">
+              <div>
+                <span>{t.planningSetupTime}</span>
+                <strong>{formatHours(estimate.estimatedSetupHours, locale, t.unitHours)}</strong>
+              </div>
+              <span className="planning-breakdown-plus" aria-hidden="true">+</span>
+              <div>
+                <span>{t.planningRunTime}</span>
+                <strong>{formatHours(estimate.estimatedRunHours, locale, t.unitHours)}</strong>
+              </div>
+            </div>
+
+            <div className="planning-range" aria-label={t.planningExpectedTotalTime}>
+              <div>
+                <span>{t.planningOptimisticTime}</span>
+                <strong>{formatHours(estimate.optimisticTotalHours, locale, t.unitHours)}</strong>
+              </div>
+              <div className="planning-range-center">
+                <span>{t.planningExpectedTotalTime}</span>
+                <strong>{formatHours(estimate.expectedTotalHours, locale, t.unitHours)}</strong>
+              </div>
+              <div>
+                <span>{t.planningConservativeTime}</span>
+                <strong>{formatHours(estimate.conservativeTotalHours, locale, t.unitHours)}</strong>
+              </div>
+            </div>
+
+            <div className="planning-result-metrics">
+              <div className="planning-metric-box">
+                <span>{t.planningForecastSpeed}</span>
+                <strong>
+                  {formatDecimal(estimate.weightedSpeed, locale, 2)} {t.unitSheetsPerHour}
+                </strong>
+              </div>
+              {totalPiecesEntered && estimate.totalPieces !== null && (
+                <div className="planning-metric-box">
+                  <span>{t.planningTotalPieces}</span>
+                  <strong>{formatInteger(estimate.totalPieces, locale)}</strong>
+                </div>
+              )}
+            </div>
+
+            <div className="planning-evidence-counts">
+              <span>
+                {t.planningMatchedRunCount}: <strong>{formatInteger(estimate.matchedRunCount, locale)}</strong>
+              </span>
+              <span>
+                {t.planningMatchedSetupCount}: <strong>{formatInteger(estimate.matchedSetupCount, locale)}</strong>
+              </span>
+            </div>
+          </section>
+
+          <section className="planning-card planning-comparison-card">
+            <div className="planning-section-heading">
+              <h2 className="section-title">{t.planningMachineComparison}</h2>
+            </div>
+            {machineComparison.length === 0 ? (
+              <p className="planning-empty-message">{t.planningEmptyComparison}</p>
+            ) : (
+              <div className="table-scroll planning-table-scroll">
+                <table className="planning-table">
+                  <thead>
+                    <tr>
+                      <th>{t.columns.machine}</th>
+                      <th className="num-col">{t.kpiSpeedTitle}</th>
+                      <th className="num-col">{t.planningSetupTime}</th>
+                      <th className="num-col">{t.planningRunTime}</th>
+                      <th className="num-col">{t.planningExpectedTotalTime}</th>
+                      <th className="num-col">{t.planningMatchedRunCount}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {machineComparison.map((item) => {
+                      const isSelected = item.machine === input.machine;
+                      const isFastest = item.machine === fastestMachine;
+                      return (
+                        <tr
+                          key={item.machine}
+                          className={`${isSelected ? 'machine-row-selected' : ''} ${isFastest ? 'machine-row-fastest' : ''}`}
+                        >
+                          <td>
+                            <span className="planning-machine-name">{item.machine}</span>
+                            <span className="planning-machine-badges">
+                              {isSelected && <span className="planning-marker selected">{t.planningCurrentMachine}</span>}
+                              {isFastest && <span className="planning-marker fastest">{t.planningFastestMachine}</span>}
+                            </span>
+                          </td>
+                          <td className="num-col">{formatDecimal(item.weightedSpeed, locale, 2)}</td>
+                          <td className="num-col nowrap">{formatHours(item.estimatedSetupHours, locale, t.unitHours)}</td>
+                          <td className="num-col nowrap">{formatHours(item.estimatedRunHours, locale, t.unitHours)}</td>
+                          <td className="num-col nowrap">{formatHours(item.expectedTotalHours, locale, t.unitHours)}</td>
+                          <td className="num-col">{formatInteger(item.matchedRunCount, locale)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <details className="planning-card planning-references-card">
+            <summary>
+              <span>{t.planningReferenceRuns}</span>
+              <span className="planning-reference-count">{formatInteger(estimate.referenceRecords.length, locale)}</span>
+            </summary>
+            {estimate.referenceRecords.length === 0 ? (
+              <p className="planning-empty-message">{t.planningNoReferenceRuns}</p>
+            ) : (
+              <div className="table-scroll planning-table-scroll">
+                <table className="planning-table planning-reference-table">
+                  <thead>
+                    <tr>
+                      <th>{t.columns.date}</th>
+                      <th>{t.columns.orderNumber}</th>
+                      <th>{t.columns.material}</th>
+                      <th className="num-col">{t.columns.sheets}</th>
+                      <th className="num-col">{t.columns.runDuration}</th>
+                      <th className="num-col">{t.columns.speedFormula}</th>
+                      <th className="center-col">{t.columns.laminate}</th>
+                      <th className="center-col">{t.columns.palletLoading}</th>
+                      <th className="center-col">{t.columns.waste}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {estimate.referenceRecords.map((record) => {
+                      const speed =
+                        record.rowSpeedSheetsPerHour ??
+                        (record.sheets !== null && record.runDurationHours !== null
+                          ? record.sheets / record.runDurationHours
+                          : null);
+                      return (
+                        <tr key={record.id}>
+                          <td className="nowrap">{formatDate(record.date, locale, t.unknownValue)}</td>
+                          <td>{record.orderNumber ?? t.unknownValue}</td>
+                          <td>{record.material ?? t.unknownValue}</td>
+                          <td className="num-col">{formatInteger(record.sheets, locale, t.unknownValue)}</td>
+                          <td className="num-col nowrap">{formatHoursAsClock(record.runDurationHours, t.unknownValue)}</td>
+                          <td className="num-col">{formatDecimal(speed, locale, 2, t.unknownValue)}</td>
+                          <td className="center-col">{formatFlag(record.isLaminate)}</td>
+                          <td className="center-col">{formatFlag(record.isPalletLoading)}</td>
+                          <td className="center-col">{formatFlag(record.isWaste)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </details>
+        </div>
+      </div>
+
+      <section className="planning-card planning-queue-card">
+        <div className="planning-section-heading planning-queue-heading">
+          <div>
+            <span className="planning-eyebrow">{t.planningShiftPlanTitle}</span>
+            <h2 className="section-title">{t.planningQueueTitle}</h2>
+          </div>
+          <div className="planning-shift-control">
+            <label htmlFor="planning-shift-length">{t.planningShiftLengthHours}</label>
+            <input
+              id="planning-shift-length"
+              className="filter-input"
+              type="number"
+              min="0.25"
+              step="0.25"
+              value={shiftLengthHours === 0 ? '' : shiftLengthHours}
+              onChange={(event) =>
+                setShiftLengthHours(event.target.value === '' ? 0 : Number(event.target.value))
+              }
+            />
+          </div>
+        </div>
+
+        {queue.length === 0 ? (
+          <p className="planning-empty-message">{t.planningEmptyQueue}</p>
+        ) : (
+          <ol className="planning-queue-list">
+            {queue.map((item, index) => (
+              <li className="planning-queue-item" key={item.id}>
+                <div className="planning-queue-order">{formatInteger(index + 1, locale)}</div>
+                <div className="planning-queue-main">
+                  <strong>{item.estimate.input.jobName.trim() || item.estimate.input.material || t.planningJobName}</strong>
+                  <span>
+                    {item.estimate.input.machine} · {formatInteger(item.estimate.input.sheets, locale)} {t.unitSheets}
+                  </span>
+                </div>
+                <div className="planning-queue-time">
+                  <strong>{formatHours(item.estimate.expectedTotalHours, locale, t.unitHours)}</strong>
+                  <span>
+                    {t.planningSetupTime}: {formatDecimal(item.estimate.estimatedSetupHours, locale, 2)} {t.unitHours}
+                    {' · '}
+                    {t.planningRunTime}: {formatDecimal(item.estimate.estimatedRunHours, locale, 2)} {t.unitHours}
+                  </span>
+                </div>
+                <div className="planning-queue-actions">
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={t.planningMoveUp}
+                    title={t.planningMoveUp}
+                    disabled={index === 0}
+                    onClick={() => handleMoveInPlan(index, -1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={t.planningMoveDown}
+                    title={t.planningMoveDown}
+                    disabled={index === queue.length - 1}
+                    onClick={() => handleMoveInPlan(index, 1)}
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn danger"
+                    aria-label={t.planningRemoveItem}
+                    title={t.planningRemoveItem}
+                    onClick={() => handleRemoveFromPlan(item.id)}
+                  >
+                    ×
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        <div className="planning-summary-grid">
+          <div>
+            <span>{t.planningTotalSheets}</span>
+            <strong>{formatInteger(queueTotals.sheets, locale)} {t.unitSheets}</strong>
+          </div>
+          <div>
+            <span>{t.planningTotalSetupHours}</span>
+            <strong>{formatHours(queueTotals.setupHours, locale, t.unitHours)}</strong>
+          </div>
+          <div>
+            <span>{t.planningTotalRunHours}</span>
+            <strong>{formatHours(queueTotals.runHours, locale, t.unitHours)}</strong>
+          </div>
+          <div className="planning-summary-total">
+            <span>{t.planningPlannedTotalHours}</span>
+            <strong>{formatHours(queueTotals.totalHours, locale, t.unitHours)}</strong>
+          </div>
+          <div>
+            <span>{t.planningShiftsNeeded}</span>
+            <strong>
+              {Number.isFinite(shiftLengthHours) && shiftLengthHours > 0
+                ? formatDecimal(queueTotals.totalHours / shiftLengthHours, locale, 2)
+                : t.unknownValue}
+            </strong>
+          </div>
+        </div>
+
+        <div className="planning-queue-footer">
+          <button
+            type="button"
+            className="secondary-btn danger-btn"
+            onClick={() => setQueue([])}
+            disabled={queue.length === 0}
+          >
+            {t.planningClearPlan}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -65,4 +65,4 @@ npm run build
 
 ## Authors
 
-Built by **Svetoslav Georgiev**, **Gemini Hydrogen** & **GPT-6 Luna**.
+Built by **Svetoslav Georgiev**, **Gemini Hydrogen** & **GPT Luna**.

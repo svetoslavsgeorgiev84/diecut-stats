@@ -39,6 +39,61 @@ export interface TranslationDictionary {
   readonly allMaterials: string;
   readonly resetFilters: string;
   readonly filteredRowsIndicator: string;
+  readonly mainNavigationLabel: string;
+  readonly analyticsTab: string;
+  readonly planningTab: string;
+  readonly planningJobName: string;
+  readonly planningMachine: string;
+  readonly planningMaterial: string;
+  readonly planningSheets: string;
+  readonly planningItemsPerSheet: string;
+  readonly planningToolLabel: string;
+  readonly planningToolNew: string;
+  readonly planningToolExisting: string;
+  readonly planningToolHelp: string;
+  readonly planningLaminate: string;
+  readonly planningPalletLoading: string;
+  readonly planningWaste: string;
+  readonly planningFlagsLabel: string;
+  readonly planningSetupTime: string;
+  readonly planningRunTime: string;
+  readonly planningExpectedTotalTime: string;
+  readonly planningOptimisticTime: string;
+  readonly planningConservativeTime: string;
+  readonly planningForecastSpeed: string;
+  readonly planningTotalPieces: string;
+  readonly planningConfidenceLevel: string;
+  readonly planningConfidenceExact: string;
+  readonly planningConfidenceCore: string;
+  readonly planningConfidenceMaterial: string;
+  readonly planningConfidenceMachine: string;
+  readonly planningConfidenceNone: string;
+  readonly planningMachineComparison: string;
+  readonly planningReferenceRuns: string;
+  readonly planningAddToPlan: string;
+  readonly planningQueueTitle: string;
+  readonly planningShiftLengthHours: string;
+  readonly planningTotalHours: string;
+  readonly planningShiftsNeeded: string;
+  readonly planningClearPlan: string;
+  readonly planningAddToShiftPlan: string;
+  readonly planningShiftPlanTitle: string;
+  readonly planningTotalSheets: string;
+  readonly planningTotalSetupHours: string;
+  readonly planningTotalRunHours: string;
+  readonly planningPlannedTotalHours: string;
+  readonly planningMatchedRunCount: string;
+  readonly planningMatchedSetupCount: string;
+  readonly planningCurrentMachine: string;
+  readonly planningFastestMachine: string;
+  readonly planningRemoveItem: string;
+  readonly planningMoveUp: string;
+  readonly planningMoveDown: string;
+  readonly planningEmptyQueue: string;
+  readonly planningEmptyComparison: string;
+  readonly planningNoReferenceRuns: string;
+  readonly planningLoading: string;
+  readonly analyticsChartsLoading: string;
   readonly kpiRecordsTitle: string;
   readonly kpiRecordsSub: string;
   readonly kpiRunsTitle: string;
@@ -140,6 +195,62 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     allMaterials: 'Всички материали',
     resetFilters: 'Изчисти филтрите',
     filteredRowsIndicator: 'Показани записи',
+    mainNavigationLabel: 'Основна навигация',
+    analyticsTab: 'Анализи',
+    planningTab: 'Планинг',
+    planningJobName: 'Поръчка / описание',
+    planningMachine: 'Машина',
+    planningMaterial: 'Материал',
+    planningSheets: 'Тиражни листи',
+    planningItemsPerSheet: 'Изделия на лист',
+    planningToolLabel: 'Инструмент',
+    planningToolNew: 'Нов инструмент (нова или само от цилиндър)',
+    planningToolExisting: 'Стар инструмент (вече карана на плоска щанца)',
+    planningToolHelp:
+      'Нов: нов отпечатък, нови никове и нагласяне на натиск (вкл. щанца, карана само на цилиндър). Стар: минала поне веднъж през плоска щанца (готови отпечатък, никове и натиск).',
+    planningLaminate: 'Ламинат',
+    planningPalletLoading: 'Палетно зареждане',
+    planningWaste: 'Отпадна',
+    planningFlagsLabel: 'Технологични отметки',
+    planningSetupTime: 'Време за настройка',
+    planningRunTime: 'Тиражно време',
+    planningExpectedTotalTime: 'Общо очаквано време',
+    planningOptimisticTime: 'Оптимистично време',
+    planningConservativeTime: 'Консервативно време',
+    planningForecastSpeed: 'Прогнозна скорост',
+    planningTotalPieces: 'Общо изделия',
+    planningConfidenceLevel: 'Ниво на достоверност на данните',
+    planningConfidenceExact: 'Точно съвпадение',
+    planningConfidenceCore: 'Основно съвпадение',
+    planningConfidenceMaterial: 'Съвпадение по материал',
+    planningConfidenceMachine: 'Съвпадение по машина',
+    planningConfidenceNone: 'Няма исторически данни',
+    planningMachineComparison: 'Сравнение между машините',
+    planningReferenceRuns: 'Референтни исторически тиражи',
+    planningAddToPlan: 'Добави в плана',
+    planningQueueTitle: 'Опашка поръчки',
+    planningShiftLengthHours: 'Продължителност на смяна в часове',
+    planningTotalHours: 'Общо часове',
+    planningShiftsNeeded: 'Нужни смени',
+    planningClearPlan: 'Изчисти плана',
+    planningAddToShiftPlan: 'Добави в сменния план',
+    planningShiftPlanTitle: 'Сменен / дневен план',
+    planningTotalSheets: 'Общо листи',
+    planningTotalSetupHours: 'Общо време за настройка',
+    planningTotalRunHours: 'Общо тиражно време',
+    planningPlannedTotalHours: 'Общо планирано време',
+    planningMatchedRunCount: 'Исторически тиражи в базата',
+    planningMatchedSetupCount: 'Исторически настройки в базата',
+    planningCurrentMachine: 'Избрана машина',
+    planningFastestMachine: 'Най-бърза',
+    planningRemoveItem: 'Премахни поръчката',
+    planningMoveUp: 'Премести нагоре',
+    planningMoveDown: 'Премести надолу',
+    planningEmptyQueue: 'Все още няма поръчки в плана.',
+    planningEmptyComparison: 'Няма валидни производствени записи за сравнение.',
+    planningNoReferenceRuns: 'Няма референтни тиражи за тази оценка.',
+    planningLoading: 'Зареждане на планинга…',
+    analyticsChartsLoading: 'Зареждане на графичния анализ…',
     kpiRecordsTitle: 'Брой записи',
     kpiRecordsSub: 'производствени / само настройка',
     kpiRunsTitle: 'Отчетени тиражи',
@@ -196,7 +307,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     timeDisclaimerNote:
       'Забележка: „Тиражно време“ и „Отчетно време“ са отделни показатели в отчета; разликата между тях не се тълкува автоматично като престой.',
     footerNotice:
-      'DieCut Stats v1.1 — Разработено от Svetoslav Georgiev, Gemini Hydrogen & GPT-6 Luna (React, TypeScript, Vite, Chart.js, PapaParse).',
+      'DieCut Stats v1.1 — Разработено от Svetoslav Georgiev, Gemini Hydrogen & GPT Luna (React, TypeScript, Vite, Chart.js, PapaParse).',
     columns: {
       runNumber: 'Тиражи №',
       date: 'Дата',
@@ -272,6 +383,62 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     allMaterials: 'All materials',
     resetFilters: 'Reset filters',
     filteredRowsIndicator: 'Matching records',
+    mainNavigationLabel: 'Main navigation',
+    analyticsTab: 'Analytics',
+    planningTab: 'Planning',
+    planningJobName: 'Order / description',
+    planningMachine: 'Machine',
+    planningMaterial: 'Material',
+    planningSheets: 'Production sheets',
+    planningItemsPerSheet: 'Items per sheet',
+    planningToolLabel: 'Die/tool',
+    planningToolNew: 'New tool (new or cylinder-only)',
+    planningToolExisting: 'Existing tool (already run on flatbed)',
+    planningToolHelp:
+      'New: fresh impression, new nicks, and pressure setup (incl. dies previously run only on cylinder). Existing: run at least once on flatbed (known impression, nicks, and pressure).',
+    planningLaminate: 'Laminate',
+    planningPalletLoading: 'Pallet loading',
+    planningWaste: 'Waste',
+    planningFlagsLabel: 'Production flags',
+    planningSetupTime: 'Setup time',
+    planningRunTime: 'Run time',
+    planningExpectedTotalTime: 'Expected total time',
+    planningOptimisticTime: 'Optimistic time',
+    planningConservativeTime: 'Conservative time',
+    planningForecastSpeed: 'Forecast speed',
+    planningTotalPieces: 'Total pieces',
+    planningConfidenceLevel: 'Data confidence level',
+    planningConfidenceExact: 'Exact match',
+    planningConfidenceCore: 'Core match',
+    planningConfidenceMaterial: 'Material match',
+    planningConfidenceMachine: 'Machine match',
+    planningConfidenceNone: 'No historical data',
+    planningMachineComparison: 'Machine comparison',
+    planningReferenceRuns: 'Historical reference runs',
+    planningAddToPlan: 'Add to plan',
+    planningQueueTitle: 'Order queue',
+    planningShiftLengthHours: 'Shift length (hours)',
+    planningTotalHours: 'Total hours',
+    planningShiftsNeeded: 'Shifts needed',
+    planningClearPlan: 'Clear plan',
+    planningAddToShiftPlan: 'Add to shift plan',
+    planningShiftPlanTitle: 'Shift / daily plan',
+    planningTotalSheets: 'Total sheets',
+    planningTotalSetupHours: 'Total setup time',
+    planningTotalRunHours: 'Total run time',
+    planningPlannedTotalHours: 'Total planned time',
+    planningMatchedRunCount: 'Historical runs used',
+    planningMatchedSetupCount: 'Historical setups used',
+    planningCurrentMachine: 'Selected machine',
+    planningFastestMachine: 'Fastest',
+    planningRemoveItem: 'Remove order',
+    planningMoveUp: 'Move up',
+    planningMoveDown: 'Move down',
+    planningEmptyQueue: 'There are no orders in the plan yet.',
+    planningEmptyComparison: 'No valid production records are available for comparison.',
+    planningNoReferenceRuns: 'There are no reference runs for this estimate.',
+    planningLoading: 'Loading planning…',
+    analyticsChartsLoading: 'Loading charts…',
     kpiRecordsTitle: 'Records',
     kpiRecordsSub: 'production / setup-only',
     kpiRunsTitle: 'Reported runs',
@@ -328,7 +495,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     timeDisclaimerNote:
       'Note: “Run time” and “Reported time” are distinct indicators; their difference is not automatically interpreted as downtime.',
     footerNotice:
-      'DieCut Stats v1.1 — Built by Svetoslav Georgiev, Gemini Hydrogen & GPT-6 Luna (React, TypeScript, Vite, Chart.js, PapaParse).',
+      'DieCut Stats v1.1 — Built by Svetoslav Georgiev, Gemini Hydrogen & GPT Luna (React, TypeScript, Vite, Chart.js, PapaParse).',
     columns: {
       runNumber: 'Run # (Тиражи №)',
       date: 'Date (Дата)',

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AuthSession, FilterState, LoadState, Locale } from './types/production';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { AppPage, AuthSession, FilterState, LoadState, Locale } from './types/production';
 import { TRANSLATIONS } from './i18n/translations';
 import { parseProductionCsv } from './utils/csvParser';
 import { computeAggregatedMetrics, filterRecords } from './utils/metrics';
@@ -19,10 +19,18 @@ import { EmptyState } from './components/EmptyState';
 import { WarningsPanel } from './components/WarningsPanel';
 import { FilterBar } from './components/FilterBar';
 import { KpiGrid } from './components/KpiGrid';
-import { ChartsSection } from './components/ChartsSection';
 import { RecordsTable } from './components/RecordsTable';
 import { PinGateModal } from './components/PinGateModal';
 import './App.css';
+
+const PlanningPage = lazy(async () => {
+  const module = await import('./components/PlanningPage');
+  return { default: module.PlanningPage };
+});
+const ChartsSection = lazy(async () => {
+  const module = await import('./components/ChartsSection');
+  return { default: module.ChartsSection };
+});
 
 const LOCALE_STORAGE_KEY = 'diecut-stats.locale';
 
@@ -46,6 +54,16 @@ function getInitialLocale(): Locale {
   return 'bg';
 }
 
+function parsePageFromHash(hash: string): AppPage | null {
+  if (hash === '#/planning') {
+    return 'planning';
+  }
+  if (hash === '#/analytics') {
+    return 'analytics';
+  }
+  return null;
+}
+
 interface RawCsvSource {
   readonly csvText: string;
   readonly fileName: string;
@@ -53,6 +71,9 @@ interface RawCsvSource {
 
 export default function App() {
   const [locale, setLocale] = useState<Locale>(getInitialLocale);
+  const [activePage, setActivePage] = useState<AppPage>(() =>
+    parsePageFromHash(window.location.hash) ?? 'analytics'
+  );
   const [authSession, setAuthSession] = useState<AuthSession | null>(loadSessionFromStorage);
   const [loadState, setLoadState] = useState<LoadState>({ status: 'idle' });
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
@@ -64,6 +85,27 @@ export default function App() {
   const rawCsvRef = useRef<RawCsvSource | null>(null);
   const t = TRANSLATIONS[locale];
   const role = getRoleFromSession(authSession);
+
+  useEffect(() => {
+    const syncPageFromHash = () => {
+      const page = parsePageFromHash(window.location.hash);
+      if (page !== null) {
+        setActivePage(page);
+        return;
+      }
+
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}#/analytics`
+      );
+      setActivePage('analytics');
+    };
+
+    syncPageFromHash();
+    window.addEventListener('hashchange', syncPageFromHash);
+    return () => window.removeEventListener('hashchange', syncPageFromHash);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -270,7 +312,12 @@ export default function App() {
         className={authSession === null ? 'app-locked-blur' : undefined}
         aria-hidden={authSession === null}
       >
-        <Header locale={locale} onLocaleChange={setLocale} t={t} />
+        <Header
+          locale={locale}
+          activePage={activePage}
+          onLocaleChange={setLocale}
+          t={t}
+        />
 
         <main className="app-main">
           {role === 'admin' && (
@@ -304,44 +351,58 @@ export default function App() {
           {loadState.status === 'idle' && <EmptyState t={t} />}
 
           {loadState.status === 'ready' && (
-            <>
-              <WarningsPanel
-                warnings={loadState.dataset.warnings}
-                locale={locale}
-                t={t}
-              />
-
-              <FilterBar
-                filters={filters}
-                availableMachines={loadState.dataset.availableMachines}
-                availableMaterials={loadState.dataset.availableMaterials}
-                minDateIso={loadState.dataset.minDateIso}
-                maxDateIso={loadState.dataset.maxDateIso}
-                totalRows={loadState.dataset.totalDataRows}
-                filteredRows={filteredRecords.length}
-                locale={locale}
-                t={t}
-                onChange={setFilters}
-                onReset={handleResetFilters}
-              />
-
-              <KpiGrid metrics={aggregatedMetrics} locale={locale} t={t} />
-
-              <ChartsSection records={filteredRecords} locale={locale} t={t} />
-
-              {role === 'admin' && (
-                <RecordsTable
-                  records={filteredRecords}
-                  searchQuery={filters.searchQuery}
-                  onSearchChange={(searchQuery) =>
-                    setFilters((prev) => ({ ...prev, searchQuery }))
-                  }
-                  onResetFilters={handleResetFilters}
+            activePage === 'planning' ? (
+              <Suspense fallback={<div className="module-loading" role="status">{t.planningLoading}</div>}>
+                <PlanningPage
+                  records={loadState.dataset.records}
+                  availableMachines={loadState.dataset.availableMachines}
+                  availableMaterials={loadState.dataset.availableMaterials}
                   locale={locale}
                   t={t}
                 />
-              )}
-            </>
+              </Suspense>
+            ) : (
+              <>
+                <WarningsPanel
+                  warnings={loadState.dataset.warnings}
+                  locale={locale}
+                  t={t}
+                />
+
+                <FilterBar
+                  filters={filters}
+                  availableMachines={loadState.dataset.availableMachines}
+                  availableMaterials={loadState.dataset.availableMaterials}
+                  minDateIso={loadState.dataset.minDateIso}
+                  maxDateIso={loadState.dataset.maxDateIso}
+                  totalRows={loadState.dataset.totalDataRows}
+                  filteredRows={filteredRecords.length}
+                  locale={locale}
+                  t={t}
+                  onChange={setFilters}
+                  onReset={handleResetFilters}
+                />
+
+                <KpiGrid metrics={aggregatedMetrics} locale={locale} t={t} />
+
+                <Suspense fallback={<div className="module-loading" role="status">{t.analyticsChartsLoading}</div>}>
+                  <ChartsSection records={filteredRecords} locale={locale} t={t} />
+                </Suspense>
+
+                {role === 'admin' && (
+                  <RecordsTable
+                    records={filteredRecords}
+                    searchQuery={filters.searchQuery}
+                    onSearchChange={(searchQuery) =>
+                      setFilters((prev) => ({ ...prev, searchQuery }))
+                    }
+                    onResetFilters={handleResetFilters}
+                    locale={locale}
+                    t={t}
+                  />
+                )}
+              </>
+            )
           )}
         </main>
 
