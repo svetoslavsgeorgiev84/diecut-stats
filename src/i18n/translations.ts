@@ -59,15 +59,13 @@ export interface TranslationDictionary {
   readonly chartMonthlyItemsTitle: string;
   readonly chartMonthlyItemsSubtitle: string;
   readonly chartMonthlySpeedTitle: string;
-  readonly chartMonthlySpeedSubtitle: string;
   readonly chartRunsByMachineTitle: string;
-  readonly chartRunsByMachineSubtitle: string;
   readonly chartSheetsByMaterialTitle: string;
   readonly chartSheetsByMaterialSubtitle: string;
   readonly chartSetupsTitle: string;
-  readonly chartSetupsSubtitle: string;
   readonly chartSetupsByMonth: string;
   readonly chartSetupsByMachine: string;
+  readonly chartCurrentMonthNote: string;
   readonly axisSheets: string;
   readonly axisItems: string;
   readonly axisSpeed: string;
@@ -163,15 +161,13 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     chartMonthlyItemsTitle: 'Месечни общо изделия',
     chartMonthlyItemsSubtitle: 'Изчислени изделия (листи × изделия на лист) по месец',
     chartMonthlySpeedTitle: 'Претеглена скорост по месец',
-    chartMonthlySpeedSubtitle: 'Общо листи ÷ общо тиражно време за всеки месец',
     chartRunsByMachineTitle: 'Отчетени тиражи по машина',
-    chartRunsByMachineSubtitle: 'Разпределение на сумата от „N – Тираж №“ по машина',
     chartSheetsByMaterialTitle: 'Тиражни листи по материал',
     chartSheetsByMaterialSubtitle: 'Сравнение на обема листи по вид материал',
-    chartSetupsTitle: 'Настройки от мен (☑)',
-    chartSetupsSubtitle: 'Брой отбелязани настройки по избран разрез',
+    chartSetupsTitle: 'Настройки от мен',
     chartSetupsByMonth: 'По месец',
     chartSetupsByMachine: 'По машина',
+    chartCurrentMonthNote: '(текущ месец)',
     axisSheets: 'Тиражни листи (бр.)',
     axisItems: 'Общо изделия (бр.)',
     axisSpeed: 'Претеглена скорост (листи/час)',
@@ -298,15 +294,13 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     chartMonthlyItemsTitle: 'Monthly Total Items',
     chartMonthlyItemsSubtitle: 'Calculated items (sheets × items per sheet) by month',
     chartMonthlySpeedTitle: 'Weighted Speed by Month',
-    chartMonthlySpeedSubtitle: 'Total sheets ÷ total run time per month',
     chartRunsByMachineTitle: 'Reported Runs by Machine',
-    chartRunsByMachineSubtitle: 'Distribution of “N – Тираж №” sum by machine',
     chartSheetsByMaterialTitle: 'Die-Cut Sheets by Material',
     chartSheetsByMaterialSubtitle: 'Sheet volume comparison by raw CSV material label',
-    chartSetupsTitle: 'My Setups (☑)',
-    chartSetupsSubtitle: 'Count of ☑ setup checkmarks by selected dimension',
+    chartSetupsTitle: 'Setups by me',
     chartSetupsByMonth: 'By month',
     chartSetupsByMachine: 'By machine',
+    chartCurrentMonthNote: '(current month)',
     axisSheets: 'Die-cut sheets',
     axisItems: 'Total items',
     axisSpeed: 'Weighted speed (sheets/h)',
