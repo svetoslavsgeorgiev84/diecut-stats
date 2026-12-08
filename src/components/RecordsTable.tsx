@@ -3,7 +3,7 @@ import type { Locale, NormalizedProductionRecord } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
 import {
   formatDate,
-  // formatHoursAsClock,
+  formatHoursAsClock,
   formatInteger,
 } from '../i18n/formatters';
 
@@ -81,10 +81,10 @@ export function RecordsTable({
                 <tr>
                   <th>{t.columns.runNumber}</th>
                   <th>{t.columns.date}</th>
-                  {/* <th>{t.columns.orderNumber}</th> */}
+                  <th>{t.columns.orderNumber}</th>
                   <th className="num-col">{t.columns.sheets}</th>
-                  {/* <th className="num-col">{t.columns.runDuration}</th>
-                  <th className="num-col">{t.columns.reportedDuration}</th> */}
+                  <th className="num-col">{t.columns.runDuration}</th>
+                  <th className="num-col">{t.columns.reportedDuration}</th>
                   <th className="num-col">{t.columns.itemsPerSheet}</th>
                   <th className="num-col">{t.columns.totalItemsFormula}</th>
                   <th className="num-col">{t.columns.speedFormula}</th>
@@ -102,7 +102,7 @@ export function RecordsTable({
                   <tr key={rec.id} className={rec.isSetupOnly ? 'row-setup-only' : undefined}>
                     <td>{rec.runNumberRaw ?? t.unknownValue}</td>
                     <td className="nowrap">{formatDate(rec.date, locale, t.unknownValue)}</td>
-                    {/* <td>{rec.orderNumber ?? t.unknownValue}</td> */}
+                    <td>{rec.orderNumber ?? t.unknownValue}</td>
                     <td className="num-col">
                       {rec.isSetupOnly ? (
                         <span className="setup-only-pill">{t.badgeSetupOnly}</span>
@@ -110,12 +110,12 @@ export function RecordsTable({
                         formatInteger(rec.sheets, locale, t.unknownValue)
                       )}
                     </td>
-                    {/* <td className="num-col nowrap">
+                    <td className="num-col nowrap">
                       {formatHoursAsClock(rec.runDurationHours, t.unknownValue)}
                     </td>
                     <td className="num-col nowrap">
                       {formatHoursAsClock(rec.reportedDurationHours, t.unknownValue)}
-                    </td> */}
+                    </td>
                     <td className="num-col">
                       {formatInteger(rec.itemsPerSheet, locale, t.unknownValue)}
                     </td>

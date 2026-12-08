@@ -8,11 +8,11 @@ A client-side web application for visualizing and analyzing production data from
 
 ## Key Features (v1.0)
 
-* **Dual-Role PIN Access & Session Lock:**
-  * Blurred lock screen (`backdrop-filter: blur`) with SHA-256 PIN hash verification.
+* **Dual-Role Password Access & Session Lock:**
+  * Blurred lock screen (`backdrop-filter: blur`) with SHA-256 password hash verification.
   * Unlocked state persists in `sessionStorage` for the active browser tab (survives page refreshes and locks automatically when the tab is closed).
-  * **Guest Role:** View filters, KPI cards, charts, and the detailed records table.
-  * **Admin Role:** Full access to upload new `.csv` files, manage local cache, and export an encrypted data archive (`tiraji.enc`).
+  * **Guest Role:** View filters, KPI cards, and interactive charts.
+  * **Admin Role:** Full access to the detailed records table, `.csv` file uploads, local cache management, and encrypted archive export (`tiraji.enc`).
 * **Client-Side Encryption (`Web Crypto API`):**
   * Uses `PBKDF2` + `AES-GCM` (256-bit) with dual key wrapping so a single `public/tiraji.enc` archive can be decrypted automatically by both Guest and Admin roles.
   * Uploading a new `.csv` as an Admin caches the encrypted archive in `localStorage` and allows one-click download of an updated `tiraji.enc` file.
@@ -56,7 +56,7 @@ npm run build
 
 ## Updating Production Data (`public/tiraji.enc`)
 
-1. Open the application and unlock it using the Admin PIN.
+1. Open the application and unlock it using the Admin password.
 2. Click **Choose CSV file** (or **Replace CSV file**) and select the latest export from Google Sheets.
 3. Click **Download encrypted (`tiraji.enc`)** to save the newly encrypted archive.
 4. Replace `public/tiraji.enc` in the repository and push to `main` — GitHub Actions will automatically deploy the updated dataset.

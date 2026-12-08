@@ -329,16 +329,18 @@ export default function App() {
 
               <ChartsSection records={filteredRecords} locale={locale} t={t} />
 
-              <RecordsTable
-                records={filteredRecords}
-                searchQuery={filters.searchQuery}
-                onSearchChange={(searchQuery) =>
-                  setFilters((prev) => ({ ...prev, searchQuery }))
-                }
-                onResetFilters={handleResetFilters}
-                locale={locale}
-                t={t}
-              />
+              {role === 'admin' && (
+                <RecordsTable
+                  records={filteredRecords}
+                  searchQuery={filters.searchQuery}
+                  onSearchChange={(searchQuery) =>
+                    setFilters((prev) => ({ ...prev, searchQuery }))
+                  }
+                  onResetFilters={handleResetFilters}
+                  locale={locale}
+                  t={t}
+                />
+              )}
             </>
           )}
         </main>
