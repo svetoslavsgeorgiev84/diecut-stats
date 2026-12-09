@@ -247,8 +247,30 @@ function createQueueId(): string {
   return `plan-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-function formatHours(hours: number, locale: Locale, unit: string): string {
-  return `${formatDecimal(hours, locale, 2)} ${unit} · ${formatHoursAsClock(hours)}`;
+function parseShiftDurationToHours(raw: string): number | null {
+  const value = raw.trim();
+  if (value === '') {
+    return null;
+  }
+
+  const clockMatch = /^(\d+):(\d{1,2})$/.exec(value);
+  if (clockMatch !== null) {
+    const hours = Number(clockMatch[1]);
+    const minutes = Number(clockMatch[2]);
+    if (!Number.isSafeInteger(hours) || minutes < 0 || minutes > 59) {
+      return null;
+    }
+
+    const totalHours = hours + minutes / 60;
+    return Number.isFinite(totalHours) && totalHours > 0 ? totalHours : null;
+  }
+
+  if (!/^\d+(?:[.,]\d+)?$/.test(value)) {
+    return null;
+  }
+
+  const hours = Number(value.replace(',', '.'));
+  return Number.isFinite(hours) && hours > 0 ? hours : null;
 }
 
 function formatFlag(value: boolean): string {
@@ -275,7 +297,8 @@ export function PlanningPage({
     isWaste: false,
   }));
   const [queue, setQueue] = useState<readonly PlannedQueueItem[]>(loadQueueFromStorage);
-  const [shiftLengthHours, setShiftLengthHours] = useState<number>(8);
+  const [shiftDurationInput, setShiftDurationInput] = useState<string>('07:30');
+  const shiftDurationHours = parseShiftDurationToHours(shiftDurationInput);
   const [showExactTooltip, setShowExactTooltip] = useState<boolean>(false);
 
   useEffect(() => {
@@ -748,13 +771,9 @@ export function PlanningPage({
             <input
               id="planning-shift-length"
               className="filter-input"
-              type="number"
-              min="0.25"
-              step="0.25"
-              value={shiftLengthHours === 0 ? '' : shiftLengthHours}
-              onChange={(event) =>
-                setShiftLengthHours(event.target.value === '' ? 0 : Number(event.target.value))
-              }
+              type="text"
+              value={shiftDurationInput}
+              onChange={(event) => setShiftDurationInput(event.target.value)}
             />
           </div>
         </div>
@@ -773,11 +792,11 @@ export function PlanningPage({
                   </span>
                 </div>
                 <div className="planning-queue-time">
-                  <strong>{formatHours(item.estimate.expectedTotalHours, locale, t.unitHours)}</strong>
+                  <strong>{formatHoursAsClock(item.estimate.expectedTotalHours)}</strong>
                   <span>
-                    {t.planningSetupTime}: {formatDecimal(item.estimate.estimatedSetupHours, locale, 2)} {t.unitHours}
+                    {t.planningSetupTime}: {formatHoursAsClock(item.estimate.estimatedSetupHours)}
                     {' · '}
-                    {t.planningRunTime}: {formatDecimal(item.estimate.estimatedRunHours, locale, 2)} {t.unitHours}
+                    {t.planningRunTime}: {formatHoursAsClock(item.estimate.estimatedRunHours)}
                   </span>
                 </div>
                 <div className="planning-queue-actions">
@@ -823,21 +842,21 @@ export function PlanningPage({
           </div>
           <div>
             <span>{t.planningTotalSetupHours}</span>
-            <strong>{formatHours(queueTotals.setupHours, locale, t.unitHours)}</strong>
+            <strong>{formatHoursAsClock(queueTotals.setupHours)}</strong>
           </div>
           <div>
             <span>{t.planningTotalRunHours}</span>
-            <strong>{formatHours(queueTotals.runHours, locale, t.unitHours)}</strong>
+            <strong>{formatHoursAsClock(queueTotals.runHours)}</strong>
           </div>
           <div className="planning-summary-total">
             <span>{t.planningPlannedTotalHours}</span>
-            <strong>{formatHours(queueTotals.totalHours, locale, t.unitHours)}</strong>
+            <strong>{formatHoursAsClock(queueTotals.totalHours)}</strong>
           </div>
           <div>
             <span>{t.planningShiftsNeeded}</span>
             <strong>
-              {Number.isFinite(shiftLengthHours) && shiftLengthHours > 0
-                ? formatDecimal(queueTotals.totalHours / shiftLengthHours, locale, 2)
+              {shiftDurationHours !== null
+                ? formatDecimal(queueTotals.totalHours / shiftDurationHours, locale, 2)
                 : t.unknownValue}
             </strong>
           </div>
