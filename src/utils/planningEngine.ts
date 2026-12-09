@@ -5,6 +5,7 @@ import type {
   PlanningEstimate,
   PlanningInput,
 } from '../types/production';
+import { extractSetupDurationHours } from './metrics';
 
 interface SetupObservation {
   readonly record: NormalizedProductionRecord;
@@ -25,24 +26,6 @@ function isPositiveFinite(value: number | null): value is number {
   return value !== null && Number.isFinite(value) && value > 0;
 }
 
-function extractSetupHours(record: NormalizedProductionRecord): number | null {
-  if (!record.isMySetup) {
-    return null;
-  }
-
-  if (record.isSetupOnly) {
-    const duration = record.reportedDurationHours ?? record.runDurationHours;
-    return isPositiveFinite(duration) ? duration : null;
-  }
-
-  if (!isPositiveFinite(record.runDurationHours) || !isPositiveFinite(record.reportedDurationHours)) {
-    return null;
-  }
-
-  const setupHours = record.reportedDurationHours - record.runDurationHours;
-  return isPositiveFinite(setupHours) ? setupHours : null;
-}
-
 function getSetupObservations(
   records: readonly NormalizedProductionRecord[],
   input: PlanningInput
@@ -54,7 +37,7 @@ function getSetupObservations(
       continue;
     }
 
-    const hours = extractSetupHours(record);
+    const hours = extractSetupDurationHours(record);
     if (hours !== null) {
       machineSetups.push({ record, hours });
     }

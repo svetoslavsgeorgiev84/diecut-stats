@@ -2,9 +2,178 @@ import type {
   AggregatedMetrics,
   CategoryBucket,
   FilterState,
+  Locale,
+  MachineSetupPoint,
+  MonthlySetupPoint,
   MonthlyBucket,
   NormalizedProductionRecord,
+  SpeedFactorComparisonItem,
+  SpeedFactorKey,
+  SpeedFactorSideStats,
+  SetupAnalyticsSummary,
 } from '../types/production';
+import { formatMonthLabel } from '../i18n/formatters';
+
+interface SetupTimeAccumulator {
+  measuredSetupCount: number;
+  totalSetupHours: number;
+  productionRunHours: number;
+}
+
+interface SetupAnalytics {
+  readonly summary: SetupAnalyticsSummary;
+  readonly monthlyPoints: readonly MonthlySetupPoint[];
+  readonly machinePoints: readonly MachineSetupPoint[];
+}
+
+function isFiniteNumber(value: number | null): value is number {
+  return value !== null && Number.isFinite(value);
+}
+
+function isPositiveFiniteNumber(value: number | null): value is number {
+  return isFiniteNumber(value) && value > 0;
+}
+
+export function extractSetupDurationHours(
+  record: NormalizedProductionRecord
+): number | null {
+  if (!record.isMySetup) {
+    return null;
+  }
+
+  if (record.isSetupOnly) {
+    const duration = record.reportedDurationHours ?? record.runDurationHours;
+    return isPositiveFiniteNumber(duration) ? duration : null;
+  }
+
+  if (
+    !isFiniteNumber(record.reportedDurationHours) ||
+    !isFiniteNumber(record.runDurationHours)
+  ) {
+    return null;
+  }
+
+  const setupHours = record.reportedDurationHours - record.runDurationHours;
+  return Number.isFinite(setupHours) && setupHours > 0 ? setupHours : null;
+}
+
+function createSetupTimeAccumulator(): SetupTimeAccumulator {
+  return {
+    measuredSetupCount: 0,
+    totalSetupHours: 0,
+    productionRunHours: 0,
+  };
+}
+
+function getRatioPercent(setupHours: number, runHours: number): number | null {
+  return runHours > 0 ? (setupHours / runHours) * 100 : null;
+}
+
+function calculateSetupAnalytics(
+  records: readonly NormalizedProductionRecord[],
+  totalProductionRunHours: number,
+  locale: Locale,
+  unspecifiedMachineLabel: string
+): SetupAnalytics {
+  let measuredSetupCount = 0;
+  let totalMeasuredSetupHours = 0;
+  const monthMap = new Map<string, SetupTimeAccumulator>();
+  const machineMap = new Map<string, SetupTimeAccumulator>();
+
+  for (const record of records) {
+    let monthEntry: SetupTimeAccumulator | undefined;
+    if (record.monthKey !== null) {
+      monthEntry = monthMap.get(record.monthKey);
+      if (!monthEntry) {
+        monthEntry = createSetupTimeAccumulator();
+        monthMap.set(record.monthKey, monthEntry);
+      }
+    }
+
+    const machineName = record.machine?.trim() || unspecifiedMachineLabel;
+    let machineEntry = machineMap.get(machineName);
+    if (!machineEntry) {
+      machineEntry = createSetupTimeAccumulator();
+      machineMap.set(machineName, machineEntry);
+    }
+
+    if (
+      !record.isSetupOnly &&
+      record.sheets !== null &&
+      isPositiveFiniteNumber(record.runDurationHours)
+    ) {
+      if (monthEntry) {
+        monthEntry.productionRunHours += record.runDurationHours;
+      }
+      machineEntry.productionRunHours += record.runDurationHours;
+    }
+
+    const setupHours = extractSetupDurationHours(record);
+    if (setupHours === null) {
+      continue;
+    }
+
+    measuredSetupCount += 1;
+    totalMeasuredSetupHours += setupHours;
+    if (monthEntry) {
+      monthEntry.measuredSetupCount += 1;
+      monthEntry.totalSetupHours += setupHours;
+    }
+    machineEntry.measuredSetupCount += 1;
+    machineEntry.totalSetupHours += setupHours;
+  }
+
+  const totalSetupAndRunHours = totalMeasuredSetupHours + totalProductionRunHours;
+  const summary: SetupAnalyticsSummary = {
+    totalMeasuredSetupHours,
+    measuredSetupCount,
+    averageSetupHours:
+      measuredSetupCount > 0 ? totalMeasuredSetupHours / measuredSetupCount : null,
+    setupToRunRatioPercent: getRatioPercent(
+      totalMeasuredSetupHours,
+      totalProductionRunHours
+    ),
+    setupShareOfTotalPercent:
+      totalSetupAndRunHours > 0
+        ? (totalMeasuredSetupHours / totalSetupAndRunHours) * 100
+        : null,
+  };
+
+  const monthlyPoints: readonly MonthlySetupPoint[] = Array.from(monthMap.entries())
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([monthKey, data]) => ({
+      monthKey,
+      label: formatMonthLabel(monthKey, locale),
+      measuredSetupCount: data.measuredSetupCount,
+      totalSetupHours: data.totalSetupHours,
+      averageSetupMinutes:
+        data.measuredSetupCount > 0
+          ? (data.totalSetupHours / data.measuredSetupCount) * 60
+          : null,
+      setupToRunRatioPercent: getRatioPercent(
+        data.totalSetupHours,
+        data.productionRunHours
+      ),
+    }));
+
+  const machinePoints: readonly MachineSetupPoint[] = Array.from(machineMap.entries())
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([machine, data]) => ({
+      machine,
+      measuredSetupCount: data.measuredSetupCount,
+      totalSetupHours: data.totalSetupHours,
+      averageSetupMinutes:
+        data.measuredSetupCount > 0
+          ? (data.totalSetupHours / data.measuredSetupCount) * 60
+          : null,
+      setupToRunRatioPercent: getRatioPercent(
+        data.totalSetupHours,
+        data.productionRunHours
+      ),
+    }));
+
+  return { summary, monthlyPoints, machinePoints };
+}
 
 export function filterRecords(
   records: readonly NormalizedProductionRecord[],
@@ -57,8 +226,10 @@ export function filterRecords(
   });
 }
 
-export function computeAggregatedMetrics(
-  records: readonly NormalizedProductionRecord[]
+export function calculateMetrics(
+  records: readonly NormalizedProductionRecord[],
+  locale: Locale = 'bg',
+  unspecifiedMachineLabel = '(Непосочено)'
 ): AggregatedMetrics {
   let productionRecordsCount = 0;
   let setupOnlyRecordsCount = 0;
@@ -86,7 +257,7 @@ export function computeAggregatedMetrics(
 
     if (!rec.isSetupOnly && rec.sheets !== null) {
       totalSheets += rec.sheets;
-      if (rec.runDurationHours !== null && rec.runDurationHours > 0) {
+      if (isPositiveFiniteNumber(rec.runDurationHours)) {
         totalProductionRunHours += rec.runDurationHours;
       }
     }
@@ -119,6 +290,12 @@ export function computeAggregatedMetrics(
 
   const weightedSpeedSheetsPerHour =
     totalProductionRunHours > 0 ? totalSheets / totalProductionRunHours : null;
+  const setupAnalytics = calculateSetupAnalytics(
+    records,
+    totalProductionRunHours,
+    locale,
+    unspecifiedMachineLabel
+  );
 
   return {
     totalRecords: records.length,
@@ -132,10 +309,108 @@ export function computeAggregatedMetrics(
     totalReportedHours,
     weightedSpeedSheetsPerHour,
     mySetupCount,
+    setupAnalyticsSummary: setupAnalytics.summary,
+    monthlySetupPoints: setupAnalytics.monthlyPoints,
+    machineSetupPoints: setupAnalytics.machinePoints,
     wasteCount,
     laminateCount,
     palletLoadingCount,
   };
+}
+
+export function computeAggregatedMetrics(
+  records: readonly NormalizedProductionRecord[],
+  locale: Locale = 'bg',
+  unspecifiedMachineLabel = '(Непосочено)'
+): AggregatedMetrics {
+  return calculateMetrics(records, locale, unspecifiedMachineLabel);
+}
+
+const SPEED_FACTOR_KEYS: readonly SpeedFactorKey[] = [
+  'palletLoading',
+  'laminate',
+  'waste',
+];
+
+function recordHasSpeedFactor(
+  record: NormalizedProductionRecord,
+  factor: SpeedFactorKey
+): boolean {
+  switch (factor) {
+    case 'palletLoading':
+      return record.isPalletLoading;
+    case 'laminate':
+      return record.isLaminate;
+    case 'waste':
+      return record.isWaste;
+  }
+}
+
+function summarizeSpeedFactorRecords(
+  records: readonly NormalizedProductionRecord[]
+): SpeedFactorSideStats {
+  let totalSheets = 0;
+  let totalRunDurationHours = 0;
+
+  for (const record of records) {
+    if (isPositiveFiniteNumber(record.sheets)) {
+      totalSheets += record.sheets;
+    }
+    if (isPositiveFiniteNumber(record.runDurationHours)) {
+      totalRunDurationHours += record.runDurationHours;
+    }
+  }
+
+  return {
+    weightedSpeedSheetsPerHour:
+      totalRunDurationHours > 0 ? totalSheets / totalRunDurationHours : null,
+    runCount: records.length,
+    totalSheets,
+    totalRunDurationHours,
+  };
+}
+
+export function computeSpeedFactorComparisons(
+  records: readonly NormalizedProductionRecord[],
+  machine: string
+): readonly SpeedFactorComparisonItem[] {
+  const validProductionRecords = records.filter(
+    (record) =>
+      record.machine === machine &&
+      !record.isSetupOnly &&
+      isPositiveFiniteNumber(record.sheets) &&
+      isPositiveFiniteNumber(record.runDurationHours)
+  );
+
+  return SPEED_FACTOR_KEYS.map((factor) => {
+    const recordsWithoutFactor: NormalizedProductionRecord[] = [];
+    const recordsWithFactor: NormalizedProductionRecord[] = [];
+
+    for (const record of validProductionRecords) {
+      if (recordHasSpeedFactor(record, factor)) {
+        recordsWithFactor.push(record);
+      } else {
+        recordsWithoutFactor.push(record);
+      }
+    }
+
+    const withoutFactor = summarizeSpeedFactorRecords(recordsWithoutFactor);
+    const withFactor = summarizeSpeedFactorRecords(recordsWithFactor);
+    const withoutSpeed = withoutFactor.weightedSpeedSheetsPerHour;
+    const withSpeed = withFactor.weightedSpeedSheetsPerHour;
+
+    return {
+      factor,
+      withoutFactor,
+      withFactor,
+      deltaPercent:
+        withoutSpeed !== null &&
+        withSpeed !== null &&
+        withoutSpeed > 0
+          ? ((withSpeed - withoutSpeed) / withoutSpeed) * 100
+          : null,
+    };
+  });
 }
 
 export function groupByMonth(

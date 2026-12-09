@@ -110,6 +110,11 @@ export interface TranslationDictionary {
   readonly kpiSpeedSub: string;
   readonly kpiSetupsTitle: string;
   readonly kpiSetupsSub: string;
+  readonly kpiSetupRatioTitle: string;
+  readonly kpiSetupAverageLabel: string;
+  readonly kpiMeasuredSetupsLabel: string;
+  readonly kpiTotalSetupTimeLabel: string;
+  readonly kpiTotalRunTimeLabel: string;
   readonly chartsSectionTitle: string;
   readonly chartMonthlySheetsTitle: string;
   readonly chartMonthlySheetsSubtitle: string;
@@ -121,12 +126,38 @@ export interface TranslationDictionary {
   readonly chartSetupsTitle: string;
   readonly chartSetupsByMonth: string;
   readonly chartSetupsByMachine: string;
+  readonly chartSetupAnalysisTitle: string;
+  readonly chartSetupAnalysisByMonth: string;
+  readonly chartSetupAnalysisByMachine: string;
+  readonly chartFactorImpactTitle: string;
+  readonly factorImpactPalletLoading: string;
+  readonly factorImpactLaminate: string;
+  readonly factorImpactWaste: string;
+  readonly factorWithoutPalletLoading: string;
+  readonly factorWithPalletLoading: string;
+  readonly factorWithoutLaminate: string;
+  readonly factorWithLaminate: string;
+  readonly factorWithoutWaste: string;
+  readonly factorWithWaste: string;
+  readonly factorImpactWithoutFactor: string;
+  readonly factorImpactWithFactor: string;
+  readonly tooltipWeightedSpeed: string;
+  readonly tooltipProductionRuns: string;
+  readonly tooltipTotalSheets: string;
+  readonly tooltipSpeedChange: string;
+  readonly noRecords: string;
   readonly chartCurrentMonthNote: string;
   readonly axisSheets: string;
   readonly axisItems: string;
   readonly axisSpeed: string;
   readonly axisRuns: string;
   readonly axisSetups: string;
+  readonly axisSetupToRunRatio: string;
+  readonly axisAverageSetupMinutes: string;
+  readonly tooltipSetupToRunRatio: string;
+  readonly tooltipAverageSetup: string;
+  readonly tooltipTotalSetupTime: string;
+  readonly tooltipMeasuredSetups: string;
   readonly axisMonth: string;
   readonly axisMachine: string;
   readonly axisMaterial: string;
@@ -270,6 +301,11 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     kpiSpeedSub: 'Общо листи ÷ общо тиражно време',
     kpiSetupsTitle: 'Настройки от мен',
     kpiSetupsSub: 'Само клетки със стойност ☑',
+    kpiSetupRatioTitle: 'Настройки / Тираж',
+    kpiSetupAverageLabel: 'Средно време за настройка',
+    kpiMeasuredSetupsLabel: 'измерени настройки',
+    kpiTotalSetupTimeLabel: 'Общо настройка',
+    kpiTotalRunTimeLabel: 'Общо тиражно време',
     chartsSectionTitle: 'Графичен анализ',
     chartMonthlySheetsTitle: 'Месечни тиражни листи',
     chartMonthlySheetsSubtitle: 'Общ брой щанцовани листи по месец',
@@ -281,12 +317,38 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     chartSetupsTitle: 'Настройки от мен',
     chartSetupsByMonth: 'По месец',
     chartSetupsByMachine: 'По машина',
+    chartSetupAnalysisTitle: 'Анализ на настройките',
+    chartSetupAnalysisByMonth: 'По месец',
+    chartSetupAnalysisByMachine: 'По машина',
+    chartFactorImpactTitle: 'Влияние на факторите върху скоростта',
+    factorImpactPalletLoading: 'Палетно зареждане',
+    factorImpactLaminate: 'Ламинат',
+    factorImpactWaste: 'Отпадна',
+    factorWithoutPalletLoading: 'Без палетно зареждане',
+    factorWithPalletLoading: 'С палетно зареждане',
+    factorWithoutLaminate: 'Без ламинат',
+    factorWithLaminate: 'С ламинат',
+    factorWithoutWaste: 'Без отпадна',
+    factorWithWaste: 'С отпадна',
+    factorImpactWithoutFactor: 'Без фактор',
+    factorImpactWithFactor: 'С фактор',
+    tooltipWeightedSpeed: 'Претеглена скорост',
+    tooltipProductionRuns: 'Производствени записи',
+    tooltipTotalSheets: 'Общо листи',
+    tooltipSpeedChange: 'Промяна',
+    noRecords: 'Няма записи',
     chartCurrentMonthNote: '(текущ месец)',
     axisSheets: 'Тиражни листи (бр.)',
     axisItems: 'Общо изделия (бр.)',
     axisSpeed: 'Претеглена скорост (листи/час)',
     axisRuns: 'Отчетени тиражи (бр.)',
     axisSetups: 'Настройки от мен (бр.)',
+    axisSetupToRunRatio: 'Дял на настройките спрямо тиражното време (%)',
+    axisAverageSetupMinutes: 'Средно време за настройка (минути)',
+    tooltipSetupToRunRatio: 'Дял на настройките спрямо тиражното време',
+    tooltipAverageSetup: 'Средно време за настройка',
+    tooltipTotalSetupTime: 'Общо време за настройка',
+    tooltipMeasuredSetups: 'Измерени настройки',
     axisMonth: 'Месец',
     axisMachine: 'Машина',
     axisMaterial: 'Материал',
@@ -313,7 +375,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     timeDisclaimerNote:
       'Забележка: „Тиражно време“ и „Отчетно време“ са отделни показатели в отчета; разликата между тях не се тълкува автоматично като престой.',
     footerNotice:
-      'DieCut Stats v1.4 — Разработено от Svetoslav Georgiev, Gemini Hydrogen & GPT Luna.',
+      'DieCut Stats v1.5 — Разработено от Svetoslav Georgiev, Gemini Hydrogen & GPT Luna.',
     columns: {
       runNumber: 'Тиражи №',
       date: 'Дата',
@@ -461,6 +523,11 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     kpiSpeedSub: 'Total sheets ÷ total run time',
     kpiSetupsTitle: 'My setups',
     kpiSetupsSub: 'Only cells equal to ☑',
+    kpiSetupRatioTitle: 'Setup-to-Run Ratio',
+    kpiSetupAverageLabel: 'Average setup time',
+    kpiMeasuredSetupsLabel: 'measured setups',
+    kpiTotalSetupTimeLabel: 'Total setup time',
+    kpiTotalRunTimeLabel: 'Total run time',
     chartsSectionTitle: 'Visual Analytics',
     chartMonthlySheetsTitle: 'Monthly Die-Cut Sheets',
     chartMonthlySheetsSubtitle: 'Total production sheets by month',
@@ -472,12 +539,38 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     chartSetupsTitle: 'Setups by me',
     chartSetupsByMonth: 'By month',
     chartSetupsByMachine: 'By machine',
+    chartSetupAnalysisTitle: 'Setup Analysis',
+    chartSetupAnalysisByMonth: 'By month',
+    chartSetupAnalysisByMachine: 'By machine',
+    chartFactorImpactTitle: 'Factor Impact on Speed',
+    factorImpactPalletLoading: 'Pallet loading',
+    factorImpactLaminate: 'Laminate',
+    factorImpactWaste: 'Waste',
+    factorWithoutPalletLoading: 'Without pallet loading',
+    factorWithPalletLoading: 'With pallet loading',
+    factorWithoutLaminate: 'Without laminate',
+    factorWithLaminate: 'With laminate',
+    factorWithoutWaste: 'Without waste',
+    factorWithWaste: 'With waste',
+    factorImpactWithoutFactor: 'Without',
+    factorImpactWithFactor: 'With',
+    tooltipWeightedSpeed: 'Weighted speed',
+    tooltipProductionRuns: 'Production runs',
+    tooltipTotalSheets: 'Total sheets',
+    tooltipSpeedChange: 'Change',
+    noRecords: 'No runs',
     chartCurrentMonthNote: '(current month)',
     axisSheets: 'Die-cut sheets',
     axisItems: 'Total items',
     axisSpeed: 'Weighted speed (sheets/h)',
     axisRuns: 'Reported runs',
     axisSetups: 'My setups (count)',
+    axisSetupToRunRatio: 'Setup-to-Run %',
+    axisAverageSetupMinutes: 'Average setup time (minutes)',
+    tooltipSetupToRunRatio: 'Setup-to-Run %',
+    tooltipAverageSetup: 'Average setup duration',
+    tooltipTotalSetupTime: 'Total setup time',
+    tooltipMeasuredSetups: 'Measured setups',
     axisMonth: 'Month',
     axisMachine: 'Machine',
     axisMaterial: 'Material',
@@ -504,7 +597,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     timeDisclaimerNote:
       'Note: “Run time” and “Reported time” are distinct indicators; their difference is not automatically interpreted as downtime.',
     footerNotice:
-      'DieCut Stats v1.4 — Built by Svetoslav Georgiev, Gemini Hydrogen & GPT Luna.',
+      'DieCut Stats v1.5 — Built by Svetoslav Georgiev, Gemini Hydrogen & GPT Luna.',
     columns: {
       runNumber: 'Run # (Тиражи №)',
       date: 'Date (Дата)',

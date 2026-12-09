@@ -1,6 +1,6 @@
 import type { AggregatedMetrics, Locale } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
-import { formatDecimal, formatInteger } from '../i18n/formatters';
+import { formatDecimal, formatHoursAsClock, formatInteger } from '../i18n/formatters';
 
 interface KpiGridProps {
   readonly metrics: AggregatedMetrics;
@@ -71,6 +71,35 @@ export function KpiGrid({ metrics, locale, t }: KpiGridProps) {
           {formatInteger(metrics.mySetupCount, locale)}{' '}
           <span className="kpi-unit">{t.unitCount}</span>
         </div>
+      </article>
+
+      <article className="kpi-card kpi-card-highlight kpi-card-setup-ratio">
+        <span className="kpi-title">{t.kpiSetupRatioTitle}</span>
+        <div className="kpi-value">
+          {formatDecimal(
+            metrics.setupAnalyticsSummary.setupToRunRatioPercent,
+            locale,
+            1,
+            t.unknownValue
+          )}
+          {metrics.setupAnalyticsSummary.setupToRunRatioPercent !== null && (
+            <span className="kpi-unit">%</span>
+          )}
+        </div>
+        <span className="kpi-sub">
+          {t.kpiSetupAverageLabel}:{' '}
+          {formatHoursAsClock(metrics.setupAnalyticsSummary.averageSetupHours, t.unknownValue)}
+        </span>
+        <span className="kpi-sub">
+          {formatInteger(metrics.setupAnalyticsSummary.measuredSetupCount, locale)}{' '}
+          {t.kpiMeasuredSetupsLabel}
+        </span>
+        <span className="kpi-sub">
+          {t.kpiTotalSetupTimeLabel}:{' '}
+          {formatHoursAsClock(metrics.setupAnalyticsSummary.totalMeasuredSetupHours)}
+          {' / '}
+          {t.kpiTotalRunTimeLabel}: {formatHoursAsClock(metrics.totalProductionRunHours)}
+        </span>
       </article>
     </section>
   );

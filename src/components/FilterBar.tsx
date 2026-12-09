@@ -2,6 +2,20 @@ import type { FilterState, Locale } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
 import { formatInteger } from '../i18n/formatters';
 
+function clampDateToRange(
+  value: string,
+  minDateIso: string | null,
+  maxDateIso: string | null
+): string {
+  if (minDateIso !== null && value < minDateIso) {
+    return minDateIso;
+  }
+  if (maxDateIso !== null && value > maxDateIso) {
+    return maxDateIso;
+  }
+  return value;
+}
+
 interface FilterBarProps {
   readonly filters: FilterState;
   readonly availableMachines: readonly string[];
@@ -29,12 +43,23 @@ export function FilterBar({
   onChange,
   onReset,
 }: FilterBarProps) {
+  const isStartDateFiltered =
+    minDateIso !== null
+      ? filters.startDate !== '' && filters.startDate !== minDateIso
+      : filters.startDate !== '';
+  const isEndDateFiltered =
+    maxDateIso !== null
+      ? filters.endDate !== '' && filters.endDate !== maxDateIso
+      : filters.endDate !== '';
   const hasActiveFilters =
-    filters.startDate !== '' ||
-    filters.endDate !== '' ||
+    isStartDateFiltered ||
+    isEndDateFiltered ||
     filters.machine !== '' ||
     filters.material !== '' ||
     filters.searchQuery !== '';
+  const orderedMachines = availableMachines.includes('SH-1060SE')
+    ? ['SH-1060SE', ...availableMachines.filter((machine) => machine !== 'SH-1060SE')]
+    : availableMachines;
 
   return (
     <section className="filter-card" aria-label={t.filtersTitle}>
@@ -67,7 +92,16 @@ export function FilterBar({
             value={filters.startDate}
             min={minDateIso ?? undefined}
             max={filters.endDate || maxDateIso || undefined}
-            onChange={(e) => onChange({ ...filters, startDate: e.target.value })}
+            onChange={(e) => {
+              const value = e.target.value;
+              onChange({
+                ...filters,
+                startDate:
+                  value === ''
+                    ? minDateIso ?? ''
+                    : clampDateToRange(value, minDateIso, filters.endDate || maxDateIso),
+              });
+            }}
           />
         </label>
 
@@ -79,7 +113,16 @@ export function FilterBar({
             value={filters.endDate}
             min={filters.startDate || minDateIso || undefined}
             max={maxDateIso ?? undefined}
-            onChange={(e) => onChange({ ...filters, endDate: e.target.value })}
+            onChange={(e) => {
+              const value = e.target.value;
+              onChange({
+                ...filters,
+                endDate:
+                  value === ''
+                    ? maxDateIso ?? ''
+                    : clampDateToRange(value, filters.startDate || minDateIso, maxDateIso),
+              });
+            }}
           />
         </label>
 
@@ -91,7 +134,7 @@ export function FilterBar({
             onChange={(e) => onChange({ ...filters, machine: e.target.value })}
           >
             <option value="">{t.allMachines}</option>
-            {availableMachines.map((machine) => (
+            {orderedMachines.map((machine) => (
               <option key={machine} value={machine}>
                 {machine}
               </option>

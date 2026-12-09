@@ -1,4 +1,4 @@
-# DieCut Stats v1.4
+# DieCut Stats v1.5
 
 A client-side web application for visualizing and analyzing production data from automatic and semi-automatic die-cutting machines, exported from Google Sheets (`.csv`). Runs **100% in the browser** with no external server or database.
 
@@ -6,7 +6,7 @@ A client-side web application for visualizing and analyzing production data from
 
 ---
 
-## Key Features (v1.4)
+## Key Features (v1.5)
 
 * **Dual-Role Password Access & Session Lock:**
   * Blurred lock screen (`backdrop-filter: blur`) with SHA-256 password hash verification.
@@ -19,10 +19,12 @@ A client-side web application for visualizing and analyzing production data from
 * **Smart CSV Parser:**
   * Full UTF-8 (including BOM) support with automatic column mapping.
   * Automatically skips empty template rows without a date and surfaces validation warnings for malformed entries.
-* **KPI Metrics, Filters & Interactive Charts:**
-  * Compact KPI summary cards: total die-cut sheets, reported runs, setups, run duration, weighted speed (sheets/hour), total pieces, and waste/rejects.
-  * Interactive filtering by date range (`Start Date` / `End Date`), machine, material, and text search.
-  * Dynamic charts that automatically omit empty categories and zero-count legend items.
+* **Analytics (`#/analytics`):**
+  * Eight KPI cards in a 4×2 desktop grid, including the **Setup-to-Run Ratio**, average setup time, total setup time versus run time, and measured setup count.
+  * Up to eight interactive Chart.js charts, including **Setup Analysis** with monthly trends and machine comparisons.
+  * **Factor Impact on Speed** for `SH-1060SE` compares weighted speed with and without pallet loading, laminate, and waste; it hides automatically when filters select machines such as `МТ` or `ГТ` without `SH-1060SE` production runs.
+  * Dataset-bounded `From` / `To` date filters initialize to the loaded data range and prevent dates outside that range. `SH-1060SE` appears first in the machine filter when available.
+  * Interactive filtering by date range, machine, material, and text search; charts omit empty categories and zero-count legend items.
 * **Dedicated Data Page (`#/data`):**
   * Browse and search loaded records with filters synchronized with the Analytics page.
   * Displays 50 records per page; **Order #** is visible to Admins only.

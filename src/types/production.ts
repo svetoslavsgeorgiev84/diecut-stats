@@ -167,9 +167,53 @@ export interface AggregatedMetrics {
   readonly totalReportedHours: number;
   readonly weightedSpeedSheetsPerHour: number | null;
   readonly mySetupCount: number;
+  readonly setupAnalyticsSummary: SetupAnalyticsSummary;
+  readonly monthlySetupPoints: readonly MonthlySetupPoint[];
+  readonly machineSetupPoints: readonly MachineSetupPoint[];
   readonly wasteCount: number;
   readonly laminateCount: number;
   readonly palletLoadingCount: number;
+}
+
+export interface SetupAnalyticsSummary {
+  readonly totalMeasuredSetupHours: number;
+  readonly measuredSetupCount: number;
+  readonly averageSetupHours: number | null;
+  readonly setupToRunRatioPercent: number | null;
+  readonly setupShareOfTotalPercent: number | null;
+}
+
+export interface MonthlySetupPoint {
+  readonly monthKey: string;
+  readonly label: string;
+  readonly measuredSetupCount: number;
+  readonly totalSetupHours: number;
+  readonly averageSetupMinutes: number | null;
+  readonly setupToRunRatioPercent: number | null;
+}
+
+export interface MachineSetupPoint {
+  readonly machine: string;
+  readonly measuredSetupCount: number;
+  readonly totalSetupHours: number;
+  readonly averageSetupMinutes: number | null;
+  readonly setupToRunRatioPercent: number | null;
+}
+
+export type SpeedFactorKey = 'palletLoading' | 'laminate' | 'waste';
+
+export interface SpeedFactorSideStats {
+  readonly weightedSpeedSheetsPerHour: number | null;
+  readonly runCount: number;
+  readonly totalSheets: number;
+  readonly totalRunDurationHours: number;
+}
+
+export interface SpeedFactorComparisonItem {
+  readonly factor: SpeedFactorKey;
+  readonly withoutFactor: SpeedFactorSideStats;
+  readonly withFactor: SpeedFactorSideStats;
+  readonly deltaPercent: number | null;
 }
 
 export interface MonthlyBucket {

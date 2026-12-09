@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { AppPage, AuthSession, FilterState, LoadState, Locale } from './types/production';
 import { TRANSLATIONS } from './i18n/translations';
 import { parseProductionCsv } from './utils/csvParser';
-import { computeAggregatedMetrics, filterRecords } from './utils/metrics';
+import { calculateMetrics, filterRecords } from './utils/metrics';
 import { buildMachineColorMap } from './utils/machineColors';
 import type { MachineColorEntry } from './utils/machineColors';
 import {
@@ -36,13 +36,20 @@ const ChartsSection = lazy(async () => {
 
 const LOCALE_STORAGE_KEY = 'diecut-stats.locale';
 
-const INITIAL_FILTERS: FilterState = {
-  startDate: '',
-  endDate: '',
-  machine: '',
-  material: '',
-  searchQuery: '',
-};
+function createDefaultFilters(
+  minDateIso: string | null,
+  maxDateIso: string | null
+): FilterState {
+  return {
+    startDate: minDateIso ?? '',
+    endDate: maxDateIso ?? '',
+    machine: '',
+    material: '',
+    searchQuery: '',
+  };
+}
+
+const INITIAL_FILTERS = createDefaultFilters(null, null);
 
 function getInitialLocale(): Locale {
   try {
@@ -149,6 +156,12 @@ export default function App() {
               csvText: decrypted.csvText,
               fileName: decrypted.fileName,
             };
+            setFilters(
+              createDefaultFilters(
+                outcome.dataset.minDateIso,
+                outcome.dataset.maxDateIso
+              )
+            );
             setHasLocalCache(true);
             setLoadState({ status: 'ready', dataset: outcome.dataset });
             return;
@@ -185,6 +198,12 @@ export default function App() {
             csvText: decrypted.csvText,
             fileName: decrypted.fileName,
           };
+          setFilters(
+            createDefaultFilters(
+              outcome.dataset.minDateIso,
+              outcome.dataset.maxDateIso
+            )
+          );
           setHasLocalCache(false);
           setLoadState({ status: 'ready', dataset: outcome.dataset });
         }
@@ -224,7 +243,12 @@ export default function App() {
           csvText: content,
           fileName: file.name,
         };
-        setFilters(INITIAL_FILTERS);
+        setFilters(
+          createDefaultFilters(
+            outcome.dataset.minDateIso,
+            outcome.dataset.maxDateIso
+          )
+        );
         setLoadState({
           status: 'ready',
           dataset: outcome.dataset,
@@ -287,8 +311,17 @@ export default function App() {
   }, []);
 
   const handleResetFilters = useCallback(() => {
+    if (loadState.status === 'ready') {
+      setFilters(
+        createDefaultFilters(
+          loadState.dataset.minDateIso,
+          loadState.dataset.maxDateIso
+        )
+      );
+      return;
+    }
     setFilters(INITIAL_FILTERS);
-  }, []);
+  }, [loadState]);
 
   const filteredRecords = useMemo(() => {
     if (loadState.status !== 'ready') {
@@ -305,8 +338,8 @@ export default function App() {
   }, [loadState]);
 
   const aggregatedMetrics = useMemo(
-    () => computeAggregatedMetrics(filteredRecords),
-    [filteredRecords]
+    () => calculateMetrics(filteredRecords, locale, t.unspecifiedCategory),
+    [filteredRecords, locale, t.unspecifiedCategory]
   );
 
   return (

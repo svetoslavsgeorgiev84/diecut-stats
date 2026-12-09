@@ -1,14 +1,28 @@
 import { useMemo, useState } from 'react';
-import { Bar, Doughnut, Line } from 'react-chartjs-2';
+import { Bar, Chart, Doughnut, Line } from 'react-chartjs-2';
 import type { ChartData, ChartOptions, ChartType, Plugin, TooltipItem } from 'chart.js';
 import type {
   Locale,
+  MachineSetupPoint,
+  MonthlySetupPoint,
   NormalizedProductionRecord,
+  SpeedFactorComparisonItem,
+  SpeedFactorKey,
   SetupChartDimension,
 } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
-import { formatInteger, formatMonthLabel } from '../i18n/formatters';
-import { computeAggregatedMetrics, groupByCategory, groupByMonth } from '../utils/metrics';
+import {
+  formatDecimal,
+  formatHoursAsClock,
+  formatInteger,
+  formatMonthLabel,
+} from '../i18n/formatters';
+import {
+  calculateMetrics,
+  computeSpeedFactorComparisons,
+  groupByCategory,
+  groupByMonth,
+} from '../utils/metrics';
 import { MACHINE_PALETTE } from '../utils/machineColors';
 import type { MachineColorEntry } from '../utils/machineColors';
 
@@ -33,6 +47,7 @@ declare module 'chart.js' {
 
 const CHART_LABEL_FONT_FAMILY =
   'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+const SPEED_FACTOR_MACHINE = 'SH-1060SE';
 
 const barValueLabelsPlugin: Plugin<'bar'> = {
   id: 'barValueLabels',
@@ -73,6 +88,48 @@ const barValueLabelsPlugin: Plugin<'bar'> = {
           ctx.fillText(formatted, element.x, element.y - 6);
         }
       });
+    });
+
+    ctx.restore();
+  },
+};
+
+const setupClockLabelsPlugin: Plugin<'bar' | 'line'> = {
+  id: 'setupClockLabels',
+  afterDatasetsDraw(chart) {
+    const lineDatasetIndex = chart.data.datasets.findIndex(
+      (dataset) => dataset.type === 'line'
+    );
+    const datasetIndex = lineDatasetIndex >= 0 ? lineDatasetIndex : 0;
+    const dataset = chart.data.datasets[datasetIndex];
+    const meta = chart.getDatasetMeta(datasetIndex);
+    if (!dataset || meta.hidden) {
+      return;
+    }
+
+    const { ctx } = chart;
+    ctx.save();
+    ctx.font = `700 11px ${CHART_LABEL_FONT_FAMILY}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.fillStyle = '#0F172A';
+
+    meta.data.forEach((element, dataIndex) => {
+      const raw = dataset.data[dataIndex];
+      const minutes = typeof raw === 'number' ? raw : null;
+      if (minutes === null || !Number.isFinite(minutes)) {
+        return;
+      }
+
+      const label = formatHoursAsClock(minutes / 60, '');
+      if (!label) {
+        return;
+      }
+
+      ctx.strokeText(label, element.x, element.y - 8);
+      ctx.fillText(label, element.x, element.y - 8);
     });
 
     ctx.restore();
@@ -267,10 +324,57 @@ function buildMonthlyTooltipTitle(
   return item.label;
 }
 
+function getSpeedFactorLabel(
+  factor: SpeedFactorKey,
+  t: TranslationDictionary
+): string {
+  switch (factor) {
+    case 'palletLoading':
+      return t.factorImpactPalletLoading;
+    case 'laminate':
+      return t.factorImpactLaminate;
+    case 'waste':
+      return t.factorImpactWaste;
+  }
+}
+
+function formatSignedPercent(value: number | null, locale: Locale): string {
+  if (value === null || !Number.isFinite(value)) {
+    return '—';
+  }
+  const sign = value > 0 ? '+' : value < 0 ? '-' : '';
+  return `${sign}${formatDecimal(Math.abs(value), locale, 1)}%`;
+}
+
+function getSpeedFactorStateTitle(
+  factor: SpeedFactorKey,
+  withFactor: boolean,
+  t: TranslationDictionary
+): string {
+  switch (factor) {
+    case 'palletLoading':
+      return withFactor ? t.factorWithPalletLoading : t.factorWithoutPalletLoading;
+    case 'laminate':
+      return withFactor ? t.factorWithLaminate : t.factorWithoutLaminate;
+    case 'waste':
+      return withFactor ? t.factorWithWaste : t.factorWithoutWaste;
+  }
+}
+
 export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSectionProps) {
   const [setupDimension, setSetupDimension] = useState<SetupChartDimension>('month');
+  const [setupAnalysisDimension, setSetupAnalysisDimension] =
+    useState<SetupChartDimension>('month');
+  const speedFactorComparisons: readonly SpeedFactorComparisonItem[] = useMemo(
+    () => computeSpeedFactorComparisons(records, SPEED_FACTOR_MACHINE),
+    [records]
+  );
+  const speedFactorMachineColor = machineColorMap.get(SPEED_FACTOR_MACHINE);
 
-  const aggregatedMetrics = useMemo(() => computeAggregatedMetrics(records), [records]);
+  const aggregatedMetrics = useMemo(
+    () => calculateMetrics(records, locale, t.unspecifiedCategory),
+    [locale, records, t.unspecifiedCategory]
+  );
   const monthlyBuckets = useMemo(() => groupByMonth(records), [records]);
   const machineBuckets = useMemo(
     () => groupByCategory(records, (r) => r.machine, t.unspecifiedCategory),
@@ -283,6 +387,20 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
   const activeMaterials = useMemo(
     () => materialBuckets.filter((m) => m.sheets > 0),
     [materialBuckets]
+  );
+  const setupMonthlyPoints: readonly MonthlySetupPoint[] =
+    aggregatedMetrics.monthlySetupPoints;
+  const setupMachinePoints: readonly MachineSetupPoint[] =
+    aggregatedMetrics.machineSetupPoints;
+  const setupMachinePointsSorted = useMemo(
+    () =>
+      setupMachinePoints
+        .filter((point) => point.measuredSetupCount > 0 && point.averageSetupMinutes !== null)
+        .sort(
+          (left, right) =>
+            (right.averageSetupMinutes ?? 0) - (left.averageSetupMinutes ?? 0)
+        ),
+    [setupMachinePoints]
   );
 
   const monthLabels = useMemo(
@@ -754,6 +872,334 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
     ]
   );
 
+  const setupAnalysisData: ChartData<'bar' | 'line', (number | null)[], string> = useMemo(() => {
+    if (setupAnalysisDimension === 'month') {
+      return {
+        labels: setupMonthlyPoints.map((point) => point.label),
+        datasets: [
+          {
+            type: 'bar',
+            label: t.axisSetupToRunRatio,
+            data: setupMonthlyPoints.map((point) => point.setupToRunRatioPercent),
+            yAxisID: 'y',
+            backgroundColor: buildMonthlyBarColors(
+              setupMonthlyPoints.length,
+              'rgba(124, 58, 237, 0.65)',
+              'rgba(124, 58, 237, 0.35)',
+              isLastMonthCurrent
+            ),
+            borderColor: buildMonthlyBarColors(
+              setupMonthlyPoints.length,
+              '#6D28D9',
+              'rgba(109, 40, 217, 0.65)',
+              isLastMonthCurrent
+            ),
+            borderWidth: 1,
+            borderRadius: 6,
+            maxBarThickness: 56,
+          },
+          {
+            type: 'line',
+            label: t.axisAverageSetupMinutes,
+            data: setupMonthlyPoints.map((point) => point.averageSetupMinutes),
+            yAxisID: 'y1',
+            borderColor: '#D97706',
+            backgroundColor: 'rgba(217, 119, 6, 0.14)',
+            pointBackgroundColor: '#B45309',
+            pointBorderColor: '#FFFFFF',
+            pointBorderWidth: 1.5,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            borderWidth: 2.5,
+            tension: 0.15,
+            fill: false,
+            spanGaps: false,
+          },
+        ],
+      };
+    }
+
+    const machineColorEntries = setupMachinePointsSorted.map((point, index) => {
+      const paletteEntry = MACHINE_PALETTE[index % MACHINE_PALETTE.length];
+      return machineColorMap.get(point.machine) ?? paletteEntry;
+    });
+
+    return {
+      labels: setupMachinePointsSorted.map((point) => point.machine),
+      datasets: [
+        {
+          type: 'bar',
+          label: t.axisAverageSetupMinutes,
+          data: setupMachinePointsSorted.map((point) => point.averageSetupMinutes),
+          yAxisID: 'y',
+          backgroundColor: machineColorEntries.map((entry) => entry?.chartColor ?? '#1D4ED8'),
+          borderColor: machineColorEntries.map(
+            (entry) => entry?.chartBorderColor ?? '#1E40AF'
+          ),
+          borderWidth: 1,
+          borderRadius: 6,
+          maxBarThickness: 56,
+        },
+      ],
+    };
+  }, [
+    isLastMonthCurrent,
+    machineColorMap,
+    setupAnalysisDimension,
+    setupMachinePointsSorted,
+    setupMonthlyPoints,
+    t.axisAverageSetupMinutes,
+    t.axisSetupToRunRatio,
+  ]);
+
+  const setupAnalysisOptions: ChartOptions<'bar' | 'line'> = useMemo(() => {
+    const isMonthly = setupAnalysisDimension === 'month';
+
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: isMonthly,
+          position: 'top',
+          labels: { usePointStyle: true, padding: 14 },
+        },
+        tooltip: {
+          callbacks: {
+            title: (items) => {
+              const item = items[0];
+              if (!item) {
+                return '';
+              }
+              if (
+                isMonthly &&
+                isLastMonthCurrent &&
+                item.dataIndex === setupMonthlyPoints.length - 1
+              ) {
+                return `${item.label} ${t.chartCurrentMonthNote}`;
+              }
+              return item.label;
+            },
+            label: (context) => {
+              if (isMonthly) {
+                if (context.dataset.type === 'line') {
+                  return `${t.tooltipAverageSetup}: ${formatHoursAsClock(
+                    context.parsed.y === null ? null : context.parsed.y / 60
+                  )}`;
+                }
+                return `${t.tooltipSetupToRunRatio}: ${formatDecimal(
+                  context.parsed.y,
+                  locale,
+                  1
+                )}%`;
+              }
+
+              const point = setupMachinePointsSorted[context.dataIndex];
+              if (!point) {
+                return '';
+              }
+              return [
+                `${t.tooltipAverageSetup}: ${formatHoursAsClock(
+                  (point.averageSetupMinutes ?? 0) / 60
+                )}`,
+                `${t.tooltipSetupToRunRatio}: ${formatDecimal(
+                  point.setupToRunRatioPercent,
+                  locale,
+                  1,
+                  t.unknownValue
+                )}${point.setupToRunRatioPercent !== null ? '%' : ''}`,
+                `${t.tooltipTotalSetupTime}: ${formatHoursAsClock(point.totalSetupHours)}`,
+                `${t.tooltipMeasuredSetups}: ${formatInteger(
+                  point.measuredSetupCount,
+                  locale
+                )}`,
+              ];
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          title: {
+            display: !isMonthly,
+            text: t.axisMachine,
+          },
+          grid: { display: false },
+        },
+        y: {
+          beginAtZero: true,
+          grace: '16%',
+          title: {
+            display: true,
+            text: isMonthly ? t.axisSetupToRunRatio : t.axisAverageSetupMinutes,
+          },
+          ticks: {
+            callback: (value) =>
+              isMonthly
+                ? `${formatDecimal(Number(value), locale, 1, '')}%`
+                : formatInteger(Number(value), locale, ''),
+          },
+        },
+        y1: {
+          display: isMonthly,
+          position: 'right',
+          beginAtZero: true,
+          grace: '16%',
+          title: { display: true, text: t.axisAverageSetupMinutes },
+          grid: { drawOnChartArea: false },
+          ticks: {
+            callback: (value) => formatInteger(Number(value), locale, ''),
+          },
+        },
+      },
+    };
+  }, [
+    isLastMonthCurrent,
+    locale,
+    setupAnalysisDimension,
+    setupMachinePointsSorted,
+    setupMonthlyPoints.length,
+    t.axisAverageSetupMinutes,
+    t.axisMachine,
+    t.axisSetupToRunRatio,
+    t.chartCurrentMonthNote,
+    t.tooltipAverageSetup,
+    t.tooltipMeasuredSetups,
+    t.tooltipSetupToRunRatio,
+    t.tooltipTotalSetupTime,
+    t.unknownValue,
+  ]);
+
+  const hasSetupAnalysisData =
+    setupAnalysisDimension === 'month'
+      ? setupMonthlyPoints.length > 0
+      : setupMachinePointsSorted.length > 0;
+
+  const factorImpactData: ChartData<'bar', (number | null)[], string> = useMemo(
+    () => ({
+      labels: speedFactorComparisons.map((comparison) =>
+        getSpeedFactorLabel(comparison.factor, t)
+      ),
+      datasets: [
+        {
+          label: t.factorImpactWithoutFactor,
+          data: speedFactorComparisons.map(
+            (comparison) => comparison.withoutFactor.weightedSpeedSheetsPerHour
+          ),
+          backgroundColor: 'rgba(100, 116, 139, 0.78)',
+          borderColor: '#64748b',
+          borderWidth: 1,
+          borderRadius: 6,
+          maxBarThickness: 44,
+        },
+        {
+          label: t.factorImpactWithFactor,
+          data: speedFactorComparisons.map(
+            (comparison) => comparison.withFactor.weightedSpeedSheetsPerHour
+          ),
+          backgroundColor: 'rgba(29, 78, 216, 0.88)',
+          borderColor: '#1d4ed8',
+          borderWidth: 1,
+          borderRadius: 6,
+          maxBarThickness: 44,
+        },
+      ],
+    }),
+    [
+      speedFactorComparisons,
+      t.factorImpactLaminate,
+      t.factorImpactPalletLoading,
+      t.factorImpactWaste,
+      t.factorImpactWithFactor,
+      t.factorImpactWithoutFactor,
+    ]
+  );
+
+  const factorImpactOptions: ChartOptions<'bar'> = useMemo(
+    () => ({
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'point', intersect: true },
+      plugins: {
+        barValueLabels: { locale },
+        legend: {
+          display: true,
+          position: 'top',
+          labels: { usePointStyle: true, padding: 14 },
+        },
+        tooltip: {
+          callbacks: {
+            title: (items) => {
+              const item = items[0];
+              const comparison = item
+                ? speedFactorComparisons[item.dataIndex]
+                : undefined;
+              return item && comparison
+                ? getSpeedFactorStateTitle(
+                    comparison.factor,
+                    item.datasetIndex === 1,
+                    t
+                  )
+                : '';
+            },
+            label: (context: TooltipItem<'bar'>) => {
+              const comparison = speedFactorComparisons[context.dataIndex];
+              if (!comparison) {
+                return '';
+              }
+
+              const sideStats =
+                context.datasetIndex === 0
+                  ? comparison.withoutFactor
+                  : comparison.withFactor;
+              if (
+                sideStats.runCount === 0 ||
+                sideStats.weightedSpeedSheetsPerHour === null
+              ) {
+                return t.noRecords;
+              }
+
+              const lines = [
+                `${t.tooltipWeightedSpeed}: ${formatInteger(
+                  Math.round(sideStats.weightedSpeedSheetsPerHour),
+                  locale
+                )} ${t.unitSheetsPerHourShort}`,
+                `${t.tooltipProductionRuns}: ${formatInteger(sideStats.runCount, locale)}`,
+                `${t.tooltipTotalSheets}: ${formatInteger(sideStats.totalSheets, locale)}`,
+              ];
+              if (context.datasetIndex === 1 && comparison.deltaPercent !== null) {
+                lines.push(
+                  `${t.tooltipSpeedChange}: ${formatSignedPercent(
+                    comparison.deltaPercent,
+                    locale
+                  )}`
+                );
+              }
+              return lines;
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+        },
+        y: {
+          beginAtZero: true,
+          grace: '16%',
+          title: { display: true, text: t.axisSpeed },
+          ticks: {
+            callback: (value) => formatInteger(Number(value), locale, ''),
+          },
+        },
+      },
+    }),
+    [locale, speedFactorComparisons, t]
+  );
+  const hasSpeedFactorData = speedFactorComparisons.some(
+    (item) => item.withoutFactor.runCount > 0 || item.withFactor.runCount > 0
+  );
+
   if (records.length === 0) {
     return null;
   }
@@ -834,26 +1280,6 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
         </article>
 
         <article className="chart-card chart-card-wide">
-          <div className="chart-card-header">
-            <h3 className="chart-title">{t.chartSheetsByMaterialTitle}</h3>
-          </div>
-          <div
-            className="chart-canvas-wrapper"
-            style={{ height: `${Math.max(260, activeMaterials.length * 34 + 60)}px` }}
-          >
-            {activeMaterials.length > 0 ? (
-              <Bar
-                data={sheetsByMaterialData}
-                options={sheetsByMaterialOptions}
-                plugins={[barValueLabelsPlugin]}
-              />
-            ) : (
-              <p className="chart-empty">{t.noChartData}</p>
-            )}
-          </div>
-        </article>
-
-        <article className="chart-card chart-card-wide">
           <div className="chart-card-header chart-card-header-split">
             <div>
               <h3 className="chart-title">{t.chartSetupsTitle}</h3>
@@ -885,6 +1311,101 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
             />
           </div>
         </article>
+
+        <article className="chart-card chart-card-wide">
+          <div className="chart-card-header chart-card-header-split">
+            <div>
+              <h3 className="chart-title">{t.chartSetupAnalysisTitle}</h3>
+            </div>
+            <div
+              className="segmented-control"
+              role="group"
+              aria-label={t.chartSetupAnalysisTitle}
+            >
+              <button
+                type="button"
+                className={`segmented-btn ${setupAnalysisDimension === 'month' ? 'active' : ''}`}
+                aria-pressed={setupAnalysisDimension === 'month'}
+                onClick={() => setSetupAnalysisDimension('month')}
+              >
+                {t.chartSetupAnalysisByMonth}
+              </button>
+              <button
+                type="button"
+                className={`segmented-btn ${setupAnalysisDimension === 'machine' ? 'active' : ''}`}
+                aria-pressed={setupAnalysisDimension === 'machine'}
+                onClick={() => setSetupAnalysisDimension('machine')}
+              >
+                {t.chartSetupAnalysisByMachine}
+              </button>
+            </div>
+          </div>
+          <div className="chart-canvas-wrapper">
+            {hasSetupAnalysisData ? (
+              <Chart
+                key={setupAnalysisDimension}
+                type="bar"
+                data={setupAnalysisData}
+                options={setupAnalysisOptions}
+                plugins={[setupClockLabelsPlugin]}
+              />
+            ) : (
+              <p className="chart-empty">{t.noChartData}</p>
+            )}
+          </div>
+        </article>
+
+        <article className="chart-card chart-card-wide">
+          <div className="chart-card-header">
+            <h3 className="chart-title">{t.chartSheetsByMaterialTitle}</h3>
+          </div>
+          <div
+            className="chart-canvas-wrapper"
+            style={{ height: `${Math.max(260, activeMaterials.length * 34 + 60)}px` }}
+          >
+            {activeMaterials.length > 0 ? (
+              <Bar
+                data={sheetsByMaterialData}
+                options={sheetsByMaterialOptions}
+                plugins={[barValueLabelsPlugin]}
+              />
+            ) : (
+              <p className="chart-empty">{t.noChartData}</p>
+            )}
+          </div>
+        </article>
+
+        {hasSpeedFactorData && (
+          <article className="chart-card chart-card-wide">
+            <div className="chart-card-header chart-card-header-split">
+              <h3 className="chart-title">{t.chartFactorImpactTitle}</h3>
+              <span
+                className="chart-machine-badge"
+                style={{
+                  backgroundColor:
+                    speedFactorMachineColor?.rowBackgroundColor ?? 'rgba(29, 78, 216, 0.08)',
+                  borderColor: speedFactorMachineColor?.chartBorderColor ?? '#1E40AF',
+                  color: speedFactorMachineColor?.chartBorderColor ?? '#1E40AF',
+                }}
+              >
+                <span
+                  className="chart-machine-badge-dot"
+                  style={{ backgroundColor: speedFactorMachineColor?.chartColor ?? '#1D4ED8' }}
+                  aria-hidden="true"
+                />
+                {SPEED_FACTOR_MACHINE}
+              </span>
+            </div>
+            <div className="chart-canvas-wrapper">
+              <Bar
+                key={`factor-impact-${SPEED_FACTOR_MACHINE}`}
+                data={factorImpactData}
+                options={factorImpactOptions}
+                plugins={[barValueLabelsPlugin]}
+              />
+            </div>
+          </article>
+        )}
       </div>
     </section>
   );
