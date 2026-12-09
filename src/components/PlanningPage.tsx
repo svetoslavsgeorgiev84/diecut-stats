@@ -297,6 +297,7 @@ export function PlanningPage({
     isWaste: false,
   }));
   const [queue, setQueue] = useState<readonly PlannedQueueItem[]>(loadQueueFromStorage);
+  const [isMachineComparisonOpen, setIsMachineComparisonOpen] = useState<boolean>(false);
   const [shiftDurationInput, setShiftDurationInput] = useState<string>('07:30');
   const shiftDurationHours = parseShiftDurationToHours(shiftDurationInput);
   const [showExactTooltip, setShowExactTooltip] = useState<boolean>(false);
@@ -658,52 +659,75 @@ export function PlanningPage({
         </section>
 
         <section className="planning-card planning-comparison-card planning-full-width">
-          <div className="planning-section-heading">
-            <h2 className="section-title">{t.planningMachineComparison}</h2>
-          </div>
-          {machineComparison.length === 0 ? (
-            <p className="planning-empty-message">{t.planningEmptyComparison}</p>
-          ) : (
-            <div className="table-scroll planning-table-scroll">
-              <table className="planning-table">
-                <thead>
-                  <tr>
-                    <th>{t.columns.machine}</th>
-                    <th className="num-col">{t.kpiSpeedTitle}</th>
-                    <th className="num-col">{t.planningSetupTime}</th>
-                    <th className="num-col">{t.planningRunTime}</th>
-                    <th className="num-col">{t.planningExpectedTotalTime}</th>
-                    <th className="num-col">{t.planningMatchedRunCount}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {machineComparison.map((item) => {
-                    const isSelected = item.machine === input.machine;
-                    const isFastest = item.machine === fastestMachine;
-                    const isFastestAlternative = isFastest && !isSelected;
-                    return (
-                      <tr
-                        key={item.machine}
-                        className={`${isSelected ? 'machine-row-selected ' : ''}${isFastestAlternative ? 'machine-row-fastest comparison-row-fastest' : ''}`}
-                      >
-                        <td>
-                          <span className="planning-machine-name">{item.machine}</span>
-                          <span className="planning-machine-badges">
-                            {isSelected && <span className="planning-marker selected">{t.planningCurrentMachine}</span>}
-                            {isFastest && <span className="planning-marker fastest">{t.planningFastestMachine}</span>}
-                          </span>
-                        </td>
-                        <td className="num-col">{formatDecimal(item.weightedSpeed, locale, 2)} {t.unitSheetsPerHourShort}</td>
-                        <td className="num-col nowrap">{formatHoursAsClock(item.estimatedSetupHours)}</td>
-                        <td className="num-col nowrap">{formatHoursAsClock(item.estimatedRunHours)}</td>
-                        <td className="num-col nowrap">{formatHoursAsClock(item.expectedTotalHours)}</td>
-                        <td className="num-col">{formatInteger(item.matchedRunCount, locale)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+          <h2 className="planning-comparison-heading">
+            <button
+              type="button"
+              className="planning-comparison-toggle"
+              aria-expanded={isMachineComparisonOpen}
+              onClick={() => setIsMachineComparisonOpen((prev) => !prev)}
+            >
+              <span className="section-title">{t.planningMachineComparison}</span>
+              <svg
+                className="planning-comparison-chevron"
+                viewBox="0 0 20 20"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="m5 7.5 5 5 5-5"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          </h2>
+          {isMachineComparisonOpen && (
+            machineComparison.length === 0 ? (
+              <p className="planning-empty-message">{t.planningEmptyComparison}</p>
+            ) : (
+              <div className="table-scroll planning-table-scroll">
+                <table className="planning-table">
+                  <thead>
+                    <tr>
+                      <th>{t.columns.machine}</th>
+                      <th className="num-col">{t.kpiSpeedTitle}</th>
+                      <th className="num-col">{t.planningSetupTime}</th>
+                      <th className="num-col">{t.planningRunTime}</th>
+                      <th className="num-col">{t.planningExpectedTotalTime}</th>
+                      <th className="num-col">{t.planningMatchedRunCount}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {machineComparison.map((item) => {
+                      const isSelected = item.machine === input.machine;
+                      const isFastest = item.machine === fastestMachine;
+                      const isFastestAlternative = isFastest && !isSelected;
+                      return (
+                        <tr
+                          key={item.machine}
+                          className={`${isSelected ? 'machine-row-selected ' : ''}${isFastestAlternative ? 'machine-row-fastest comparison-row-fastest' : ''}`}
+                        >
+                          <td>
+                            <span className="planning-machine-name">{item.machine}</span>
+                            <span className="planning-machine-badges">
+                              {isSelected && <span className="planning-marker selected">{t.planningCurrentMachine}</span>}
+                              {isFastest && <span className="planning-marker fastest">{t.planningFastestMachine}</span>}
+                            </span>
+                          </td>
+                          <td className="num-col">{formatDecimal(item.weightedSpeed, locale, 2)} {t.unitSheetsPerHourShort}</td>
+                          <td className="num-col nowrap">{formatHoursAsClock(item.estimatedSetupHours)}</td>
+                          <td className="num-col nowrap">{formatHoursAsClock(item.estimatedRunHours)}</td>
+                          <td className="num-col nowrap">{formatHoursAsClock(item.expectedTotalHours)}</td>
+                          <td className="num-col">{formatInteger(item.matchedRunCount, locale)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )
           )}
         </section>
 
