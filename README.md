@@ -1,4 +1,4 @@
-# DieCut Stats v1.2
+# DieCut Stats v1.3
 
 A client-side web application for visualizing and analyzing production data from automatic and semi-automatic die-cutting machines, exported from Google Sheets (`.csv`). Runs **100% in the browser** with no external server or database.
 
@@ -6,7 +6,7 @@ A client-side web application for visualizing and analyzing production data from
 
 ---
 
-## Key Features (v1.2)
+## Key Features (v1.3)
 
 * **Dual-Role Password Access & Session Lock:**
   * Blurred lock screen (`backdrop-filter: blur`) with SHA-256 password hash verification.
@@ -25,7 +25,7 @@ A client-side web application for visualizing and analyzing production data from
   * Dynamic charts that automatically omit empty categories and zero-count legend items.
 * **Run Planning & Die-Cutting Schedule (`#/planning`):**
   * Estimates setup and run time from historical records, rounded up to 5-minute increments, and accounts for new dies versus dies already run on a flatbed.
-  * Compares machines and builds a shift-based die-cutting schedule.
+  * Compares machines and builds the **Die-cutting schedule plan**.
 * **Bilingual & Responsive UI:**
   * Instant switching between **Bulgarian (BG)** and **English (EN)**.
   * Responsive layout optimized for both desktop and mobile viewports.

@@ -24,7 +24,9 @@ export function Header({ locale, activePage, onLocaleChange, t }: HeaderProps) {
             <div className="app-title-row">
               <h1 className="app-title">{t.appTitle}</h1>
             </div>
-            <p className="app-subtitle">{t.appSubtitle}</p>
+            <p className="app-subtitle">
+              {activePage === 'planning' ? t.appSubtitlePlanning : t.appSubtitle}
+            </p>
           </div>
         </div>
 
