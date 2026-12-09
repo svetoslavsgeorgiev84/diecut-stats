@@ -357,6 +357,7 @@ export default function App() {
                   records={loadState.dataset.records}
                   availableMachines={loadState.dataset.availableMachines}
                   availableMaterials={loadState.dataset.availableMaterials}
+                  role={role}
                   locale={locale}
                   t={t}
                 />

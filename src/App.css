@@ -1155,6 +1155,15 @@
   margin: 0 -0.25rem;
 }
 
+.planning-references-card .planning-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
 .planning-table {
   width: 100%;
   border-collapse: collapse;
@@ -1193,6 +1202,10 @@
 
 .planning-table tbody tr.machine-row-selected {
   background: #eff6ff;
+}
+
+.planning-table tbody tr.comparison-row-fastest {
+  background: #ecfdf5;
 }
 
 .planning-table tbody tr.machine-row-fastest td:first-child {

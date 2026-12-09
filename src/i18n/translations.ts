@@ -130,6 +130,7 @@ export interface TranslationDictionary {
   readonly unitSheets: string;
   readonly unitItems: string;
   readonly unitSheetsPerHour: string;
+  readonly unitSheetsPerHourShort: string;
   readonly unitHours: string;
   readonly unitRuns: string;
   readonly unitCount: string;
@@ -286,6 +287,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unitSheets: 'листи',
     unitItems: 'изделия',
     unitSheetsPerHour: 'листи/час',
+    unitSheetsPerHourShort: 'л/ч',
     unitHours: 'ч',
     unitRuns: 'тиража',
     unitCount: 'бр.',
@@ -473,6 +475,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unitSheets: 'sheets',
     unitItems: 'items',
     unitSheetsPerHour: 'sheets/h',
+    unitSheetsPerHourShort: 'sh/h',
     unitHours: 'h',
     unitRuns: 'runs',
     unitCount: 'pcs',

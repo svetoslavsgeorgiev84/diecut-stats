@@ -207,7 +207,7 @@ function getRecentReferences(
 
       return right.rowNumber - left.rowNumber;
     })
-    .slice(0, 8);
+    .slice(0, 10);
 }
 
 function getTotalPieces(input: PlanningInput): number | null {
@@ -308,6 +308,9 @@ export function compareMachinesForJob(
     .sort((left, right) => {
       if (left.expectedTotalHours !== right.expectedTotalHours) {
         return left.expectedTotalHours - right.expectedTotalHours;
+      }
+      if (left.weightedSpeed !== right.weightedSpeed) {
+        return right.weightedSpeed - left.weightedSpeed;
       }
       return left.machine.localeCompare(right.machine, 'bg');
     });

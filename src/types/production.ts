@@ -98,6 +98,7 @@ export interface PlanningEstimate {
   readonly expectedTotalHours: number;
   readonly conservativeTotalHours: number;
   readonly totalPieces: number | null;
+  /** Up to 10 recent production runs used as references. */
   readonly referenceRecords: readonly NormalizedProductionRecord[];
 }
 

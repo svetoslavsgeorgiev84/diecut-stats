@@ -7,6 +7,7 @@ import type {
   PlannedQueueItem,
   PlanningEstimate,
   PlanningInput,
+  UserRole,
 } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
 import { formatDate, formatDecimal, formatHoursAsClock, formatInteger } from '../i18n/formatters';
@@ -20,6 +21,7 @@ interface PlanningPageProps {
   readonly records: readonly NormalizedProductionRecord[];
   readonly availableMachines: readonly string[];
   readonly availableMaterials: readonly string[];
+  readonly role: UserRole | null;
   readonly locale: Locale;
   readonly t: TranslationDictionary;
 }
@@ -257,6 +259,7 @@ export function PlanningPage({
   records,
   availableMachines,
   availableMaterials,
+  role,
   locale,
   t,
 }: PlanningPageProps) {
@@ -264,8 +267,8 @@ export function PlanningPage({
     jobName: '',
     machine: getDefaultMachine(availableMachines),
     material: getDefaultMaterial(availableMaterials),
-    sheets: 1000,
-    itemsPerSheet: 1,
+    sheets: 3000,
+    itemsPerSheet: 4,
     toolType: 'existing',
     isLaminate: false,
     isPalletLoading: false,
@@ -333,15 +336,7 @@ export function PlanningPage({
     none: t.planningConfidenceNone,
   };
 
-  const fastestMachine = machineComparison.reduce<string | null>((fastest, item) => {
-    if (fastest === null) {
-      return item.machine;
-    }
-    const fastestItem = machineComparison.find((candidate) => candidate.machine === fastest);
-    return fastestItem === undefined || item.weightedSpeed > fastestItem.weightedSpeed
-      ? item.machine
-      : fastest;
-  }, null);
+  const fastestMachine = machineComparison[0]?.machine ?? null;
 
   const queueTotals = useMemo(
     () =>
@@ -662,10 +657,11 @@ export function PlanningPage({
                   {machineComparison.map((item) => {
                     const isSelected = item.machine === input.machine;
                     const isFastest = item.machine === fastestMachine;
+                    const isFastestAlternative = isFastest && !isSelected;
                     return (
                       <tr
                         key={item.machine}
-                        className={`${isSelected ? 'machine-row-selected' : ''} ${isFastest ? 'machine-row-fastest' : ''}`}
+                        className={`${isSelected ? 'machine-row-selected ' : ''}${isFastestAlternative ? 'machine-row-fastest comparison-row-fastest' : ''}`}
                       >
                         <td>
                           <span className="planning-machine-name">{item.machine}</span>
@@ -674,10 +670,10 @@ export function PlanningPage({
                             {isFastest && <span className="planning-marker fastest">{t.planningFastestMachine}</span>}
                           </span>
                         </td>
-                        <td className="num-col">{formatDecimal(item.weightedSpeed, locale, 2)}</td>
-                        <td className="num-col nowrap">{formatHours(item.estimatedSetupHours, locale, t.unitHours)}</td>
-                        <td className="num-col nowrap">{formatHours(item.estimatedRunHours, locale, t.unitHours)}</td>
-                        <td className="num-col nowrap">{formatHours(item.expectedTotalHours, locale, t.unitHours)}</td>
+                        <td className="num-col">{formatDecimal(item.weightedSpeed, locale, 2)} {t.unitSheetsPerHourShort}</td>
+                        <td className="num-col nowrap">{formatHoursAsClock(item.estimatedSetupHours)}</td>
+                        <td className="num-col nowrap">{formatHoursAsClock(item.estimatedRunHours)}</td>
+                        <td className="num-col nowrap">{formatHoursAsClock(item.expectedTotalHours)}</td>
                         <td className="num-col">{formatInteger(item.matchedRunCount, locale)}</td>
                       </tr>
                     );
@@ -688,55 +684,57 @@ export function PlanningPage({
           )}
         </section>
 
-        <details className="planning-card planning-references-card planning-full-width">
-          <summary>
-            <span>{t.planningReferenceRuns}</span>
-            <span className="planning-reference-count">{formatInteger(estimate.referenceRecords.length, locale)}</span>
-          </summary>
-          {estimate.referenceRecords.length === 0 ? (
-            <p className="planning-empty-message">{t.planningNoReferenceRuns}</p>
-          ) : (
-            <div className="table-scroll planning-table-scroll">
-              <table className="planning-table planning-reference-table">
-                <thead>
-                  <tr>
-                    <th>{t.columns.date}</th>
-                    <th>{t.columns.orderNumber}</th>
-                    <th>{t.columns.material}</th>
-                    <th className="num-col">{t.columns.sheets}</th>
-                    <th className="num-col">{t.columns.runDuration}</th>
-                    <th className="num-col">{t.columns.speedFormula}</th>
-                    <th className="center-col">{t.columns.laminate}</th>
-                    <th className="center-col">{t.columns.palletLoading}</th>
-                    <th className="center-col">{t.columns.waste}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {estimate.referenceRecords.map((record) => {
-                    const speed =
-                      record.rowSpeedSheetsPerHour ??
-                      (record.sheets !== null && record.runDurationHours !== null
-                        ? record.sheets / record.runDurationHours
-                        : null);
-                    return (
-                      <tr key={record.id}>
-                        <td className="nowrap">{formatDate(record.date, locale, t.unknownValue)}</td>
-                        <td>{record.orderNumber ?? t.unknownValue}</td>
-                        <td>{record.material ?? t.unknownValue}</td>
-                        <td className="num-col">{formatInteger(record.sheets, locale, t.unknownValue)}</td>
-                        <td className="num-col nowrap">{formatHoursAsClock(record.runDurationHours, t.unknownValue)}</td>
-                        <td className="num-col">{formatDecimal(speed, locale, 2, t.unknownValue)}</td>
-                        <td className="center-col">{formatFlag(record.isLaminate)}</td>
-                        <td className="center-col">{formatFlag(record.isPalletLoading)}</td>
-                        <td className="center-col">{formatFlag(record.isWaste)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </details>
+        {role === 'admin' && (
+          <details className="planning-card planning-references-card planning-full-width">
+            <summary>
+              <span>{t.planningReferenceRuns}</span>
+              <span className="planning-reference-count">{formatInteger(estimate.referenceRecords.length, locale)}</span>
+            </summary>
+            {estimate.referenceRecords.length === 0 ? (
+              <p className="planning-empty-message">{t.planningNoReferenceRuns}</p>
+            ) : (
+              <div className="table-scroll planning-table-scroll">
+                <table className="planning-table planning-reference-table">
+                  <thead>
+                    <tr>
+                      <th>{t.columns.date}</th>
+                      <th>{t.columns.orderNumber}</th>
+                      <th>{t.columns.material}</th>
+                      <th className="num-col">{t.columns.sheets}</th>
+                      <th className="num-col">{t.columns.runDuration}</th>
+                      <th className="num-col">{t.columns.speedFormula}</th>
+                      <th className="center-col">{t.columns.laminate}</th>
+                      <th className="center-col">{t.columns.palletLoading}</th>
+                      <th className="center-col">{t.columns.waste}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {estimate.referenceRecords.map((record) => {
+                      const speed =
+                        record.rowSpeedSheetsPerHour ??
+                        (record.sheets !== null && record.runDurationHours !== null
+                          ? record.sheets / record.runDurationHours
+                          : null);
+                      return (
+                        <tr key={record.id}>
+                          <td className="nowrap">{formatDate(record.date, locale, t.unknownValue)}</td>
+                          <td>{record.orderNumber ?? t.unknownValue}</td>
+                          <td>{record.material ?? t.unknownValue}</td>
+                          <td className="num-col">{formatInteger(record.sheets, locale, t.unknownValue)}</td>
+                          <td className="num-col nowrap">{formatHoursAsClock(record.runDurationHours, t.unknownValue)}</td>
+                          <td className="num-col">{formatDecimal(speed, locale, 2, t.unknownValue)}</td>
+                          <td className="center-col">{formatFlag(record.isLaminate)}</td>
+                          <td className="center-col">{formatFlag(record.isPalletLoading)}</td>
+                          <td className="center-col">{formatFlag(record.isWaste)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </details>
+        )}
       </div>
 
       <section className="planning-card planning-queue-card">
