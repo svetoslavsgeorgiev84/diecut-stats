@@ -1,6 +1,6 @@
 export type Locale = 'bg' | 'en';
 
-export type AppPage = 'analytics' | 'planning';
+export type AppPage = 'analytics' | 'planning' | 'data';
 
 export type UserRole = 'guest' | 'admin';
 

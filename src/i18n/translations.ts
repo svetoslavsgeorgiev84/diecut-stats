@@ -4,6 +4,7 @@ export interface TranslationDictionary {
   readonly appTitle: string;
   readonly appSubtitle: string;
   readonly appSubtitlePlanning: string;
+  readonly appSubtitleData: string;
   readonly localBadge: string;
   readonly pinDialogTitle: string;
   readonly pinDialogSubtitle: string;
@@ -43,6 +44,7 @@ export interface TranslationDictionary {
   readonly mainNavigationLabel: string;
   readonly analyticsTab: string;
   readonly planningTab: string;
+  readonly navData: string;
   readonly planningJobName: string;
   readonly planningMachine: string;
   readonly planningMaterial: string;
@@ -156,6 +158,8 @@ export interface TranslationDictionary {
 
 export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
   bg: {
+    appSubtitleData: 'Преглед и търсене в заредените записи от щанцоване',
+    navData: 'Данни',
     appTitle: 'DieCut Stats',
     appSubtitle: 'Визуализация и анализ на данни от щанцоване',
     appSubtitlePlanning: 'Естимация и график за щанцоване',
@@ -309,7 +313,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     timeDisclaimerNote:
       'Забележка: „Тиражно време“ и „Отчетно време“ са отделни показатели в отчета; разликата между тях не се тълкува автоматично като престой.',
     footerNotice:
-      'DieCut Stats v1.3 — Разработено от Svetoslav Georgiev, Gemini Hydrogen & GPT Luna.',
+      'DieCut Stats v1.4 — Разработено от Svetoslav Georgiev, Gemini Hydrogen & GPT Luna.',
     columns: {
       runNumber: 'Тиражи №',
       date: 'Дата',
@@ -345,6 +349,8 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     },
   },
   en: {
+    appSubtitleData: 'Browse and search loaded die-cutting records',
+    navData: 'Data',
     appTitle: 'DieCut Stats',
     appSubtitle: 'Visualization and analysis of die-cutting data',
     appSubtitlePlanning: 'Die-cutting estimation and schedule',
@@ -498,7 +504,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     timeDisclaimerNote:
       'Note: “Run time” and “Reported time” are distinct indicators; their difference is not automatically interpreted as downtime.',
     footerNotice:
-      'DieCut Stats v1.3 — Built by Svetoslav Georgiev, Gemini Hydrogen & GPT Luna.',
+      'DieCut Stats v1.4 — Built by Svetoslav Georgiev, Gemini Hydrogen & GPT Luna.',
     columns: {
       runNumber: 'Run # (Тиражи №)',
       date: 'Date (Дата)',

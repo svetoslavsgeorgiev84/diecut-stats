@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { Locale, NormalizedProductionRecord } from '../types/production';
+import type { CSSProperties } from 'react';
+import type { Locale, NormalizedProductionRecord, UserRole } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
+import type { MachineColorEntry } from '../utils/machineColors';
 import {
   formatDate,
   formatHoursAsClock,
@@ -9,6 +11,8 @@ import {
 
 interface RecordsTableProps {
   readonly records: readonly NormalizedProductionRecord[];
+  readonly role: UserRole | null;
+  readonly machineColorMap: ReadonlyMap<string, MachineColorEntry>;
   readonly searchQuery: string;
   readonly onSearchChange: (query: string) => void;
   readonly onResetFilters: () => void;
@@ -16,25 +20,45 @@ interface RecordsTableProps {
   readonly t: TranslationDictionary;
 }
 
+const PAGE_SIZE = 50;
+
+function getMachineRowStyle(
+  machine: string | null,
+  machineColorMap: ReadonlyMap<string, MachineColorEntry>
+): CSSProperties | undefined {
+  const colors = machine ? machineColorMap.get(machine) : undefined;
+  if (!colors) {
+    return undefined;
+  }
+
+  return {
+    '--row-bg': colors.rowBackgroundColor,
+    '--row-hover-bg': colors.rowHoverBackgroundColor,
+  } as CSSProperties;
+}
+
 export function RecordsTable({
   records,
+  role,
+  machineColorMap,
   searchQuery,
-  // onSearchChange,
+  onSearchChange,
   onResetFilters,
   locale,
   t,
 }: RecordsTableProps) {
   const [page, setPage] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(100);
+  const isAdmin = role === 'admin';
+  const visibleColumnCount = 13 + (isAdmin ? 1 : 0);
 
   useEffect(() => {
     setPage(1);
-  }, [records.length, searchQuery, pageSize]);
+  }, [records, searchQuery]);
 
-  const totalPages = Math.max(1, Math.ceil(records.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(records.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
-  const startIndex = (safePage - 1) * pageSize;
-  const endIndex = Math.min(startIndex + pageSize, records.length);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const endIndex = Math.min(startIndex + PAGE_SIZE, records.length);
   const pageRecords = records.slice(startIndex, endIndex);
 
   const showingText = t.tableShowingRange
@@ -50,38 +74,24 @@ export function RecordsTable({
         </div>
 
         <div className="table-controls">
-          <label className="page-size-label">
-            <span>{t.tableRowsPerPage}:</span>
-            <select
-              className="filter-input page-size-select"
-              value={pageSize}
-              onChange={(e) => setPageSize(Number(e.target.value))}
-            >
-              <option value={25}>25</option>
-              <option value={50}>50</option>
-              <option value={100}>100</option>
-            </select>
-          </label>
+          <input
+            type="search"
+            className="filter-input table-search"
+            placeholder={t.tableSearchPlaceholder}
+            aria-label={t.tableSearchPlaceholder}
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+          />
         </div>
       </div>
 
-      {records.length === 0 ? (
-        <div className="no-results-box">
-          <h3>{t.noFilterResultsTitle}</h3>
-          <p>{t.noFilterResultsDescription}</p>
-          <button type="button" className="secondary-btn" onClick={onResetFilters}>
-            {t.resetFilters}
-          </button>
-        </div>
-      ) : (
-        <>
-          <div className="table-scroll">
+      <div className="table-scroll">
             <table className="records-table">
               <thead>
                 <tr>
                   <th>{t.columns.runNumber}</th>
                   <th>{t.columns.date}</th>
-                  <th>{t.columns.orderNumber}</th>
+                  {isAdmin && <th>{t.columns.orderNumber}</th>}
                   <th className="num-col">{t.columns.sheets}</th>
                   <th className="num-col">{t.columns.runDuration}</th>
                   <th className="num-col">{t.columns.reportedDuration}</th>
@@ -98,11 +108,23 @@ export function RecordsTable({
                 </tr>
               </thead>
               <tbody>
-                {pageRecords.map((rec) => (
-                  <tr key={rec.id} className={rec.isSetupOnly ? 'row-setup-only' : undefined}>
+                {records.length === 0 ? (
+                  <tr>
+                    <td colSpan={visibleColumnCount}>
+                      <div className="no-results-box">
+                        <h3>{t.noFilterResultsTitle}</h3>
+                        <p>{t.noFilterResultsDescription}</p>
+                        <button type="button" className="secondary-btn" onClick={onResetFilters}>
+                          {t.resetFilters}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ) : pageRecords.map((rec) => (
+                  <tr key={rec.id} style={getMachineRowStyle(rec.machine, machineColorMap)}>
                     <td>{rec.runNumberRaw ?? t.unknownValue}</td>
                     <td className="nowrap">{formatDate(rec.date, locale, t.unknownValue)}</td>
-                    <td>{rec.orderNumber ?? t.unknownValue}</td>
+                    {isAdmin && <td>{rec.orderNumber ?? t.unknownValue}</td>}
                     <td className="num-col">
                       {rec.isSetupOnly ? (
                         <span className="setup-only-pill">{t.badgeSetupOnly}</span>
@@ -140,7 +162,8 @@ export function RecordsTable({
             </table>
           </div>
 
-          <div className="pagination-bar">
+          {records.length > 0 && (
+            <div className="pagination-bar">
             <span className="pagination-info">{showingText}</span>
             <div className="pagination-buttons">
               <button
@@ -163,9 +186,8 @@ export function RecordsTable({
                 {t.tableNextPage}
               </button>
             </div>
-          </div>
-        </>
-      )}
+            </div>
+          )}
     </section>
   );
 }

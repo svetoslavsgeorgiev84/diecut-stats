@@ -25,7 +25,11 @@ export function Header({ locale, activePage, onLocaleChange, t }: HeaderProps) {
               <h1 className="app-title">{t.appTitle}</h1>
             </div>
             <p className="app-subtitle">
-              {activePage === 'planning' ? t.appSubtitlePlanning : t.appSubtitle}
+              {activePage === 'planning'
+                ? t.appSubtitlePlanning
+                : activePage === 'data'
+                  ? t.appSubtitleData
+                  : t.appSubtitle}
             </p>
           </div>
         </div>
@@ -44,6 +48,13 @@ export function Header({ locale, activePage, onLocaleChange, t }: HeaderProps) {
             aria-current={activePage === 'planning' ? 'page' : undefined}
           >
             {t.planningTab}
+          </a>
+          <a
+            className={`app-nav-link ${activePage === 'data' ? 'active' : ''}`}
+            href="#/data"
+            aria-current={activePage === 'data' ? 'page' : undefined}
+          >
+            {t.navData}
           </a>
         </nav>
 

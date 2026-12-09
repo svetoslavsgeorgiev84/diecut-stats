@@ -3,6 +3,8 @@ import type { AppPage, AuthSession, FilterState, LoadState, Locale } from './typ
 import { TRANSLATIONS } from './i18n/translations';
 import { parseProductionCsv } from './utils/csvParser';
 import { computeAggregatedMetrics, filterRecords } from './utils/metrics';
+import { buildMachineColorMap } from './utils/machineColors';
+import type { MachineColorEntry } from './utils/machineColors';
 import {
   clearCachedArchiveFromLocalStorage,
   decryptCsvArchive,
@@ -57,6 +59,9 @@ function getInitialLocale(): Locale {
 function parsePageFromHash(hash: string): AppPage | null {
   if (hash === '#/planning') {
     return 'planning';
+  }
+  if (hash === '#/data') {
+    return 'data';
   }
   if (hash === '#/analytics') {
     return 'analytics';
@@ -289,8 +294,15 @@ export default function App() {
     if (loadState.status !== 'ready') {
       return [];
     }
-    return filterRecords(loadState.dataset.records, filters);
-  }, [loadState, filters]);
+    return filterRecords(loadState.dataset.records, filters, role === 'admin');
+  }, [loadState, filters, role]);
+
+  const machineColorMap = useMemo<ReadonlyMap<string, MachineColorEntry>>(() => {
+    if (loadState.status !== 'ready') {
+      return new Map<string, MachineColorEntry>();
+    }
+    return buildMachineColorMap(loadState.dataset.records);
+  }, [loadState]);
 
   const aggregatedMetrics = useMemo(
     () => computeAggregatedMetrics(filteredRecords),
@@ -362,6 +374,35 @@ export default function App() {
                   t={t}
                 />
               </Suspense>
+            ) : activePage === 'data' ? (
+              <>
+                <FilterBar
+                  filters={filters}
+                  availableMachines={loadState.dataset.availableMachines}
+                  availableMaterials={loadState.dataset.availableMaterials}
+                  minDateIso={loadState.dataset.minDateIso}
+                  maxDateIso={loadState.dataset.maxDateIso}
+                  totalRows={loadState.dataset.totalDataRows}
+                  filteredRows={filteredRecords.length}
+                  locale={locale}
+                  t={t}
+                  onChange={setFilters}
+                  onReset={handleResetFilters}
+                />
+
+                <RecordsTable
+                  records={filteredRecords}
+                  role={role}
+                  machineColorMap={machineColorMap}
+                  searchQuery={filters.searchQuery}
+                  onSearchChange={(searchQuery) =>
+                    setFilters((prev) => ({ ...prev, searchQuery }))
+                  }
+                  onResetFilters={handleResetFilters}
+                  locale={locale}
+                  t={t}
+                />
+              </>
             ) : (
               <>
                 <WarningsPanel
@@ -387,21 +428,14 @@ export default function App() {
                 <KpiGrid metrics={aggregatedMetrics} locale={locale} t={t} />
 
                 <Suspense fallback={<div className="module-loading" role="status">{t.analyticsChartsLoading}</div>}>
-                  <ChartsSection records={filteredRecords} locale={locale} t={t} />
-                </Suspense>
-
-                {role === 'admin' && (
-                  <RecordsTable
+                  <ChartsSection
                     records={filteredRecords}
-                    searchQuery={filters.searchQuery}
-                    onSearchChange={(searchQuery) =>
-                      setFilters((prev) => ({ ...prev, searchQuery }))
-                    }
-                    onResetFilters={handleResetFilters}
+                    machineColorMap={machineColorMap}
                     locale={locale}
                     t={t}
                   />
-                )}
+                </Suspense>
+
               </>
             )
           )}

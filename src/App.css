@@ -665,12 +665,13 @@
   white-space: nowrap;
 }
 
-.records-table tbody tr:hover {
-  background: #f8fafc;
+.records-table tbody tr {
+  background: var(--row-bg, #fff);
+  transition: background-color 120ms ease;
 }
 
-.row-setup-only {
-  background: #fefce8;
+.records-table tbody tr:hover {
+  background: var(--row-hover-bg, #f8fafc);
 }
 
 .setup-only-pill {

@@ -1,4 +1,4 @@
-# DieCut Stats v1.3
+# DieCut Stats v1.4
 
 A client-side web application for visualizing and analyzing production data from automatic and semi-automatic die-cutting machines, exported from Google Sheets (`.csv`). Runs **100% in the browser** with no external server or database.
 
@@ -6,13 +6,13 @@ A client-side web application for visualizing and analyzing production data from
 
 ---
 
-## Key Features (v1.3)
+## Key Features (v1.4)
 
 * **Dual-Role Password Access & Session Lock:**
   * Blurred lock screen (`backdrop-filter: blur`) with SHA-256 password hash verification.
   * Unlocked state persists in `sessionStorage` for the active browser tab (survives page refreshes and locks automatically when the tab is closed).
-  * **Guest Role:** View filters, KPI cards, and interactive charts.
-  * **Admin Role:** Full access to the detailed records table, `.csv` file uploads, local cache management, and encrypted archive export (`tiraji.enc`).
+  * **Guest Role:** View filters, KPI cards, interactive charts, and loaded records; the **Order #** column is hidden.
+  * **Admin Role:** Full access to the detailed records table, including **Order #**, `.csv` file uploads, local cache management, and encrypted archive export (`tiraji.enc`).
 * **Client-Side Encryption (`Web Crypto API`):**
   * Uses `PBKDF2` + `AES-GCM` (256-bit) with dual key wrapping so a single `public/tiraji.enc` archive can be decrypted automatically by both Guest and Admin roles.
   * Uploading a new `.csv` as an Admin caches the encrypted archive in `localStorage` and allows one-click download of an updated `tiraji.enc` file.
@@ -23,6 +23,9 @@ A client-side web application for visualizing and analyzing production data from
   * Compact KPI summary cards: total die-cut sheets, reported runs, setups, run duration, weighted speed (sheets/hour), total pieces, and waste/rejects.
   * Interactive filtering by date range (`Start Date` / `End Date`), machine, material, and text search.
   * Dynamic charts that automatically omit empty categories and zero-count legend items.
+* **Dedicated Data Page (`#/data`):**
+  * Browse and search loaded records with filters synchronized with the Analytics page.
+  * Displays 50 records per page; **Order #** is visible to Admins only.
 * **Run Planning & Die-Cutting Schedule (`#/planning`):**
   * Estimates setup and run time from historical records, rounded up to 5-minute increments, and accounts for new dies versus dies already run on a flatbed.
   * Compares machines and builds the **Die-cutting schedule plan**.

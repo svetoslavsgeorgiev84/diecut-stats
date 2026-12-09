@@ -8,7 +8,8 @@ import type {
 
 export function filterRecords(
   records: readonly NormalizedProductionRecord[],
-  filters: FilterState
+  filters: FilterState,
+  includeOrderNumber = false
 ): readonly NormalizedProductionRecord[] {
   const query = filters.searchQuery.trim().toLowerCase();
 
@@ -40,7 +41,7 @@ export function filterRecords(
     if (query) {
       const haystack = [
         rec.runNumberRaw ?? '',
-        rec.orderNumber ?? '',
+        ...(includeOrderNumber ? [rec.orderNumber ?? ''] : []),
         rec.material ?? '',
         rec.machine ?? '',
         rec.dateIso ?? '',

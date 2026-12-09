@@ -9,6 +9,8 @@ import type {
 import type { TranslationDictionary } from '../i18n/translations';
 import { formatInteger, formatMonthLabel } from '../i18n/formatters';
 import { computeAggregatedMetrics, groupByCategory, groupByMonth } from '../utils/metrics';
+import { MACHINE_PALETTE } from '../utils/machineColors';
+import type { MachineColorEntry } from '../utils/machineColors';
 
 declare module 'chart.js' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -208,18 +210,10 @@ const doughnutCenterTotalPlugin: Plugin<'doughnut'> = {
 
 interface ChartsSectionProps {
   readonly records: readonly NormalizedProductionRecord[];
+  readonly machineColorMap: ReadonlyMap<string, MachineColorEntry>;
   readonly locale: Locale;
   readonly t: TranslationDictionary;
 }
-
-const MACHINE_PALETTE: readonly string[] = [
-  '#1D4ED8',
-  '#0D9488',
-  '#D97706',
-  '#7C3AED',
-  '#DC2626',
-  '#059669',
-];
 
 function getCurrentMonthKey(): string {
   const now = new Date();
@@ -273,7 +267,7 @@ function buildMonthlyTooltipTitle(
   return item.label;
 }
 
-export function ChartsSection({ records, locale, t }: ChartsSectionProps) {
+export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSectionProps) {
   const [setupDimension, setSetupDimension] = useState<SetupChartDimension>('month');
 
   const aggregatedMetrics = useMemo(() => computeAggregatedMetrics(records), [records]);
@@ -507,14 +501,6 @@ export function ChartsSection({ records, locale, t }: ChartsSectionProps) {
     [machineBuckets]
   );
 
-  const machineColorMap = useMemo(() => {
-    const map = new Map<string, string>();
-    machineRunsSorted.forEach((m, idx) => {
-      map.set(m.label, MACHINE_PALETTE[idx % MACHINE_PALETTE.length] ?? '#1D4ED8');
-    });
-    return map;
-  }, [machineRunsSorted]);
-
   const runsByMachineData: ChartData<'doughnut', number[], string> = useMemo(
     () => ({
       labels: machineRunsSorted.map((m) => m.label),
@@ -523,7 +509,7 @@ export function ChartsSection({ records, locale, t }: ChartsSectionProps) {
           label: t.axisRuns,
           data: machineRunsSorted.map((m) => m.reportedRuns),
           backgroundColor: machineRunsSorted.map(
-            (m) => machineColorMap.get(m.label) ?? '#1D4ED8'
+            (m) => machineColorMap.get(m.label)?.chartColor ?? '#1D4ED8'
           ),
           borderWidth: 2,
           borderColor: '#FFFFFF',
@@ -679,11 +665,17 @@ export function ChartsSection({ records, locale, t }: ChartsSectionProps) {
       };
     }
 
-    const machineBarColors = machineSetupsSorted.map(
-      (m, idx) =>
-        machineColorMap.get(m.label) ??
-        MACHINE_PALETTE[(machineColorMap.size + idx) % MACHINE_PALETTE.length] ??
-        '#1D4ED8'
+    const machineBarColorEntries = machineSetupsSorted.map((machine, index) => {
+      const paletteEntry = MACHINE_PALETTE[
+        (machineColorMap.size + index) % MACHINE_PALETTE.length
+      ];
+      return machineColorMap.get(machine.label) ?? paletteEntry;
+    });
+    const machineBarColors = machineBarColorEntries.map(
+      (entry) => entry?.chartColor ?? '#1D4ED8'
+    );
+    const machineBarBorderColors = machineBarColorEntries.map(
+      (entry) => entry?.chartBorderColor ?? '#1E40AF'
     );
 
     return {
@@ -693,7 +685,7 @@ export function ChartsSection({ records, locale, t }: ChartsSectionProps) {
           label: t.axisSetups,
           data: machineSetupsSorted.map((m) => m.mySetups),
           backgroundColor: machineBarColors,
-          borderColor: machineBarColors,
+          borderColor: machineBarBorderColors,
           borderWidth: 1,
           borderRadius: 6,
           maxBarThickness: 56,
