@@ -14,6 +14,7 @@ import { compareMachinesForJob, estimateProductionJob } from '../utils/planningE
 
 const PLANNING_QUEUE_STORAGE_KEY = 'diecut-stats.planningQueue';
 const DEFAULT_MACHINE = 'SH-1060SE';
+const DEFAULT_MATERIAL = 'Картон';
 
 interface PlanningPageProps {
   readonly records: readonly NormalizedProductionRecord[];
@@ -214,6 +215,29 @@ function getDefaultMachine(availableMachines: readonly string[]): string {
   return availableMachines[0] ?? DEFAULT_MACHINE;
 }
 
+function getOrderedMachines(availableMachines: readonly string[]): readonly string[] {
+  if (!availableMachines.includes(DEFAULT_MACHINE)) {
+    return availableMachines;
+  }
+  return [
+    DEFAULT_MACHINE,
+    ...availableMachines.filter((machine) => machine !== DEFAULT_MACHINE),
+  ];
+}
+
+function getDefaultMaterial(availableMaterials: readonly string[]): string {
+  const carton = availableMaterials.find(
+    (material) =>
+      material.toLocaleLowerCase('bg-BG') === DEFAULT_MATERIAL.toLocaleLowerCase('bg-BG')
+  );
+  return carton ?? availableMaterials[0] ?? '';
+}
+
+function isMachineWithoutPalletFlags(machine: string): boolean {
+  const normalizedMachine = machine.trim().toUpperCase();
+  return normalizedMachine === 'ГТ' || normalizedMachine === 'МТ';
+}
+
 function createQueueId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
@@ -239,10 +263,10 @@ export function PlanningPage({
   const [input, setInput] = useState<PlanningInput>(() => ({
     jobName: '',
     machine: getDefaultMachine(availableMachines),
-    material: availableMaterials[0] ?? '',
-    sheets: 5000,
-    itemsPerSheet: null,
-    toolType: 'new',
+    material: getDefaultMaterial(availableMaterials),
+    sheets: 1000,
+    itemsPerSheet: 1,
+    toolType: 'existing',
     isLaminate: false,
     isPalletLoading: false,
     isWaste: false,
@@ -251,15 +275,23 @@ export function PlanningPage({
   const [shiftLengthHours, setShiftLengthHours] = useState<number>(8);
 
   useEffect(() => {
-    setInput((current) => ({
-      ...current,
-      machine: availableMachines.includes(current.machine)
+    setInput((current) => {
+      const machine = availableMachines.includes(current.machine)
         ? current.machine
-        : getDefaultMachine(availableMachines),
-      material: availableMaterials.includes(current.material)
+        : getDefaultMachine(availableMachines);
+      const material = availableMaterials.includes(current.material)
         ? current.material
-        : (availableMaterials[0] ?? ''),
-    }));
+        : getDefaultMaterial(availableMaterials);
+
+      return {
+        ...current,
+        machine,
+        material,
+        ...(isMachineWithoutPalletFlags(machine)
+          ? { isPalletLoading: false, isWaste: false }
+          : {}),
+      };
+    });
   }, [availableMachines, availableMaterials]);
 
   useEffect(() => {
@@ -270,10 +302,26 @@ export function PlanningPage({
     }
   }, [queue]);
 
-  const estimate = useMemo(() => estimateProductionJob(records, input), [records, input]);
+  const isRestrictedMachine = isMachineWithoutPalletFlags(input.machine);
+  const planningInput = useMemo<PlanningInput>(
+    () => ({
+      ...input,
+      isPalletLoading: isRestrictedMachine ? false : input.isPalletLoading,
+      isWaste: isRestrictedMachine ? false : input.isWaste,
+    }),
+    [input, isRestrictedMachine]
+  );
+  const estimate = useMemo(
+    () => estimateProductionJob(records, planningInput),
+    [records, planningInput]
+  );
+  const orderedMachines = useMemo(
+    () => getOrderedMachines(availableMachines),
+    [availableMachines]
+  );
   const machineComparison = useMemo(
-    () => compareMachinesForJob(records, input),
-    [records, input]
+    () => compareMachinesForJob(records, planningInput),
+    [records, planningInput]
   );
 
   const confidenceLabels: Readonly<Record<MatchConfidenceLevel, string>> = {
@@ -370,10 +418,18 @@ export function PlanningPage({
               <select
                 className="filter-input"
                 value={input.machine}
-                onChange={(event) => updateInput({ machine: event.target.value })}
+                onChange={(event) => {
+                  const machine = event.target.value;
+                  updateInput({
+                    machine,
+                    ...(isMachineWithoutPalletFlags(machine)
+                      ? { isPalletLoading: false, isWaste: false }
+                      : {}),
+                  });
+                }}
               >
-                {availableMachines.length === 0 && <option value={input.machine}>{input.machine}</option>}
-                {availableMachines.map((machine) => (
+                {orderedMachines.length === 0 && <option value={input.machine}>{input.machine}</option>}
+                {orderedMachines.map((machine) => (
                   <option key={machine} value={machine}>
                     {machine}
                   </option>
@@ -433,38 +489,19 @@ export function PlanningPage({
               )}
             </label>
 
-            <fieldset className="planning-field planning-field-wide planning-tool-fieldset">
-              <legend className="filter-label">{t.planningToolLabel}</legend>
-              <div className="planning-tool-options">
-                <label className={`planning-tool-option ${input.toolType === 'new' ? 'active' : ''}`}>
-                  <input
-                    type="radio"
-                    name="planning-tool-type"
-                    value="new"
-                    checked={input.toolType === 'new'}
-                    onChange={() => updateInput({ toolType: 'new' })}
-                  />
-                  <span>{t.planningToolNew}</span>
-                </label>
-                <label
-                  className={`planning-tool-option ${input.toolType === 'existing' ? 'active' : ''}`}
-                >
-                  <input
-                    type="radio"
-                    name="planning-tool-type"
-                    value="existing"
-                    checked={input.toolType === 'existing'}
-                    onChange={() => updateInput({ toolType: 'existing' })}
-                  />
-                  <span>{t.planningToolExisting}</span>
-                </label>
-              </div>
-              <p className="planning-help-text">{t.planningToolHelp}</p>
-            </fieldset>
-
             <fieldset className="planning-field planning-field-wide planning-flags-fieldset">
               <legend className="filter-label">{t.planningFlagsLabel}</legend>
               <div className="planning-checkbox-row">
+                <label className="planning-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={input.toolType === 'new'}
+                    onChange={(event) =>
+                      updateInput({ toolType: event.target.checked ? 'new' : 'existing' })
+                    }
+                  />
+                  <span>{t.planningNewDie}</span>
+                </label>
                 <label className="planning-checkbox">
                   <input
                     type="checkbox"
@@ -473,22 +510,26 @@ export function PlanningPage({
                   />
                   <span>{t.planningLaminate}</span>
                 </label>
-                <label className="planning-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={input.isPalletLoading}
-                    onChange={(event) => updateInput({ isPalletLoading: event.target.checked })}
-                  />
-                  <span>{t.planningPalletLoading}</span>
-                </label>
-                <label className="planning-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={input.isWaste}
-                    onChange={(event) => updateInput({ isWaste: event.target.checked })}
-                  />
-                  <span>{t.planningWaste}</span>
-                </label>
+                {!isRestrictedMachine && (
+                  <>
+                    <label className="planning-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={input.isPalletLoading}
+                        onChange={(event) => updateInput({ isPalletLoading: event.target.checked })}
+                      />
+                      <span>{t.planningPalletLoading}</span>
+                    </label>
+                    <label className="planning-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={input.isWaste}
+                        onChange={(event) => updateInput({ isWaste: event.target.checked })}
+                      />
+                      <span>{t.planningWaste}</span>
+                    </label>
+                  </>
+                )}
               </div>
             </fieldset>
           </div>

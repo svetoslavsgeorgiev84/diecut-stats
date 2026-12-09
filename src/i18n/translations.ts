@@ -47,10 +47,7 @@ export interface TranslationDictionary {
   readonly planningMaterial: string;
   readonly planningSheets: string;
   readonly planningItemsPerSheet: string;
-  readonly planningToolLabel: string;
-  readonly planningToolNew: string;
-  readonly planningToolExisting: string;
-  readonly planningToolHelp: string;
+  readonly planningNewDie: string;
   readonly planningLaminate: string;
   readonly planningPalletLoading: string;
   readonly planningWaste: string;
@@ -203,11 +200,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     planningMaterial: 'Материал',
     planningSheets: 'Тиражни листи',
     planningItemsPerSheet: 'Изделия на лист',
-    planningToolLabel: 'Инструмент',
-    planningToolNew: 'Нов инструмент (нова или само от цилиндър)',
-    planningToolExisting: 'Стар инструмент (вече карана на плоска щанца)',
-    planningToolHelp:
-      'Нов: нов отпечатък, нови никове и нагласяне на натиск (вкл. щанца, карана само на цилиндър). Стар: минала поне веднъж през плоска щанца (готови отпечатък, никове и натиск).',
+    planningNewDie: 'Нова щанца',
     planningLaminate: 'Ламинат',
     planningPalletLoading: 'Палетно зареждане',
     planningWaste: 'Отпадна',
@@ -233,7 +226,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     planningTotalHours: 'Общо часове',
     planningShiftsNeeded: 'Нужни смени',
     planningClearPlan: 'Изчисти плана',
-    planningAddToShiftPlan: 'Добави в сменния план',
+    planningAddToShiftPlan: 'График щанцоване',
     planningShiftPlanTitle: 'Сменен / дневен план',
     planningTotalSheets: 'Общо листи',
     planningTotalSetupHours: 'Общо време за настройка',
@@ -391,11 +384,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     planningMaterial: 'Material',
     planningSheets: 'Production sheets',
     planningItemsPerSheet: 'Items per sheet',
-    planningToolLabel: 'Die/tool',
-    planningToolNew: 'New tool (new or cylinder-only)',
-    planningToolExisting: 'Existing tool (already run on flatbed)',
-    planningToolHelp:
-      'New: fresh impression, new nicks, and pressure setup (incl. dies previously run only on cylinder). Existing: run at least once on flatbed (known impression, nicks, and pressure).',
+    planningNewDie: 'New die',
     planningLaminate: 'Laminate',
     planningPalletLoading: 'Pallet loading',
     planningWaste: 'Waste',
@@ -421,7 +410,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     planningTotalHours: 'Total hours',
     planningShiftsNeeded: 'Shifts needed',
     planningClearPlan: 'Clear plan',
-    planningAddToShiftPlan: 'Add to shift plan',
+    planningAddToShiftPlan: 'Die-cutting schedule',
     planningShiftPlanTitle: 'Shift / daily plan',
     planningTotalSheets: 'Total sheets',
     planningTotalSetupHours: 'Total setup time',

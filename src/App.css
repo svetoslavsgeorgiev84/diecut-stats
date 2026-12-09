@@ -869,57 +869,20 @@
   grid-column: 1 / -1;
 }
 
-.planning-tool-fieldset legend,
 .planning-flags-fieldset legend {
   margin-bottom: 0.4rem;
   padding: 0;
 }
 
-.planning-input-hint,
-.planning-help-text {
+.planning-input-hint {
   color: var(--text-muted);
   font-size: 0.78rem;
 }
 
-.planning-tool-options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem;
-}
-
-.planning-tool-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.55rem;
-  min-height: 54px;
-  padding: 0.65rem 0.7rem;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-  cursor: pointer;
-  font-size: 0.82rem;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.planning-tool-option.active {
-  border-color: var(--brand-blue);
-  background: #eff6ff;
-  color: var(--brand-navy);
-  box-shadow: 0 0 0 1px rgba(29, 78, 216, 0.08);
-}
-
-.planning-tool-option input,
 .planning-checkbox input {
   accent-color: var(--brand-blue);
   flex: 0 0 auto;
   margin: 0.15rem 0 0;
-}
-
-.planning-help-text {
-  margin: 0.55rem 0 0;
-  line-height: 1.5;
 }
 
 .planning-checkbox-row {
@@ -1553,8 +1516,7 @@
     padding: 0.9rem;
   }
 
-  .planning-form-grid,
-  .planning-tool-options {
+  .planning-form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
