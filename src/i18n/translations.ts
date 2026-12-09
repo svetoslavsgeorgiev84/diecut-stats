@@ -55,6 +55,8 @@ export interface TranslationDictionary {
   readonly planningSetupTime: string;
   readonly planningRunTime: string;
   readonly planningExpectedTotalTime: string;
+  readonly planningEstimateTitle: string;
+  readonly planningExactMatchInfo: string;
   readonly planningOptimisticTime: string;
   readonly planningConservativeTime: string;
   readonly planningForecastSpeed: string;
@@ -208,6 +210,9 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     planningSetupTime: 'Време за настройка',
     planningRunTime: 'Тиражно време',
     planningExpectedTotalTime: 'Общо очаквано време',
+    planningEstimateTitle: 'Естимация на тиража',
+    planningExactMatchInfo:
+      'В базата има исторически тиражи, които съвпадат по всички избрани параметри.',
     planningOptimisticTime: 'Оптимистично време',
     planningConservativeTime: 'Консервативно време',
     planningForecastSpeed: 'Прогнозна скорост',
@@ -300,7 +305,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     timeDisclaimerNote:
       'Забележка: „Тиражно време“ и „Отчетно време“ са отделни показатели в отчета; разликата между тях не се тълкува автоматично като престой.',
     footerNotice:
-      'DieCut Stats v1.1 — Разработено от Svetoslav Georgiev, Gemini Hydrogen & GPT Luna (React, TypeScript, Vite, Chart.js, PapaParse).',
+      'DieCut Stats v1.2 — Разработено от Svetoslav Georgiev, Gemini Hydrogen & GPT Luna (React, TypeScript, Vite, Chart.js, PapaParse).',
     columns: {
       runNumber: 'Тиражи №',
       date: 'Дата',
@@ -392,6 +397,9 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     planningSetupTime: 'Setup time',
     planningRunTime: 'Run time',
     planningExpectedTotalTime: 'Expected total time',
+    planningEstimateTitle: 'Run Estimate',
+    planningExactMatchInfo:
+      'The database contains historical runs matching all selected parameters.',
     planningOptimisticTime: 'Optimistic time',
     planningConservativeTime: 'Conservative time',
     planningForecastSpeed: 'Forecast speed',
@@ -484,7 +492,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     timeDisclaimerNote:
       'Note: “Run time” and “Reported time” are distinct indicators; their difference is not automatically interpreted as downtime.',
     footerNotice:
-      'DieCut Stats v1.1 — Built by Svetoslav Georgiev, Gemini Hydrogen & GPT Luna (React, TypeScript, Vite, Chart.js, PapaParse).',
+      'DieCut Stats v1.2 — Built by Svetoslav Georgiev, Gemini Hydrogen & GPT Luna (React, TypeScript, Vite, Chart.js, PapaParse).',
     columns: {
       runNumber: 'Run # (Тиражи №)',
       date: 'Date (Дата)',

@@ -234,6 +234,15 @@ function runHoursForSpeed(sheets: number, speed: number): number {
   return Number.isFinite(hours) ? hours : 0;
 }
 
+export function roundHoursUpTo5Minutes(hours: number): number {
+  if (!Number.isFinite(hours) || hours <= 0) {
+    return 0;
+  }
+
+  const roundedMinutes = Math.ceil((hours * 60 - 1e-9) / 5) * 5;
+  return roundedMinutes / 60;
+}
+
 export function estimateProductionJob(
   records: readonly NormalizedProductionRecord[],
   input: PlanningInput
@@ -242,11 +251,16 @@ export function estimateProductionJob(
   const speedMatches = selectSpeedMatches(getSpeedObservations(records), input);
   const matchedSpeeds = speedMatches.observations.map(({ speed }) => speed);
   const validSheets = Number.isFinite(input.sheets) && input.sheets > 0 ? input.sheets : 0;
-  const estimatedSetupHours = estimateSetupHours(setupObservations, input);
+  const rawSetupHours = estimateSetupHours(setupObservations, input);
+  const estimatedSetupHours = roundHoursUpTo5Minutes(rawSetupHours);
   const currentWeightedSpeed = weightedSpeed(speedMatches.observations);
   const optimisticSpeed = percentile(matchedSpeeds, 0.75);
   const conservativeSpeed = percentile(matchedSpeeds, 0.25);
-  const estimatedRunHours = runHoursForSpeed(validSheets, currentWeightedSpeed);
+  const rawRunHours = runHoursForSpeed(validSheets, currentWeightedSpeed);
+  const rawOptimisticRunHours = runHoursForSpeed(validSheets, optimisticSpeed);
+  const rawConservativeRunHours = runHoursForSpeed(validSheets, conservativeSpeed);
+  const estimatedRunHours = roundHoursUpTo5Minutes(rawRunHours);
+  const expectedTotalHours = estimatedSetupHours + estimatedRunHours;
 
   return {
     input,
@@ -258,9 +272,11 @@ export function estimateProductionJob(
     conservativeSpeed,
     estimatedSetupHours,
     estimatedRunHours,
-    optimisticTotalHours: estimatedSetupHours + runHoursForSpeed(validSheets, optimisticSpeed),
-    expectedTotalHours: estimatedSetupHours + estimatedRunHours,
-    conservativeTotalHours: estimatedSetupHours + runHoursForSpeed(validSheets, conservativeSpeed),
+    optimisticTotalHours:
+      estimatedSetupHours + roundHoursUpTo5Minutes(rawOptimisticRunHours),
+    expectedTotalHours,
+    conservativeTotalHours:
+      estimatedSetupHours + roundHoursUpTo5Minutes(rawConservativeRunHours),
     totalPieces: getTotalPieces(input),
     referenceRecords: getRecentReferences(speedMatches.observations),
   };

@@ -273,6 +273,7 @@ export function PlanningPage({
   }));
   const [queue, setQueue] = useState<readonly PlannedQueueItem[]>(loadQueueFromStorage);
   const [shiftLengthHours, setShiftLengthHours] = useState<number>(8);
+  const [showExactTooltip, setShowExactTooltip] = useState<boolean>(false);
 
   useEffect(() => {
     setInput((current) => {
@@ -545,171 +546,197 @@ export function PlanningPage({
           </button>
         </section>
 
-        <div className="planning-results-column">
-          <section className="planning-card planning-estimate-card">
-            <div className="planning-section-heading planning-result-heading">
-              <div>
-                <h2 className="planning-total-time">
-                  {formatHours(estimate.expectedTotalHours, locale, t.unitHours)}
-                </h2>
-                <p className="planning-result-caption">{t.planningExpectedTotalTime}</p>
-              </div>
-              <span className={`confidence-badge confidence-${estimate.confidence}`}>
-                {confidenceLabels[estimate.confidence]}
-              </span>
+        <section className="planning-card planning-estimate-card">
+          <div className="planning-section-heading planning-result-heading">
+            <div>
+              <h2 className="section-title">{t.planningEstimateTitle}</h2>
+              <p className="planning-result-caption">{t.planningExpectedTotalTime}</p>
+              <strong className="planning-total-time">
+                {formatHoursAsClock(estimate.expectedTotalHours)}
+              </strong>
             </div>
-
-            <div className="planning-time-breakdown">
-              <div>
-                <span>{t.planningSetupTime}</span>
-                <strong>{formatHours(estimate.estimatedSetupHours, locale, t.unitHours)}</strong>
-              </div>
-              <span className="planning-breakdown-plus" aria-hidden="true">+</span>
-              <div>
-                <span>{t.planningRunTime}</span>
-                <strong>{formatHours(estimate.estimatedRunHours, locale, t.unitHours)}</strong>
-              </div>
-            </div>
-
-            <div className="planning-range" aria-label={t.planningExpectedTotalTime}>
-              <div>
-                <span>{t.planningOptimisticTime}</span>
-                <strong>{formatHours(estimate.optimisticTotalHours, locale, t.unitHours)}</strong>
-              </div>
-              <div className="planning-range-center">
-                <span>{t.planningExpectedTotalTime}</span>
-                <strong>{formatHours(estimate.expectedTotalHours, locale, t.unitHours)}</strong>
-              </div>
-              <div>
-                <span>{t.planningConservativeTime}</span>
-                <strong>{formatHours(estimate.conservativeTotalHours, locale, t.unitHours)}</strong>
-              </div>
-            </div>
-
-            <div className="planning-result-metrics">
-              <div className="planning-metric-box">
-                <span>{t.planningForecastSpeed}</span>
-                <strong>
-                  {formatDecimal(estimate.weightedSpeed, locale, 2)} {t.unitSheetsPerHour}
-                </strong>
-              </div>
-              {totalPiecesEntered && estimate.totalPieces !== null && (
-                <div className="planning-metric-box">
-                  <span>{t.planningTotalPieces}</span>
-                  <strong>{formatInteger(estimate.totalPieces, locale)}</strong>
-                </div>
+            <span className={`confidence-badge confidence-${estimate.confidence}`}>
+              {confidenceLabels[estimate.confidence]}
+              {estimate.confidence === 'exact' && (
+                <span className="confidence-info-wrap">
+                  <button
+                    type="button"
+                    className="confidence-info-button"
+                    aria-label={t.planningExactMatchInfo}
+                    tabIndex={0}
+                    aria-describedby="planning-exact-match-tooltip"
+                    aria-expanded={showExactTooltip}
+                    onBlur={() => setShowExactTooltip(false)}
+                    onClick={() => setShowExactTooltip(true)}
+                  >
+                    i
+                  </button>
+                  <span
+                    id="planning-exact-match-tooltip"
+                    className={`confidence-tooltip ${showExactTooltip ? 'open' : ''}`}
+                    role="tooltip"
+                  >
+                    {t.planningExactMatchInfo}
+                  </span>
+                </span>
               )}
-            </div>
+            </span>
+          </div>
 
-            <div className="planning-evidence-counts">
-              <span>
-                {t.planningMatchedRunCount}: <strong>{formatInteger(estimate.matchedRunCount, locale)}</strong>
-              </span>
-              <span>
-                {t.planningMatchedSetupCount}: <strong>{formatInteger(estimate.matchedSetupCount, locale)}</strong>
-              </span>
+          <div className="planning-time-breakdown">
+            <div>
+              <span>{t.planningSetupTime}</span>
+              <strong>{formatHoursAsClock(estimate.estimatedSetupHours)}</strong>
             </div>
-          </section>
+            <span className="planning-breakdown-plus" aria-hidden="true">+</span>
+            <div>
+              <span>{t.planningRunTime}</span>
+              <strong>{formatHoursAsClock(estimate.estimatedRunHours)}</strong>
+            </div>
+          </div>
 
-          <section className="planning-card planning-comparison-card">
-            <div className="planning-section-heading">
-              <h2 className="section-title">{t.planningMachineComparison}</h2>
+          <div className="planning-range" aria-label={t.planningExpectedTotalTime}>
+            <div>
+              <span>{t.planningOptimisticTime}</span>
+              <strong className="estimate-time-optimistic">
+                {formatHoursAsClock(estimate.optimisticTotalHours)}
+              </strong>
             </div>
-            {machineComparison.length === 0 ? (
-              <p className="planning-empty-message">{t.planningEmptyComparison}</p>
-            ) : (
-              <div className="table-scroll planning-table-scroll">
-                <table className="planning-table">
-                  <thead>
-                    <tr>
-                      <th>{t.columns.machine}</th>
-                      <th className="num-col">{t.kpiSpeedTitle}</th>
-                      <th className="num-col">{t.planningSetupTime}</th>
-                      <th className="num-col">{t.planningRunTime}</th>
-                      <th className="num-col">{t.planningExpectedTotalTime}</th>
-                      <th className="num-col">{t.planningMatchedRunCount}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {machineComparison.map((item) => {
-                      const isSelected = item.machine === input.machine;
-                      const isFastest = item.machine === fastestMachine;
-                      return (
-                        <tr
-                          key={item.machine}
-                          className={`${isSelected ? 'machine-row-selected' : ''} ${isFastest ? 'machine-row-fastest' : ''}`}
-                        >
-                          <td>
-                            <span className="planning-machine-name">{item.machine}</span>
-                            <span className="planning-machine-badges">
-                              {isSelected && <span className="planning-marker selected">{t.planningCurrentMachine}</span>}
-                              {isFastest && <span className="planning-marker fastest">{t.planningFastestMachine}</span>}
-                            </span>
-                          </td>
-                          <td className="num-col">{formatDecimal(item.weightedSpeed, locale, 2)}</td>
-                          <td className="num-col nowrap">{formatHours(item.estimatedSetupHours, locale, t.unitHours)}</td>
-                          <td className="num-col nowrap">{formatHours(item.estimatedRunHours, locale, t.unitHours)}</td>
-                          <td className="num-col nowrap">{formatHours(item.expectedTotalHours, locale, t.unitHours)}</td>
-                          <td className="num-col">{formatInteger(item.matchedRunCount, locale)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+            <div className="planning-range-center">
+              <span>{t.planningExpectedTotalTime}</span>
+              <strong>{formatHoursAsClock(estimate.expectedTotalHours)}</strong>
+            </div>
+            <div>
+              <span>{t.planningConservativeTime}</span>
+              <strong className="estimate-time-conservative">
+                {formatHoursAsClock(estimate.conservativeTotalHours)}
+              </strong>
+            </div>
+          </div>
+
+          <div className="planning-result-metrics">
+            <div className="planning-metric-box">
+              <span>{t.planningForecastSpeed}</span>
+              <strong>
+                {formatDecimal(estimate.weightedSpeed, locale, 2)} {t.unitSheetsPerHour}
+              </strong>
+            </div>
+            {totalPiecesEntered && estimate.totalPieces !== null && (
+              <div className="planning-metric-box">
+                <span>{t.planningTotalPieces}</span>
+                <strong>{formatInteger(estimate.totalPieces, locale)}</strong>
               </div>
             )}
-          </section>
+          </div>
 
-          <details className="planning-card planning-references-card">
-            <summary>
-              <span>{t.planningReferenceRuns}</span>
-              <span className="planning-reference-count">{formatInteger(estimate.referenceRecords.length, locale)}</span>
-            </summary>
-            {estimate.referenceRecords.length === 0 ? (
-              <p className="planning-empty-message">{t.planningNoReferenceRuns}</p>
-            ) : (
-              <div className="table-scroll planning-table-scroll">
-                <table className="planning-table planning-reference-table">
-                  <thead>
-                    <tr>
-                      <th>{t.columns.date}</th>
-                      <th>{t.columns.orderNumber}</th>
-                      <th>{t.columns.material}</th>
-                      <th className="num-col">{t.columns.sheets}</th>
-                      <th className="num-col">{t.columns.runDuration}</th>
-                      <th className="num-col">{t.columns.speedFormula}</th>
-                      <th className="center-col">{t.columns.laminate}</th>
-                      <th className="center-col">{t.columns.palletLoading}</th>
-                      <th className="center-col">{t.columns.waste}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {estimate.referenceRecords.map((record) => {
-                      const speed =
-                        record.rowSpeedSheetsPerHour ??
-                        (record.sheets !== null && record.runDurationHours !== null
-                          ? record.sheets / record.runDurationHours
-                          : null);
-                      return (
-                        <tr key={record.id}>
-                          <td className="nowrap">{formatDate(record.date, locale, t.unknownValue)}</td>
-                          <td>{record.orderNumber ?? t.unknownValue}</td>
-                          <td>{record.material ?? t.unknownValue}</td>
-                          <td className="num-col">{formatInteger(record.sheets, locale, t.unknownValue)}</td>
-                          <td className="num-col nowrap">{formatHoursAsClock(record.runDurationHours, t.unknownValue)}</td>
-                          <td className="num-col">{formatDecimal(speed, locale, 2, t.unknownValue)}</td>
-                          <td className="center-col">{formatFlag(record.isLaminate)}</td>
-                          <td className="center-col">{formatFlag(record.isPalletLoading)}</td>
-                          <td className="center-col">{formatFlag(record.isWaste)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </details>
-        </div>
+          <div className="planning-evidence-counts">
+            <span>
+              {t.planningMatchedRunCount}: <strong>{formatInteger(estimate.matchedRunCount, locale)}</strong>
+            </span>
+            <span>
+              {t.planningMatchedSetupCount}: <strong>{formatInteger(estimate.matchedSetupCount, locale)}</strong>
+            </span>
+          </div>
+        </section>
+
+        <section className="planning-card planning-comparison-card planning-full-width">
+          <div className="planning-section-heading">
+            <h2 className="section-title">{t.planningMachineComparison}</h2>
+          </div>
+          {machineComparison.length === 0 ? (
+            <p className="planning-empty-message">{t.planningEmptyComparison}</p>
+          ) : (
+            <div className="table-scroll planning-table-scroll">
+              <table className="planning-table">
+                <thead>
+                  <tr>
+                    <th>{t.columns.machine}</th>
+                    <th className="num-col">{t.kpiSpeedTitle}</th>
+                    <th className="num-col">{t.planningSetupTime}</th>
+                    <th className="num-col">{t.planningRunTime}</th>
+                    <th className="num-col">{t.planningExpectedTotalTime}</th>
+                    <th className="num-col">{t.planningMatchedRunCount}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {machineComparison.map((item) => {
+                    const isSelected = item.machine === input.machine;
+                    const isFastest = item.machine === fastestMachine;
+                    return (
+                      <tr
+                        key={item.machine}
+                        className={`${isSelected ? 'machine-row-selected' : ''} ${isFastest ? 'machine-row-fastest' : ''}`}
+                      >
+                        <td>
+                          <span className="planning-machine-name">{item.machine}</span>
+                          <span className="planning-machine-badges">
+                            {isSelected && <span className="planning-marker selected">{t.planningCurrentMachine}</span>}
+                            {isFastest && <span className="planning-marker fastest">{t.planningFastestMachine}</span>}
+                          </span>
+                        </td>
+                        <td className="num-col">{formatDecimal(item.weightedSpeed, locale, 2)}</td>
+                        <td className="num-col nowrap">{formatHours(item.estimatedSetupHours, locale, t.unitHours)}</td>
+                        <td className="num-col nowrap">{formatHours(item.estimatedRunHours, locale, t.unitHours)}</td>
+                        <td className="num-col nowrap">{formatHours(item.expectedTotalHours, locale, t.unitHours)}</td>
+                        <td className="num-col">{formatInteger(item.matchedRunCount, locale)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <details className="planning-card planning-references-card planning-full-width">
+          <summary>
+            <span>{t.planningReferenceRuns}</span>
+            <span className="planning-reference-count">{formatInteger(estimate.referenceRecords.length, locale)}</span>
+          </summary>
+          {estimate.referenceRecords.length === 0 ? (
+            <p className="planning-empty-message">{t.planningNoReferenceRuns}</p>
+          ) : (
+            <div className="table-scroll planning-table-scroll">
+              <table className="planning-table planning-reference-table">
+                <thead>
+                  <tr>
+                    <th>{t.columns.date}</th>
+                    <th>{t.columns.orderNumber}</th>
+                    <th>{t.columns.material}</th>
+                    <th className="num-col">{t.columns.sheets}</th>
+                    <th className="num-col">{t.columns.runDuration}</th>
+                    <th className="num-col">{t.columns.speedFormula}</th>
+                    <th className="center-col">{t.columns.laminate}</th>
+                    <th className="center-col">{t.columns.palletLoading}</th>
+                    <th className="center-col">{t.columns.waste}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {estimate.referenceRecords.map((record) => {
+                    const speed =
+                      record.rowSpeedSheetsPerHour ??
+                      (record.sheets !== null && record.runDurationHours !== null
+                        ? record.sheets / record.runDurationHours
+                        : null);
+                    return (
+                      <tr key={record.id}>
+                        <td className="nowrap">{formatDate(record.date, locale, t.unknownValue)}</td>
+                        <td>{record.orderNumber ?? t.unknownValue}</td>
+                        <td>{record.material ?? t.unknownValue}</td>
+                        <td className="num-col">{formatInteger(record.sheets, locale, t.unknownValue)}</td>
+                        <td className="num-col nowrap">{formatHoursAsClock(record.runDurationHours, t.unknownValue)}</td>
+                        <td className="num-col">{formatDecimal(speed, locale, 2, t.unknownValue)}</td>
+                        <td className="center-col">{formatFlag(record.isLaminate)}</td>
+                        <td className="center-col">{formatFlag(record.isPalletLoading)}</td>
+                        <td className="center-col">{formatFlag(record.isWaste)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </details>
       </div>
 
       <section className="planning-card planning-queue-card">
