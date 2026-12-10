@@ -1,4 +1,4 @@
-# DieCut Stats v1.5
+# DieCut Stats v1.6
 
 A client-side web application for visualizing and analyzing production data from automatic and semi-automatic die-cutting machines, exported from Google Sheets (`.csv`). Runs **100% in the browser** with no external server or database.
 
@@ -6,7 +6,7 @@ A client-side web application for visualizing and analyzing production data from
 
 ---
 
-## Key Features (v1.5)
+## Key Features (v1.6)
 
 * **Dual-Role Password Access & Session Lock:**
   * Blurred lock screen (`backdrop-filter: blur`) with SHA-256 password hash verification.
@@ -26,8 +26,10 @@ A client-side web application for visualizing and analyzing production data from
   * Dataset-bounded `From` / `To` date filters initialize to the loaded data range and prevent dates outside that range. `SH-1060SE` appears first in the machine filter when available.
   * Interactive filtering by date range, machine, material, and text search; charts omit empty categories and zero-count legend items.
 * **Dedicated Data Page (`#/data`):**
-  * Browse and search loaded records with filters synchronized with the Analytics page.
-  * Displays 50 records per page; **Order #** is visible to Admins only.
+  * Header subtitle: **Loaded die-cutting records** (*Заредени записи от щанцоване*); table title: **Die-cutting run log** (*Регистър на тиражите*).
+  * Displays 50 records per page with filters synchronized with the Analytics page.
+  * Role-adapted search: Admins can search by order number, run number, material, or machine, and see the **Order #** column. For Guests, the column is hidden and search covers run number, material, or machine.
+* **Interactive Credits Lightbox:** Clicking the author names in the footer opens a modal with the `SG_GH_GPTL.webp` photo.
 * **Run Planning & Die-Cutting Schedule (`#/planning`):**
   * Estimates setup and run time from historical records, rounded up to 5-minute increments, and accounts for new dies versus dies already run on a flatbed.
   * Compares machines and builds the **Die-cutting schedule plan**.

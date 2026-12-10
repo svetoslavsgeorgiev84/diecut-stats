@@ -171,6 +171,7 @@ export interface TranslationDictionary {
   readonly noChartData: string;
   readonly tableTitle: string;
   readonly tableSearchPlaceholder: string;
+  readonly tableSearchPlaceholderGuest: string;
   readonly tableRowsPerPage: string;
   readonly tableShowingRange: string;
   readonly tablePrevPage: string;
@@ -181,7 +182,8 @@ export interface TranslationDictionary {
   readonly unknownValue: string;
   readonly unspecifiedCategory: string;
   readonly timeDisclaimerNote: string;
-  readonly footerNotice: string;
+  readonly footerNoticePrefix: string;
+  readonly footerNoticeSuffix: string;
   readonly columns: Readonly<Record<ExpectedColumnKey, string>>;
   readonly warningReasons: Readonly<Record<WarningReasonCode, string>>;
   readonly errorMessages: Readonly<Record<CsvErrorCode, string>>;
@@ -189,7 +191,7 @@ export interface TranslationDictionary {
 
 export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
   bg: {
-    appSubtitleData: 'Преглед и търсене в заредените записи от щанцоване',
+    appSubtitleData: 'Заредени записи от щанцоване',
     navData: 'Данни',
     appTitle: 'DieCut Stats',
     appSubtitle: 'Визуализация и анализ на данни от щанцоване',
@@ -360,8 +362,9 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unitRuns: 'тиража',
     unitCount: 'бр.',
     noChartData: 'Няма данни за визуализация при текущите филтри.',
-    tableTitle: 'Подробни записи',
+    tableTitle: 'Регистър на тиражите',
     tableSearchPlaceholder: 'Търсене по поръчка №, тираж №, материал или машина…',
+    tableSearchPlaceholderGuest: 'Търсене по тираж №, материал или машина…',
     tableRowsPerPage: 'Редове на страница',
     tableShowingRange: 'Показани {from}–{to} от {total}',
     tablePrevPage: 'Предишна',
@@ -374,8 +377,8 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Непосочено)',
     timeDisclaimerNote:
       'Забележка: „Тиражно време“ и „Отчетно време“ са отделни показатели в отчета; разликата между тях не се тълкува автоматично като престой.',
-    footerNotice:
-      'DieCut Stats v1.5 — Разработено от Svetoslav Georgiev, Gemini Hydrogen & GPT Luna.',
+    footerNoticePrefix: 'DieCut Stats v1.6 — Разработено от ',
+    footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Тиражи №',
       date: 'Дата',
@@ -411,7 +414,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     },
   },
   en: {
-    appSubtitleData: 'Browse and search loaded die-cutting records',
+    appSubtitleData: 'Loaded die-cutting records',
     navData: 'Data',
     appTitle: 'DieCut Stats',
     appSubtitle: 'Visualization and analysis of die-cutting data',
@@ -582,8 +585,9 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unitRuns: 'runs',
     unitCount: 'pcs',
     noChartData: 'No data available to chart for the active filters.',
-    tableTitle: 'Detailed Records',
+    tableTitle: 'Die-cutting run log',
     tableSearchPlaceholder: 'Search by order #, run #, material, or machine…',
+    tableSearchPlaceholderGuest: 'Search by run #, material, or machine…',
     tableRowsPerPage: 'Rows per page',
     tableShowingRange: 'Showing {from}–{to} of {total}',
     tablePrevPage: 'Previous',
@@ -596,8 +600,8 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Unspecified)',
     timeDisclaimerNote:
       'Note: “Run time” and “Reported time” are distinct indicators; their difference is not automatically interpreted as downtime.',
-    footerNotice:
-      'DieCut Stats v1.5 — Built by Svetoslav Georgiev, Gemini Hydrogen & GPT Luna.',
+    footerNoticePrefix: 'DieCut Stats v1.6 — Built by ',
+    footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Run # (Тиражи №)',
       date: 'Date (Дата)',

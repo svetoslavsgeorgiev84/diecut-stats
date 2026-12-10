@@ -23,6 +23,7 @@ import { FilterBar } from './components/FilterBar';
 import { KpiGrid } from './components/KpiGrid';
 import { RecordsTable } from './components/RecordsTable';
 import { PinGateModal } from './components/PinGateModal';
+import { CreditsPhotoModal } from './components/CreditsPhotoModal';
 import './App.css';
 
 const PlanningPage = lazy(async () => {
@@ -35,6 +36,7 @@ const ChartsSection = lazy(async () => {
 });
 
 const LOCALE_STORAGE_KEY = 'diecut-stats.locale';
+const CREDITS_NAMES = 'Svetoslav Georgiev, Gemini Hydrogen & GPT Luna';
 
 function createDefaultFilters(
   minDateIso: string | null,
@@ -93,6 +95,7 @@ export default function App() {
     () => loadCachedArchiveFromLocalStorage() !== null
   );
   const [reloadNonce, setReloadNonce] = useState<number>(0);
+  const [isCreditsPhotoOpen, setIsCreditsPhotoOpen] = useState<boolean>(false);
 
   const rawCsvRef = useRef<RawCsvSource | null>(null);
   const t = TRANSLATIONS[locale];
@@ -132,6 +135,10 @@ export default function App() {
   const handleUnlocked = useCallback((session: AuthSession) => {
     saveSessionToStorage(session);
     setAuthSession(session);
+  }, []);
+
+  const closeCreditsPhoto = useCallback(() => {
+    setIsCreditsPhotoOpen(false);
   }, []);
 
   useEffect(() => {
@@ -475,9 +482,20 @@ export default function App() {
         </main>
 
         <footer className="app-footer">
-          <p>{t.footerNotice}</p>
+          <p>
+            {t.footerNoticePrefix}
+            <button
+              type="button"
+              className="credits-link-btn"
+              onClick={() => setIsCreditsPhotoOpen(true)}
+            >
+              {CREDITS_NAMES}
+            </button>
+            {t.footerNoticeSuffix}
+          </p>
         </footer>
       </div>
+      {isCreditsPhotoOpen && <CreditsPhotoModal onClose={closeCreditsPhoto} />}
     </div>
   );
 }

@@ -49,6 +49,8 @@ export function RecordsTable({
 }: RecordsTableProps) {
   const [page, setPage] = useState<number>(1);
   const isAdmin = role === 'admin';
+  const searchPlaceholder =
+    role === 'admin' ? t.tableSearchPlaceholder : t.tableSearchPlaceholderGuest;
   const visibleColumnCount = 13 + (isAdmin ? 1 : 0);
 
   useEffect(() => {
@@ -77,8 +79,8 @@ export function RecordsTable({
           <input
             type="search"
             className="filter-input table-search"
-            placeholder={t.tableSearchPlaceholder}
-            aria-label={t.tableSearchPlaceholder}
+            placeholder={searchPlaceholder}
+            aria-label={searchPlaceholder}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
           />
