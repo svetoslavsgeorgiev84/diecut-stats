@@ -89,16 +89,15 @@ export function KpiGrid({ metrics, locale, t }: KpiGridProps) {
         <span className="kpi-sub">
           {t.kpiSetupAverageLabel}:{' '}
           {formatHoursAsClock(metrics.setupAnalyticsSummary.averageSetupHours, t.unknownValue)}
-        </span>
-        <span className="kpi-sub">
-          {formatInteger(metrics.setupAnalyticsSummary.measuredSetupCount, locale)}{' '}
-          {t.kpiMeasuredSetupsLabel}
+          {metrics.setupAnalyticsSummary.averageSetupHours !== null && ` ${t.kpiHoursUnit}`}
+          {' ('}{formatInteger(metrics.setupAnalyticsSummary.measuredSetupCount, locale)}
+          {t.kpiSetupCountLabel}{')'}
         </span>
         <span className="kpi-sub">
           {t.kpiTotalSetupTimeLabel}:{' '}
           {formatHoursAsClock(metrics.setupAnalyticsSummary.totalMeasuredSetupHours)}
-          {' / '}
-          {t.kpiTotalRunTimeLabel}: {formatHoursAsClock(metrics.totalProductionRunHours)}
+          {' '}{t.kpiHoursUnit}{' · '}{t.kpiTotalRunTimeLabel}:{' '}
+          {formatHoursAsClock(metrics.totalProductionRunHours)}{' '}{t.kpiHoursUnit}
         </span>
       </article>
     </section>

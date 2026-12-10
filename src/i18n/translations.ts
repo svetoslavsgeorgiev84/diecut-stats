@@ -116,7 +116,8 @@ export interface TranslationDictionary {
   readonly kpiSetupsSub: string;
   readonly kpiSetupRatioTitle: string;
   readonly kpiSetupAverageLabel: string;
-  readonly kpiMeasuredSetupsLabel: string;
+  readonly kpiSetupCountLabel: string;
+  readonly kpiHoursUnit: string;
   readonly kpiTotalSetupTimeLabel: string;
   readonly kpiTotalRunTimeLabel: string;
   readonly chartsSectionTitle: string;
@@ -317,10 +318,11 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     kpiSetupsTitle: 'Настройки от мен',
     kpiSetupsSub: 'Само клетки със стойност ☑',
     kpiSetupRatioTitle: 'Настройки / Тираж',
-    kpiSetupAverageLabel: 'Средно време за настройка',
-    kpiMeasuredSetupsLabel: 'измерени настройки',
-    kpiTotalSetupTimeLabel: 'Общо настройка',
-    kpiTotalRunTimeLabel: 'Общо тиражно време',
+    kpiSetupAverageLabel: 'Средна настройка',
+    kpiSetupCountLabel: ' бр.',
+    kpiHoursUnit: 'ч.',
+    kpiTotalSetupTimeLabel: 'Настройки',
+    kpiTotalRunTimeLabel: 'Тираж',
     chartsSectionTitle: 'Графичен анализ',
     chartMonthlySheetsTitle: 'Месечни тиражни листи',
     chartMonthlySheetsSubtitle: 'Общ брой щанцовани листи по месец',
@@ -548,11 +550,12 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     kpiSpeedSub: 'Total sheets ÷ total run time',
     kpiSetupsTitle: 'My setups',
     kpiSetupsSub: 'Only cells equal to ☑',
-    kpiSetupRatioTitle: 'Setup-to-Run Ratio',
-    kpiSetupAverageLabel: 'Average setup time',
-    kpiMeasuredSetupsLabel: 'measured setups',
-    kpiTotalSetupTimeLabel: 'Total setup time',
-    kpiTotalRunTimeLabel: 'Total run time',
+    kpiSetupRatioTitle: 'Setup / Run',
+    kpiSetupAverageLabel: 'Avg setup',
+    kpiSetupCountLabel: '',
+    kpiHoursUnit: 'hrs',
+    kpiTotalSetupTimeLabel: 'Setups',
+    kpiTotalRunTimeLabel: 'Run',
     chartsSectionTitle: 'Visual Analytics',
     chartMonthlySheetsTitle: 'Monthly Die-Cut Sheets',
     chartMonthlySheetsSubtitle: 'Total production sheets by month',
