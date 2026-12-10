@@ -37,6 +37,8 @@ export interface TranslationDictionary {
   readonly filterStartDate: string;
   readonly filterEndDate: string;
   readonly openCalendarButtonLabel: string;
+  readonly calendarPrevMonthLabel: string;
+  readonly calendarNextMonthLabel: string;
   readonly filterMachine: string;
   readonly filterMaterial: string;
   readonly allMachines: string;
@@ -239,6 +241,8 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     filterStartDate: 'От дата',
     filterEndDate: 'До дата',
     openCalendarButtonLabel: 'Избери дата от календар',
+    calendarPrevMonthLabel: 'Предишен месец',
+    calendarNextMonthLabel: 'Следващ месец',
     filterMachine: 'Машина',
     filterMaterial: 'Материал',
     allMachines: 'Всички машини',
@@ -472,6 +476,8 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     filterStartDate: 'From date',
     filterEndDate: 'To date',
     openCalendarButtonLabel: 'Choose date from calendar',
+    calendarPrevMonthLabel: 'Previous month',
+    calendarNextMonthLabel: 'Next month',
     filterMachine: 'Machine',
     filterMaterial: 'Material',
     allMachines: 'All machines',
