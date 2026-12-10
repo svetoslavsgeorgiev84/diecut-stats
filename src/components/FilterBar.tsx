@@ -1,6 +1,7 @@
 import type { FilterState, Locale } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
 import { formatDate, formatInteger } from '../i18n/formatters';
+import { LocalizedDateInput } from './LocalizedDateInput';
 
 function clampDateToRange(
   value: string,
@@ -114,47 +115,53 @@ export function FilterBar({
       </div>
 
       <div className="filter-grid">
-        <label className="filter-field">
-          <span className="filter-label">{t.filterStartDate}</span>
-          <input
-            type="date"
-            className="filter-input"
+        <div className="filter-field">
+          <label className="filter-label" htmlFor="filter-start-date">
+            {t.filterStartDate}
+          </label>
+          <LocalizedDateInput
+            id="filter-start-date"
             value={filters.startDate}
             min={minDateIso ?? undefined}
             max={filters.endDate || maxDateIso || undefined}
-            onChange={(e) => {
-              const value = e.target.value;
+            fallbackValue={minDateIso ?? ''}
+            locale={locale}
+            calendarButtonLabel={t.openCalendarButtonLabel}
+            onChange={(value) =>
               onChange({
                 ...filters,
                 startDate:
                   value === ''
                     ? minDateIso ?? ''
                     : clampDateToRange(value, minDateIso, filters.endDate || maxDateIso),
-              });
-            }}
+              })
+            }
           />
-        </label>
+        </div>
 
-        <label className="filter-field">
-          <span className="filter-label">{t.filterEndDate}</span>
-          <input
-            type="date"
-            className="filter-input"
+        <div className="filter-field">
+          <label className="filter-label" htmlFor="filter-end-date">
+            {t.filterEndDate}
+          </label>
+          <LocalizedDateInput
+            id="filter-end-date"
             value={filters.endDate}
             min={filters.startDate || minDateIso || undefined}
             max={maxDateIso ?? undefined}
-            onChange={(e) => {
-              const value = e.target.value;
+            fallbackValue={maxDateIso ?? ''}
+            locale={locale}
+            calendarButtonLabel={t.openCalendarButtonLabel}
+            onChange={(value) =>
               onChange({
                 ...filters,
                 endDate:
                   value === ''
                     ? maxDateIso ?? ''
                     : clampDateToRange(value, filters.startDate || minDateIso, maxDateIso),
-              });
-            }}
+              })
+            }
           />
-        </label>
+        </div>
 
         <label className="filter-field">
           <span className="filter-label">{t.filterMachine}</span>

@@ -36,6 +36,7 @@ export interface TranslationDictionary {
   readonly filterDateRangeTooltip: string;
   readonly filterStartDate: string;
   readonly filterEndDate: string;
+  readonly openCalendarButtonLabel: string;
   readonly filterMachine: string;
   readonly filterMaterial: string;
   readonly allMachines: string;
@@ -236,6 +237,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     filterDateRangeTooltip: 'За избор са активни само датите в диапазона на заредените данни.',
     filterStartDate: 'От дата',
     filterEndDate: 'До дата',
+    openCalendarButtonLabel: 'Избери дата от календар',
     filterMachine: 'Машина',
     filterMaterial: 'Материал',
     allMachines: 'Всички машини',
@@ -467,6 +469,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     filterDateRangeTooltip: 'Only dates within the loaded dataset range are active for selection.',
     filterStartDate: 'From date',
     filterEndDate: 'To date',
+    openCalendarButtonLabel: 'Choose date from calendar',
     filterMachine: 'Machine',
     filterMaterial: 'Material',
     allMachines: 'All machines',

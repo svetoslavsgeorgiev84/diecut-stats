@@ -453,6 +453,79 @@
   border-color: var(--brand-blue);
 }
 
+.date-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  padding: 0.32rem 0.55rem;
+  background: #ffffff;
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.date-input-wrapper:hover {
+  border-color: var(--brand-blue);
+}
+
+.date-input-wrapper:focus-within {
+  outline: 2px solid rgba(29, 78, 216, 0.25);
+  border-color: var(--brand-blue);
+}
+
+.date-display-text {
+  min-width: 0;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.date-calendar-trigger {
+  display: grid;
+  width: 1.6rem;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.date-calendar-trigger svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.date-native-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.date-native-overlay::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
