@@ -2,6 +2,8 @@ import type {
   AggregatedMetrics,
   CategoryBucket,
   FilterState,
+  ItemsPerSheetBucketKey,
+  ItemsPerSheetSpeedItem,
   Locale,
   MachineSetupPoint,
   MonthlySetupPoint,
@@ -409,6 +411,73 @@ export function computeSpeedFactorComparisons(
         withoutSpeed > 0
           ? ((withSpeed - withoutSpeed) / withoutSpeed) * 100
           : null,
+    };
+  });
+}
+
+export function getItemsPerSheetBucket(
+  itemsPerSheet: number
+): ItemsPerSheetBucketKey {
+  if (itemsPerSheet <= 2) {
+    return '1-2';
+  }
+  if (itemsPerSheet <= 8) {
+    return '3-8';
+  }
+  return '9+';
+}
+
+interface ItemsPerSheetSpeedAccumulator {
+  runCount: number;
+  totalSheets: number;
+  totalRunDurationHours: number;
+}
+
+const ITEMS_PER_SHEET_BUCKETS: readonly ItemsPerSheetBucketKey[] = [
+  '1-2',
+  '3-8',
+  '9+',
+];
+
+export function computeItemsPerSheetSpeed(
+  records: readonly NormalizedProductionRecord[],
+  machine: string
+): readonly ItemsPerSheetSpeedItem[] {
+  const accumulators: Record<ItemsPerSheetBucketKey, ItemsPerSheetSpeedAccumulator> = {
+    '1-2': { runCount: 0, totalSheets: 0, totalRunDurationHours: 0 },
+    '3-8': { runCount: 0, totalSheets: 0, totalRunDurationHours: 0 },
+    '9+': { runCount: 0, totalSheets: 0, totalRunDurationHours: 0 },
+  };
+
+  for (const record of records) {
+    if (
+      record.machine !== machine ||
+      record.isSetupOnly ||
+      !isPositiveFiniteNumber(record.sheets) ||
+      !isPositiveFiniteNumber(record.runDurationHours) ||
+      !isPositiveFiniteNumber(record.itemsPerSheet)
+    ) {
+      continue;
+    }
+
+    const bucket = getItemsPerSheetBucket(record.itemsPerSheet);
+    const accumulator = accumulators[bucket];
+    accumulator.runCount += 1;
+    accumulator.totalSheets += record.sheets;
+    accumulator.totalRunDurationHours += record.runDurationHours;
+  }
+
+  return ITEMS_PER_SHEET_BUCKETS.map((bucket) => {
+    const accumulator = accumulators[bucket];
+    return {
+      bucket,
+      weightedSpeedSheetsPerHour:
+        accumulator.totalRunDurationHours > 0
+          ? accumulator.totalSheets / accumulator.totalRunDurationHours
+          : null,
+      runCount: accumulator.runCount,
+      totalSheets: accumulator.totalSheets,
+      totalRunDurationHours: accumulator.totalRunDurationHours,
     };
   });
 }

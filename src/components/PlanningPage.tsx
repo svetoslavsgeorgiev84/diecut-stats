@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type {
   DieToolType,
+  ItemsPerSheetBucketKey,
   MatchConfidenceLevel,
   Locale,
   NormalizedProductionRecord,
@@ -105,6 +106,30 @@ function isConfidenceLevel(value: unknown): value is MatchConfidenceLevel {
   );
 }
 
+function isItemsPerSheetBucketKey(value: unknown): value is ItemsPerSheetBucketKey {
+  return value === '1-2' || value === '3-8' || value === '9+';
+}
+
+function isOptionalItemsPerSheetBucketKey(
+  value: unknown
+): value is ItemsPerSheetBucketKey | null | undefined {
+  return value === undefined || value === null || isItemsPerSheetBucketKey(value);
+}
+
+function getItemsPerSheetBucketLabel(
+  bucket: ItemsPerSheetBucketKey,
+  t: TranslationDictionary
+): string {
+  switch (bucket) {
+    case '1-2':
+      return t.chartItemsPerSheetBucketOneTwo;
+    case '3-8':
+      return t.chartItemsPerSheetBucketThreeEight;
+    case '9+':
+      return t.chartItemsPerSheetBucketNinePlus;
+  }
+}
+
 function isPlanningInput(value: unknown): value is PlanningInput {
   return (
     isObject(value) &&
@@ -133,8 +158,10 @@ function hydrateQueueItem(value: unknown): PlannedQueueItem | null {
   }
 
   const estimate = value.estimate;
+  const setupBucketUsed = estimate.setupBucketUsed;
   if (
     !isPlanningInput(estimate.input) ||
+    !isOptionalItemsPerSheetBucketKey(setupBucketUsed) ||
     !isConfidenceLevel(estimate.confidence) ||
     typeof estimate.matchedRunCount !== 'number' ||
     !Number.isInteger(estimate.matchedRunCount) ||
@@ -167,6 +194,7 @@ function hydrateQueueItem(value: unknown): PlannedQueueItem | null {
 
   const restoredEstimate: PlanningEstimate = {
     input: estimate.input,
+    setupBucketUsed,
     confidence: estimate.confidence,
     matchedRunCount: estimate.matchedRunCount,
     matchedSetupCount: estimate.matchedSetupCount,
@@ -604,7 +632,27 @@ export function PlanningPage({
 
           <div className="planning-time-breakdown">
             <div>
-              <span>{t.planningSetupTime}</span>
+              <span className="planning-setup-label">
+                {t.planningSetupTime}
+                <span className="confidence-info-wrap">
+                  <button
+                    type="button"
+                    className="confidence-info-button"
+                    aria-label={t.planningSetupBucketInfo}
+                    tabIndex={0}
+                    aria-describedby="planning-setup-bucket-tooltip"
+                  >
+                    i
+                  </button>
+                  <span
+                    id="planning-setup-bucket-tooltip"
+                    className="confidence-tooltip planning-setup-tooltip"
+                    role="tooltip"
+                  >
+                    {t.planningSetupBucketInfo}
+                  </span>
+                </span>
+              </span>
               <strong>{formatHoursAsClock(estimate.estimatedSetupHours)}</strong>
             </div>
             <span className="planning-breakdown-plus" aria-hidden="true">+</span>
@@ -655,6 +703,12 @@ export function PlanningPage({
             <span>
               {t.planningMatchedSetupCount}: <strong>{formatInteger(estimate.matchedSetupCount, locale)}</strong>
             </span>
+            {estimate.setupBucketUsed !== null && estimate.setupBucketUsed !== undefined && (
+              <span>
+                {t.planningSetupBucketUsed}:{' '}
+                <strong>{getItemsPerSheetBucketLabel(estimate.setupBucketUsed, t)}</strong>
+              </span>
+            )}
           </div>
         </section>
 

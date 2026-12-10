@@ -21,18 +21,19 @@ A client-side web application for visualizing and analyzing production data from
   * Automatically skips empty template rows without a date and surfaces validation warnings for malformed entries.
 * **Analytics (`#/analytics`):**
   * Eight KPI cards in a 4×2 desktop grid, including the **Setup-to-Run Ratio**, average setup time, total setup time versus run time, and measured setup count.
-  * Up to eight interactive Chart.js charts, including **Setup Analysis** with monthly trends and machine comparisons.
-  * **Factor Impact on Speed** for `SH-1060SE` compares weighted speed with and without pallet loading, laminate, and waste; it hides automatically when filters select machines such as `МТ` or `ГТ` without `SH-1060SE` production runs.
-  * Dataset-bounded `From` / `To` date filters initialize to the loaded data range and prevent dates outside that range. `SH-1060SE` appears first in the machine filter when available.
+  * Up to **9 interactive Chart.js charts**, including **Setup Analysis** with monthly trends and machine comparisons.
+  * **Speed by Items per Sheet** groups `SH-1060SE` runs into `1–2`, `3–8`, and `9+` items per sheet. It sits beside **Factor Impact on Speed**; both charts hide automatically when machine filters select `МТ` or `ГТ` without `SH-1060SE` runs.
+  * **Die-Cut Sheets by Material** appears at the bottom in a full-width, two-column view, with chart height adapted to the number of active materials.
+  * Dataset-bounded `From` / `To` date filters initialize to the loaded data range and prevent dates outside that range. An `(i)` tooltip displays the active dataset date range. `SH-1060SE` appears first in the machine filter when available.
   * Interactive filtering by date range, machine, material, and text search; charts omit empty categories and zero-count legend items.
 * **Dedicated Data Page (`#/data`):**
   * Header subtitle: **Loaded die-cutting records** (*Заредени записи от щанцоване*); table title: **Die-cutting run log** (*Регистър на тиражите*).
-  * Displays 50 records per page with filters synchronized with the Analytics page.
+  * Displays 50 records per page with filters synchronized with the Analytics page and an `(i)` tooltip showing the loaded dataset date range.
   * Role-adapted search: Admins can search by order number, run number, material, or machine, and see the **Order #** column. For Guests, the column is hidden and search covers run number, material, or machine.
 * **Interactive Credits Lightbox:** Clicking the author names in the footer opens a modal with the `SG_GH_GPTL.webp` photo.
 * **Run Planning & Die-Cutting Schedule (`#/planning`):**
-  * Estimates setup and run time from historical records, rounded up to 5-minute increments, and accounts for new dies versus dies already run on a flatbed.
-  * Compares machines and builds the **Die-cutting schedule plan**.
+  * Estimates counter-bill and nest-preparation setup time from historical setup records and rounds estimates up to 5-minute increments. When the input has an items-per-sheet value, setup selection uses the `1–2`, `3–8`, and `9+` groups with a four-level fallback: machine + material + group, machine + group, machine + material, then all setup records for the machine. Group-specific levels require at least 3 records; existing-die estimates use P30 and new-die estimates use P75 when the sample permits.
+  * Forecast speed also accounts for the `1–2`, `3–8`, and `9+` items-per-sheet groups, preferring at least 3 matching runs at each match level before falling back to that level without a group and then to a broader match. Machine comparisons use the same items-per-sheet input. The planner accounts for new dies versus dies already run on a flatbed and builds the **Die-cutting schedule plan**.
 * **Bilingual & Responsive UI:**
   * Instant switching between **Bulgarian (BG)** and **English (EN)**.
   * Responsive layout optimized for both desktop and mobile viewports.

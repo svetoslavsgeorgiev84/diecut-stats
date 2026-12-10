@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Bar, Chart, Doughnut, Line } from 'react-chartjs-2';
+import '../utils/chartSetup';
 import type { ChartData, ChartOptions, ChartType, Plugin, TooltipItem } from 'chart.js';
 import type {
   Locale,
+  ItemsPerSheetBucketKey,
+  ItemsPerSheetSpeedItem,
   MachineSetupPoint,
   MonthlySetupPoint,
   NormalizedProductionRecord,
@@ -19,6 +22,7 @@ import {
 } from '../i18n/formatters';
 import {
   calculateMetrics,
+  computeItemsPerSheetSpeed,
   computeSpeedFactorComparisons,
   groupByCategory,
   groupByMonth,
@@ -338,6 +342,20 @@ function getSpeedFactorLabel(
   }
 }
 
+function getItemsPerSheetBucketLabel(
+  bucket: ItemsPerSheetBucketKey,
+  t: TranslationDictionary
+): string {
+  switch (bucket) {
+    case '1-2':
+      return t.chartItemsPerSheetBucketOneTwo;
+    case '3-8':
+      return t.chartItemsPerSheetBucketThreeEight;
+    case '9+':
+      return t.chartItemsPerSheetBucketNinePlus;
+  }
+}
+
 function formatSignedPercent(value: number | null, locale: Locale): string {
   if (value === null || !Number.isFinite(value)) {
     return '—';
@@ -370,6 +388,11 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
     [records]
   );
   const speedFactorMachineColor = machineColorMap.get(SPEED_FACTOR_MACHINE);
+  const itemsPerSheetSpeedData: readonly ItemsPerSheetSpeedItem[] = useMemo(
+    () => computeItemsPerSheetSpeed(records, SPEED_FACTOR_MACHINE),
+    [records]
+  );
+  const itemsPerSheetMachineColor = machineColorMap.get(SPEED_FACTOR_MACHINE);
 
   const aggregatedMetrics = useMemo(
     () => calculateMetrics(records, locale, t.unspecifiedCategory),
@@ -1196,8 +1219,104 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
     }),
     [locale, speedFactorComparisons, t]
   );
+  const itemsPerSheetSpeedChartData: ChartData<'bar', (number | null)[], string> =
+    useMemo(
+      () => ({
+        labels: itemsPerSheetSpeedData.map((item) =>
+          getItemsPerSheetBucketLabel(item.bucket, t)
+        ),
+        datasets: [
+          {
+            label: t.axisSpeed,
+            data: itemsPerSheetSpeedData.map(
+              (item) => item.weightedSpeedSheetsPerHour ?? 0
+            ),
+            backgroundColor:
+              itemsPerSheetMachineColor?.rowBackgroundColor ??
+              'rgba(29, 78, 216, 0.35)',
+            borderColor: itemsPerSheetMachineColor?.chartBorderColor ?? '#1E40AF',
+            borderWidth: 1,
+            borderRadius: 6,
+            maxBarThickness: 56,
+          },
+        ],
+      }),
+      [
+        itemsPerSheetMachineColor,
+        itemsPerSheetSpeedData,
+        t.axisSpeed,
+        t.chartItemsPerSheetBucketNinePlus,
+        t.chartItemsPerSheetBucketOneTwo,
+        t.chartItemsPerSheetBucketThreeEight,
+      ]
+    );
+
+  const itemsPerSheetSpeedOptions: ChartOptions<'bar'> = useMemo(
+    () => ({
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        barValueLabels: { locale },
+        tooltip: {
+          callbacks: {
+            label: (context: TooltipItem<'bar'>) => {
+              const item = itemsPerSheetSpeedData[context.dataIndex];
+              if (!item) {
+                return '';
+              }
+              if (
+                item.runCount === 0 ||
+                item.weightedSpeedSheetsPerHour === null
+              ) {
+                return t.noRecords;
+              }
+
+              return [
+                `${t.tooltipWeightedSpeed}: ${formatInteger(
+                  Math.round(item.weightedSpeedSheetsPerHour),
+                  locale
+                )} ${t.unitSheetsPerHourShort}`,
+                `${t.tooltipProductionRuns}: ${formatInteger(item.runCount, locale)}`,
+                `${t.tooltipTotalSheets}: ${formatInteger(item.totalSheets, locale)} ${t.unitSheets}`,
+              ];
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+        },
+        y: {
+          beginAtZero: true,
+          grace: '16%',
+          title: { display: true, text: t.axisSpeed },
+          ticks: {
+            callback: (value) => formatInteger(Number(value), locale, ''),
+          },
+        },
+      },
+    }),
+    [
+      itemsPerSheetSpeedData,
+      locale,
+      t.axisSpeed,
+      t.noRecords,
+      t.tooltipProductionRuns,
+      t.tooltipTotalSheets,
+      t.tooltipWeightedSpeed,
+      t.unitSheets,
+      t.unitSheetsPerHourShort,
+    ]
+  );
+
   const hasSpeedFactorData = speedFactorComparisons.some(
     (item) => item.withoutFactor.runCount > 0 || item.withFactor.runCount > 0
+  );
+  const hasItemsPerSheetSpeedData = itemsPerSheetSpeedData.some(
+    (item) => item.runCount > 0
   );
 
   if (records.length === 0) {
@@ -1355,25 +1474,41 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
           </div>
         </article>
 
-        <article className="chart-card chart-card-wide">
-          <div className="chart-card-header">
-            <h3 className="chart-title">{t.chartSheetsByMaterialTitle}</h3>
-          </div>
-          <div
-            className="chart-canvas-wrapper"
-            style={{ height: `${Math.max(260, activeMaterials.length * 34 + 60)}px` }}
-          >
-            {activeMaterials.length > 0 ? (
+        {hasItemsPerSheetSpeedData && (
+          <article className="chart-card chart-card-wide">
+            <div className="chart-card-header chart-card-header-split">
+              <h3 className="chart-title">{t.chartItemsPerSheetSpeedTitle}</h3>
+              <span
+                className="chart-machine-badge"
+                style={{
+                  backgroundColor:
+                    itemsPerSheetMachineColor?.rowBackgroundColor ??
+                    'rgba(29, 78, 216, 0.08)',
+                  borderColor:
+                    itemsPerSheetMachineColor?.chartBorderColor ?? '#1E40AF',
+                  color: itemsPerSheetMachineColor?.chartBorderColor ?? '#1E40AF',
+                }}
+              >
+                <span
+                  className="chart-machine-badge-dot"
+                  style={{
+                    backgroundColor:
+                      itemsPerSheetMachineColor?.chartColor ?? '#1D4ED8',
+                  }}
+                  aria-hidden="true"
+                />
+                {SPEED_FACTOR_MACHINE}
+              </span>
+            </div>
+            <div className="chart-canvas-wrapper">
               <Bar
-                data={sheetsByMaterialData}
-                options={sheetsByMaterialOptions}
+                data={itemsPerSheetSpeedChartData}
+                options={itemsPerSheetSpeedOptions}
                 plugins={[barValueLabelsPlugin]}
               />
-            ) : (
-              <p className="chart-empty">{t.noChartData}</p>
-            )}
-          </div>
-        </article>
+            </div>
+          </article>
+        )}
 
         {hasSpeedFactorData && (
           <article className="chart-card chart-card-wide">
@@ -1406,6 +1541,26 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
             </div>
           </article>
         )}
+
+        <article className="chart-card chart-card-full">
+          <div className="chart-card-header">
+            <h3 className="chart-title">{t.chartSheetsByMaterialTitle}</h3>
+          </div>
+          <div
+            className="chart-canvas-wrapper"
+            style={{ height: `${Math.max(290, activeMaterials.length * 34 + 60)}px` }}
+          >
+            {activeMaterials.length > 0 ? (
+              <Bar
+                data={sheetsByMaterialData}
+                options={sheetsByMaterialOptions}
+                plugins={[barValueLabelsPlugin]}
+              />
+            ) : (
+              <p className="chart-empty">{t.noChartData}</p>
+            )}
+          </div>
+        </article>
       </div>
     </section>
   );

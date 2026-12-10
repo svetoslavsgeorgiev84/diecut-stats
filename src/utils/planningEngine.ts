@@ -1,11 +1,17 @@
 import type {
   MachineComparisonItem,
+  ItemsPerSheetBucketKey,
   MatchConfidenceLevel,
   NormalizedProductionRecord,
   PlanningEstimate,
   PlanningInput,
 } from '../types/production';
-import { extractSetupDurationHours } from './metrics';
+import {
+  extractSetupDurationHours,
+  getItemsPerSheetBucket,
+} from './metrics';
+
+const MIN_SAMPLE_SIZE = 3;
 
 interface SetupObservation {
   readonly record: NormalizedProductionRecord;
@@ -22,14 +28,20 @@ interface SpeedMatch {
   readonly observations: readonly SpeedObservation[];
 }
 
+interface SetupMatch {
+  readonly observations: readonly SetupObservation[];
+  readonly setupBucketUsed: ItemsPerSheetBucketKey | null;
+}
+
 function isPositiveFinite(value: number | null): value is number {
   return value !== null && Number.isFinite(value) && value > 0;
 }
 
 function getSetupObservations(
   records: readonly NormalizedProductionRecord[],
-  input: PlanningInput
-): readonly SetupObservation[] {
+  input: PlanningInput,
+  targetBucket: ItemsPerSheetBucketKey | null
+): SetupMatch {
   const machineSetups: SetupObservation[] = [];
 
   for (const record of records) {
@@ -47,7 +59,39 @@ function getSetupObservations(
     ({ record }) => record.material === input.material
   );
 
-  return matchingMaterialSetups.length >= 3 ? matchingMaterialSetups : machineSetups;
+  if (targetBucket !== null) {
+    const materialAndBucketSetups = matchingMaterialSetups.filter(
+      ({ record }) =>
+        isPositiveFinite(record.itemsPerSheet) &&
+        getItemsPerSheetBucket(record.itemsPerSheet) === targetBucket
+    );
+    if (materialAndBucketSetups.length >= MIN_SAMPLE_SIZE) {
+      return {
+        observations: materialAndBucketSetups,
+        setupBucketUsed: targetBucket,
+      };
+    }
+
+    const machineAndBucketSetups = machineSetups.filter(
+      ({ record }) =>
+        isPositiveFinite(record.itemsPerSheet) &&
+        getItemsPerSheetBucket(record.itemsPerSheet) === targetBucket
+    );
+    if (machineAndBucketSetups.length >= MIN_SAMPLE_SIZE) {
+      return {
+        observations: machineAndBucketSetups,
+        setupBucketUsed: targetBucket,
+      };
+    }
+  }
+
+  return {
+    observations:
+      matchingMaterialSetups.length >= MIN_SAMPLE_SIZE
+        ? matchingMaterialSetups
+        : machineSetups,
+    setupBucketUsed: null,
+  };
 }
 
 function isValidProductionRecord(record: NormalizedProductionRecord): boolean {
@@ -79,7 +123,8 @@ function getSpeedObservations(
 
 function selectSpeedMatches(
   observations: readonly SpeedObservation[],
-  input: PlanningInput
+  input: PlanningInput,
+  targetBucket: ItemsPerSheetBucketKey | null
 ): SpeedMatch {
   const forMachine = observations.filter(({ record }) => record.machine === input.machine);
   const forMaterial = forMachine.filter(({ record }) => record.material === input.material);
@@ -90,21 +135,46 @@ function selectSpeedMatches(
       record.isWaste === input.isWaste
   );
 
-  if (exact.length >= 3) {
-    return { confidence: 'exact', observations: exact };
-  }
-
   const core = forMaterial.filter(({ record }) => record.isLaminate === input.isLaminate);
-  if (core.length >= 3) {
-    return { confidence: 'core', observations: core };
+  const selectAtLevel = (
+    levelObservations: readonly SpeedObservation[],
+    confidence: MatchConfidenceLevel,
+    minimumSampleSize: number
+  ): SpeedMatch | null => {
+    if (targetBucket !== null) {
+      const bucketObservations = levelObservations.filter(
+        ({ record }) =>
+          isPositiveFinite(record.itemsPerSheet) &&
+          getItemsPerSheetBucket(record.itemsPerSheet) === targetBucket
+      );
+      if (bucketObservations.length >= MIN_SAMPLE_SIZE) {
+        return { confidence, observations: bucketObservations };
+      }
+    }
+
+    return levelObservations.length >= minimumSampleSize
+      ? { confidence, observations: levelObservations }
+      : null;
+  };
+
+  const exactMatch = selectAtLevel(exact, 'exact', MIN_SAMPLE_SIZE);
+  if (exactMatch !== null) {
+    return exactMatch;
   }
 
-  if (forMaterial.length >= 2) {
-    return { confidence: 'material', observations: forMaterial };
+  const coreMatch = selectAtLevel(core, 'core', MIN_SAMPLE_SIZE);
+  if (coreMatch !== null) {
+    return coreMatch;
   }
 
-  if (forMachine.length > 0) {
-    return { confidence: 'machine', observations: forMachine };
+  const materialMatch = selectAtLevel(forMaterial, 'material', 2);
+  if (materialMatch !== null) {
+    return materialMatch;
+  }
+
+  const machineMatch = selectAtLevel(forMachine, 'machine', 1);
+  if (machineMatch !== null) {
+    return machineMatch;
   }
 
   return { confidence: 'none', observations: [] };
@@ -230,11 +300,19 @@ export function estimateProductionJob(
   records: readonly NormalizedProductionRecord[],
   input: PlanningInput
 ): PlanningEstimate {
-  const setupObservations = getSetupObservations(records, input);
-  const speedMatches = selectSpeedMatches(getSpeedObservations(records), input);
+  const targetBucket =
+    input.itemsPerSheet !== null && input.itemsPerSheet > 0
+      ? getItemsPerSheetBucket(input.itemsPerSheet)
+      : null;
+  const setupMatch = getSetupObservations(records, input, targetBucket);
+  const speedMatches = selectSpeedMatches(
+    getSpeedObservations(records),
+    input,
+    targetBucket
+  );
   const matchedSpeeds = speedMatches.observations.map(({ speed }) => speed);
   const validSheets = Number.isFinite(input.sheets) && input.sheets > 0 ? input.sheets : 0;
-  const rawSetupHours = estimateSetupHours(setupObservations, input);
+  const rawSetupHours = estimateSetupHours(setupMatch.observations, input);
   const estimatedSetupHours = roundHoursUpTo5Minutes(rawSetupHours);
   const currentWeightedSpeed = weightedSpeed(speedMatches.observations);
   const optimisticSpeed = percentile(matchedSpeeds, 0.75);
@@ -247,9 +325,10 @@ export function estimateProductionJob(
 
   return {
     input,
+    setupBucketUsed: setupMatch.setupBucketUsed,
     confidence: speedMatches.confidence,
     matchedRunCount: speedMatches.observations.length,
-    matchedSetupCount: setupObservations.length,
+    matchedSetupCount: setupMatch.observations.length,
     weightedSpeed: currentWeightedSpeed,
     optimisticSpeed,
     conservativeSpeed,

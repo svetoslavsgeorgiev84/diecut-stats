@@ -86,6 +86,7 @@ export interface PlanningInput {
 
 export interface PlanningEstimate {
   readonly input: PlanningInput;
+  readonly setupBucketUsed?: ItemsPerSheetBucketKey | null;
   readonly confidence: MatchConfidenceLevel;
   readonly matchedRunCount: number;
   readonly matchedSetupCount: number;
@@ -214,6 +215,16 @@ export interface SpeedFactorComparisonItem {
   readonly withoutFactor: SpeedFactorSideStats;
   readonly withFactor: SpeedFactorSideStats;
   readonly deltaPercent: number | null;
+}
+
+export type ItemsPerSheetBucketKey = '1-2' | '3-8' | '9+';
+
+export interface ItemsPerSheetSpeedItem {
+  readonly bucket: ItemsPerSheetBucketKey;
+  readonly weightedSpeedSheetsPerHour: number | null;
+  readonly runCount: number;
+  readonly totalSheets: number;
+  readonly totalRunDurationHours: number;
 }
 
 export interface MonthlyBucket {

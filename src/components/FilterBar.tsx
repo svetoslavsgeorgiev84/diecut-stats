@@ -1,6 +1,6 @@
 import type { FilterState, Locale } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
-import { formatInteger } from '../i18n/formatters';
+import { formatDate, formatInteger } from '../i18n/formatters';
 
 function clampDateToRange(
   value: string,
@@ -60,11 +60,41 @@ export function FilterBar({
   const orderedMachines = availableMachines.includes('SH-1060SE')
     ? ['SH-1060SE', ...availableMachines.filter((machine) => machine !== 'SH-1060SE')]
     : availableMachines;
+  const formattedDateRange =
+    minDateIso !== null && maxDateIso !== null
+      ? `${formatDate(new Date(`${minDateIso}T00:00:00`), locale)} – ${formatDate(
+          new Date(`${maxDateIso}T00:00:00`),
+          locale
+        )}`
+      : null;
 
   return (
     <section className="filter-card" aria-label={t.filtersTitle}>
       <div className="filter-card-header">
-        <h2 className="section-title">{t.filtersTitle}</h2>
+        <div className="filter-title-group">
+          <h2 className="section-title">{t.filtersTitle}</h2>
+          {formattedDateRange !== null && (
+            <span className="confidence-info-wrap">
+              <button
+                type="button"
+                className="confidence-info-button"
+                aria-label={t.filterDateRangeTooltip}
+                tabIndex={0}
+                aria-describedby="filter-date-range-tooltip"
+              >
+                i
+              </button>
+              <span
+                id="filter-date-range-tooltip"
+                className="confidence-tooltip filter-date-tooltip"
+                role="tooltip"
+              >
+                {t.filterDateRangeTooltip}
+                <br />({formattedDateRange})
+              </span>
+            </span>
+          )}
+        </div>
         <div className="filter-header-actions">
           <span className="filter-counter">
             {t.filteredRowsIndicator}:{' '}

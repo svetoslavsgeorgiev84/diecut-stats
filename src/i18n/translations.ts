@@ -33,6 +33,7 @@ export interface TranslationDictionary {
   readonly emptyStateStep3: string;
   readonly emptyStatePrivacy: string;
   readonly filtersTitle: string;
+  readonly filterDateRangeTooltip: string;
   readonly filterStartDate: string;
   readonly filterEndDate: string;
   readonly filterMachine: string;
@@ -60,6 +61,8 @@ export interface TranslationDictionary {
   readonly planningExpectedTotalTime: string;
   readonly planningEstimateTitle: string;
   readonly planningExactMatchInfo: string;
+  readonly planningSetupBucketInfo: string;
+  readonly planningSetupBucketUsed: string;
   readonly planningOptimisticTime: string;
   readonly planningConservativeTime: string;
   readonly planningForecastSpeed: string;
@@ -130,6 +133,10 @@ export interface TranslationDictionary {
   readonly chartSetupAnalysisByMonth: string;
   readonly chartSetupAnalysisByMachine: string;
   readonly chartFactorImpactTitle: string;
+  readonly chartItemsPerSheetSpeedTitle: string;
+  readonly chartItemsPerSheetBucketOneTwo: string;
+  readonly chartItemsPerSheetBucketThreeEight: string;
+  readonly chartItemsPerSheetBucketNinePlus: string;
   readonly factorImpactPalletLoading: string;
   readonly factorImpactLaminate: string;
   readonly factorImpactWaste: string;
@@ -226,6 +233,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     emptyStatePrivacy:
       'Поверителност: Файлът се обработва изцяло във Вашия браузър. Никакви данни не се изпращат към сървъри или външни услуги.',
     filtersTitle: 'Филтри',
+    filterDateRangeTooltip: 'За избор са активни само датите в диапазона на заредените данни.',
     filterStartDate: 'От дата',
     filterEndDate: 'До дата',
     filterMachine: 'Машина',
@@ -253,6 +261,9 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     planningEstimateTitle: 'Естимация на тиража',
     planningExactMatchInfo:
       'В базата има исторически тиражи, които съвпадат по всички избрани параметри.',
+    planningSetupBucketInfo:
+      'Времето за настройка използва исторически стойности за контрабигове и подготовка на гнезда. При поне 3 записа първо се търси групата изделия на лист (1–2, 3–8, 9+) за избрания материал, после за машината; при недостиг се използват настройките за материала или общите за машината.',
+    planningSetupBucketUsed: 'Група изделия на лист за настройката',
     planningOptimisticTime: 'Оптимистично време',
     planningConservativeTime: 'Консервативно време',
     planningForecastSpeed: 'Прогнозна скорост',
@@ -323,6 +334,10 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     chartSetupAnalysisByMonth: 'По месец',
     chartSetupAnalysisByMachine: 'По машина',
     chartFactorImpactTitle: 'Влияние на факторите върху скоростта',
+    chartItemsPerSheetSpeedTitle: 'Скорост според брой изделия на лист',
+    chartItemsPerSheetBucketOneTwo: '1–2 изделия',
+    chartItemsPerSheetBucketThreeEight: '3–8 изделия',
+    chartItemsPerSheetBucketNinePlus: '9+ изделия',
     factorImpactPalletLoading: 'Палетно зареждане',
     factorImpactLaminate: 'Ламинат',
     factorImpactWaste: 'Отпадна',
@@ -449,6 +464,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     emptyStatePrivacy:
       'Privacy: The file is processed entirely inside your browser. No data is uploaded or sent to any external server.',
     filtersTitle: 'Filters',
+    filterDateRangeTooltip: 'Only dates within the loaded dataset range are active for selection.',
     filterStartDate: 'From date',
     filterEndDate: 'To date',
     filterMachine: 'Machine',
@@ -476,6 +492,9 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     planningEstimateTitle: 'Run Estimate',
     planningExactMatchInfo:
       'The database contains historical runs matching all selected parameters.',
+    planningSetupBucketInfo:
+      'Setup time is estimated from historical counter-bill and nest-preparation records. With at least 3 records, the matching items-per-sheet group (1–2, 3–8, 9+) is tried first for the selected material, then for the machine; if the sample is too small, material-level or machine-wide setup records are used.',
+    planningSetupBucketUsed: 'Items-per-sheet group used for setup',
     planningOptimisticTime: 'Optimistic time',
     planningConservativeTime: 'Conservative time',
     planningForecastSpeed: 'Forecast speed',
@@ -546,6 +565,10 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     chartSetupAnalysisByMonth: 'By month',
     chartSetupAnalysisByMachine: 'By machine',
     chartFactorImpactTitle: 'Factor Impact on Speed',
+    chartItemsPerSheetSpeedTitle: 'Speed by Items per Sheet',
+    chartItemsPerSheetBucketOneTwo: '1–2 items',
+    chartItemsPerSheetBucketThreeEight: '3–8 items',
+    chartItemsPerSheetBucketNinePlus: '9+ items',
     factorImpactPalletLoading: 'Pallet loading',
     factorImpactLaminate: 'Laminate',
     factorImpactWaste: 'Waste',
