@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseProductionCsv } from './csvParser';
+import { parseProductionCsv, repairCp1251Utf8Mojibake } from './csvParser';
 
 const fixture = readFileSync(new URL('../test/fixtures/production-v1.csv', import.meta.url), 'utf8');
 
@@ -81,5 +81,28 @@ describe('v1.6 CSV characterization', () => {
       [false, true],
       [null, null],
     ]);
+  });
+});
+
+describe('CSV text encoding recovery', () => {
+  it('repairs double-encoded Cyrillic while preserving valid Bulgarian and Latin text', () => {
+    expect(repairCp1251Utf8Mojibake('РљР°СЂС‚РѕРЅ')).toBe('Картон');
+    expect(repairCp1251Utf8Mojibake('Велпапе 2х каширано')).toBe('Велпапе 2х каширано');
+    expect(repairCp1251Utf8Mojibake('SH-1060SE')).toBe('SH-1060SE');
+  });
+
+  it('repairs mojibake in material, machine, and order number fields', () => {
+    const csv = [
+      'Тиражи №,дата,Поръчка №,Тираж (листи),Тиражно време,Изделия на лист,Материал,Машина,n – тираж №,Настройка от мен',
+      'RUN-MOJIBAKE,2027-01-03,РљР°СЂС‚РѕРЅ,100,1,2,РљР°СЂС‚РѕРЅ,РљР°СЂС‚РѕРЅ,1,',
+    ].join('\n');
+    const outcome = parseProductionCsv(csv, 'mojibake.csv');
+    if (!outcome.ok) throw new Error(`Mojibake fixture failed to parse: ${JSON.stringify(outcome.error)}`);
+
+    expect(outcome.dataset.records[0]).toMatchObject({
+      orderNumber: 'Картон',
+      material: 'Картон',
+      machine: 'Картон',
+    });
   });
 });
