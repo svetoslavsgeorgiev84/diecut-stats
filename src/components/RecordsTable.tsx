@@ -51,7 +51,7 @@ export function RecordsTable({
   const isAdmin = role === 'admin';
   const searchPlaceholder =
     role === 'admin' ? t.tableSearchPlaceholder : t.tableSearchPlaceholderGuest;
-  const visibleColumnCount = 13 + (isAdmin ? 1 : 0);
+  const visibleColumnCount = 16 + (isAdmin ? 1 : 0);
 
   useEffect(() => {
     setPage(1);
@@ -101,7 +101,10 @@ export function RecordsTable({
                   <th className="num-col">{t.columns.totalItemsFormula}</th>
                   <th className="num-col">{t.columns.speedFormula}</th>
                   <th>{t.columns.material}</th>
+                  <th>{t.columns.process}</th>
                   <th>{t.columns.machine}</th>
+                  <th className="center-col">{t.columns.isNewDie}</th>
+                  <th className="center-col">{t.columns.hasPertinax}</th>
                   {/* <th className="num-col">{t.columns.nRunCount}</th> */}
                   <th className="center-col">{t.columns.mySetup}</th>
                   {/* <th className="center-col">{t.columns.waste}</th> */}
@@ -150,7 +153,14 @@ export function RecordsTable({
                       {formatInteger(rec.rowSpeedSheetsPerHour, locale, t.unknownValue)}
                     </td>
                     <td>{rec.material ?? t.unknownValue}</td>
+                    <td>{rec.processName ?? t.unknownValue}</td>
                     <td className="nowrap">{rec.machine ?? t.unknownValue}</td>
+                    <td className="center-col">
+                      {rec.isNewDie === null ? t.unknownValue : rec.isNewDie ? t.indicatorTrue : t.indicatorFalse}
+                    </td>
+                    <td className="center-col">
+                      {rec.hasPertinax === null ? t.unknownValue : rec.hasPertinax ? t.indicatorTrue : t.indicatorFalse}
+                    </td>
                     {/* <td className="num-col">
                       {formatInteger(rec.nRunValue, locale, t.unknownValue)}
                     </td> */}

@@ -158,6 +158,48 @@
   gap: 0.875rem;
 }
 
+.manual-run-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.manual-run-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  align-items: end;
+  gap: 0.65rem;
+}
+
+.manual-run-check {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2rem;
+  color: var(--text-primary);
+  font-size: 0.84rem;
+}
+
+.manual-run-check input {
+  accent-color: var(--brand-blue);
+}
+
+.manual-run-notes,
+.manual-run-form .pin-gate-error,
+.manual-run-success {
+  grid-column: 1 / -1;
+}
+
+.manual-run-success {
+  margin: 0;
+  color: #047857;
+  font-weight: 600;
+}
+
+.manual-run-form > .primary-btn {
+  justify-self: start;
+}
+
 .primary-btn {
   display: inline-flex;
   align-items: center;

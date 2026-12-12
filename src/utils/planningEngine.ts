@@ -55,43 +55,48 @@ function getSetupObservations(
     }
   }
 
-  const matchingMaterialSetups = machineSetups.filter(
-    ({ record }) => record.material === input.material
+  const selectSetupLevel = (setups: readonly SetupObservation[]): SetupMatch => {
+    const matchingMaterialSetups = setups.filter(
+      ({ record }) => record.material === input.material
+    );
+
+    if (targetBucket !== null) {
+      const materialAndBucketSetups = matchingMaterialSetups.filter(
+        ({ record }) =>
+          isPositiveFinite(record.itemsPerSheet) &&
+          getItemsPerSheetBucket(record.itemsPerSheet) === targetBucket
+      );
+      if (materialAndBucketSetups.length >= MIN_SAMPLE_SIZE) {
+        return { observations: materialAndBucketSetups, setupBucketUsed: targetBucket };
+      }
+
+      const machineAndBucketSetups = setups.filter(
+        ({ record }) =>
+          isPositiveFinite(record.itemsPerSheet) &&
+          getItemsPerSheetBucket(record.itemsPerSheet) === targetBucket
+      );
+      if (machineAndBucketSetups.length >= MIN_SAMPLE_SIZE) {
+        return { observations: machineAndBucketSetups, setupBucketUsed: targetBucket };
+      }
+    }
+
+    return {
+      observations: matchingMaterialSetups.length >= MIN_SAMPLE_SIZE ? matchingMaterialSetups : setups,
+      setupBucketUsed: null,
+    };
+  };
+
+  const requestedDieValue = input.toolType === 'new';
+  const matchingDieSetups = machineSetups.filter(
+    ({ record }) => record.isNewDie === requestedDieValue
   );
-
-  if (targetBucket !== null) {
-    const materialAndBucketSetups = matchingMaterialSetups.filter(
-      ({ record }) =>
-        isPositiveFinite(record.itemsPerSheet) &&
-        getItemsPerSheetBucket(record.itemsPerSheet) === targetBucket
-    );
-    if (materialAndBucketSetups.length >= MIN_SAMPLE_SIZE) {
-      return {
-        observations: materialAndBucketSetups,
-        setupBucketUsed: targetBucket,
-      };
-    }
-
-    const machineAndBucketSetups = machineSetups.filter(
-      ({ record }) =>
-        isPositiveFinite(record.itemsPerSheet) &&
-        getItemsPerSheetBucket(record.itemsPerSheet) === targetBucket
-    );
-    if (machineAndBucketSetups.length >= MIN_SAMPLE_SIZE) {
-      return {
-        observations: machineAndBucketSetups,
-        setupBucketUsed: targetBucket,
-      };
-    }
+  if (matchingDieSetups.length >= MIN_SAMPLE_SIZE) {
+    return selectSetupLevel(matchingDieSetups);
   }
 
-  return {
-    observations:
-      matchingMaterialSetups.length >= MIN_SAMPLE_SIZE
-        ? matchingMaterialSetups
-        : machineSetups,
-    setupBucketUsed: null,
-  };
+  // Legacy runs have a null die flag. Keep the existing matching hierarchy when
+  // the known matching-die sample is too small.
+  return selectSetupLevel(machineSetups);
 }
 
 function isValidProductionRecord(record: NormalizedProductionRecord): boolean {
@@ -132,7 +137,9 @@ function selectSpeedMatches(
     ({ record }) =>
       record.isLaminate === input.isLaminate &&
       record.isPalletLoading === input.isPalletLoading &&
-      record.isWaste === input.isWaste
+      record.isWaste === input.isWaste &&
+      record.hasPertinax !== null &&
+      record.hasPertinax === input.hasPertinax
   );
 
   const core = forMaterial.filter(({ record }) => record.isLaminate === input.isLaminate);
@@ -258,7 +265,7 @@ function getRecentReferences(
         return rightTime - leftTime;
       }
 
-      return right.rowNumber - left.rowNumber;
+      return (right.rowNumber ?? -1) - (left.rowNumber ?? -1);
     })
     .slice(0, 10);
 }

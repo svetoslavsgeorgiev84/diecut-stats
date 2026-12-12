@@ -1,0 +1,80 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { TRANSLATIONS } from '../i18n/translations';
+import type { NormalizedProductionRecord } from '../types/production';
+import { RecordsTable } from './RecordsTable';
+
+const record: NormalizedProductionRecord = {
+  id: 'run-1',
+  rowNumber: 1,
+  runNumberRaw: 'RUN-1',
+  date: new Date('2027-01-03T00:00:00'),
+  dateIso: '2027-01-03',
+  monthKey: '2027-01',
+  orderNumber: 'ORDER-1',
+  sheets: 100,
+  runDurationHours: 1,
+  reportedDurationHours: 1.25,
+  itemsPerSheet: 2,
+  computedItems: 200,
+  rowSpeedSheetsPerHour: 100,
+  material: 'Картон',
+  materialId: 'material-1',
+  machine: 'SH-1060SE',
+  machineId: 'machine-1',
+  processId: 'process-1',
+  processCode: 'die_cutting',
+  processName: 'Щанцоване',
+  operatorId: null,
+  operator: null,
+  shiftNumber: null,
+  sourceType: 'manual',
+  ocrConfidence: null,
+  notes: null,
+  nRunValue: 1,
+  isMySetup: false,
+  isWaste: false,
+  isLaminate: false,
+  isPalletLoading: false,
+  isSetupOnly: false,
+  isNewDie: true,
+  hasPertinax: false,
+};
+
+function renderTable(role: 'guest' | 'admin') {
+  return renderToStaticMarkup(
+    <RecordsTable
+      records={[record]}
+      role={role}
+      machineColorMap={new Map()}
+      searchQuery=""
+      onSearchChange={() => undefined}
+      onResetFilters={() => undefined}
+      locale="bg"
+      t={TRANSLATIONS.bg}
+    />
+  );
+}
+
+describe('v1.6 record-table access', () => {
+  it('shows guest records without the order column and uses the guest search placeholder', () => {
+    const markup = renderTable('guest');
+
+    expect(markup).toContain(TRANSLATIONS.bg.tableTitle);
+    expect(markup).toContain('RUN-1');
+    expect(markup).toContain(TRANSLATIONS.bg.tableSearchPlaceholderGuest);
+    expect(markup).not.toContain(TRANSLATIONS.bg.columns.orderNumber);
+    expect(markup).not.toContain('ORDER-1');
+  });
+
+  it('renders detailed records to admins', () => {
+    const markup = renderTable('admin');
+    expect(markup).toContain(TRANSLATIONS.bg.tableTitle);
+    expect(markup).toContain(TRANSLATIONS.bg.columns.process);
+    expect(markup).toContain(TRANSLATIONS.bg.columns.isNewDie);
+    expect(markup).toContain(TRANSLATIONS.bg.columns.hasPertinax);
+    expect(markup).toContain('Щанцоване');
+    expect(markup).toContain(TRANSLATIONS.bg.indicatorTrue);
+    expect(markup).toContain(TRANSLATIONS.bg.indicatorFalse);
+  });
+});

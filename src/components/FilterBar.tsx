@@ -21,6 +21,7 @@ interface FilterBarProps {
   readonly filters: FilterState;
   readonly availableMachines: readonly string[];
   readonly availableMaterials: readonly string[];
+  readonly availableProcesses: readonly { readonly id: string; readonly name: string }[];
   readonly minDateIso: string | null;
   readonly maxDateIso: string | null;
   readonly totalRows: number;
@@ -35,6 +36,7 @@ export function FilterBar({
   filters,
   availableMachines,
   availableMaterials,
+  availableProcesses,
   minDateIso,
   maxDateIso,
   totalRows,
@@ -57,6 +59,9 @@ export function FilterBar({
     isEndDateFiltered ||
     filters.machine !== '' ||
     filters.material !== '' ||
+    filters.processId !== '' ||
+    filters.isNewDie !== '' ||
+    filters.hasPertinax !== '' ||
     filters.searchQuery !== '';
   const orderedMachines = availableMachines.includes('SH-1060SE')
     ? ['SH-1060SE', ...availableMachines.filter((machine) => machine !== 'SH-1060SE')]
@@ -176,6 +181,46 @@ export function FilterBar({
                 {machine}
               </option>
             ))}
+          </select>
+        </label>
+
+        <label className="filter-field">
+          <span className="filter-label">{t.filterProcess}</span>
+          <select
+            className="filter-input"
+            value={filters.processId}
+            onChange={(e) => onChange({ ...filters, processId: e.target.value })}
+          >
+            <option value="">{t.allProcesses}</option>
+            {availableProcesses.map((process) => (
+              <option key={process.id} value={process.id}>{process.name}</option>
+            ))}
+          </select>
+        </label>
+
+        <label className="filter-field">
+          <span className="filter-label">{t.filterNewDie}</span>
+          <select
+            className="filter-input"
+            value={filters.isNewDie}
+            onChange={(e) => onChange({ ...filters, isNewDie: e.target.value as FilterState['isNewDie'] })}
+          >
+            <option value="">{t.allNewDieStates}</option>
+            <option value="true">{t.indicatorTrue}</option>
+            <option value="false">{t.indicatorFalse}</option>
+          </select>
+        </label>
+
+        <label className="filter-field">
+          <span className="filter-label">{t.filterPertinax}</span>
+          <select
+            className="filter-input"
+            value={filters.hasPertinax}
+            onChange={(e) => onChange({ ...filters, hasPertinax: e.target.value as FilterState['hasPertinax'] })}
+          >
+            <option value="">{t.allPertinaxStates}</option>
+            <option value="true">{t.indicatorTrue}</option>
+            <option value="false">{t.indicatorFalse}</option>
           </select>
         </label>
 

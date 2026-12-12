@@ -5,12 +5,16 @@ export type AppPage = 'analytics' | 'planning' | 'data';
 export type UserRole = 'guest' | 'admin';
 
 export interface AuthSession {
+  readonly token: string;
   readonly role: UserRole;
-  readonly pin: string;
+  readonly expiresAt: string;
 }
 
 export type ExpectedColumnKey =
   | 'runNumber'
+  | 'process'
+  | 'isNewDie'
+  | 'hasPertinax'
   | 'date'
   | 'orderNumber'
   | 'sheets'
@@ -34,7 +38,8 @@ export type WarningReasonCode =
   | 'INVALID_DURATION'
   | 'NEGATIVE_DURATION'
   | 'ZERO_DURATION_WITH_SHEETS'
-  | 'MISSING_ITEMS_PER_SHEET';
+  | 'MISSING_ITEMS_PER_SHEET'
+  | 'MISSING_MACHINE';
 
 export interface ValidationWarning {
   readonly id: string;
@@ -46,12 +51,12 @@ export interface ValidationWarning {
 
 export interface NormalizedProductionRecord {
   readonly id: string;
-  readonly rowNumber: number;
+  readonly rowNumber: number | null;
   readonly runNumberRaw: string | null;
   readonly date: Date | null;
   readonly dateIso: string | null;
   readonly monthKey: string | null;
-  readonly orderNumber: string | null;
+  readonly orderNumber?: string | null;
   readonly sheets: number | null;
   readonly runDurationHours: number | null;
   readonly reportedDurationHours: number | null;
@@ -59,13 +64,26 @@ export interface NormalizedProductionRecord {
   readonly computedItems: number | null;
   readonly rowSpeedSheetsPerHour: number | null;
   readonly material: string | null;
+  readonly materialId: string | null;
   readonly machine: string | null;
+  readonly machineId: string | null;
+  readonly processId: string | null;
+  readonly processCode: string | null;
+  readonly processName: string | null;
+  readonly operatorId: string | null;
+  readonly operator: string | null;
+  readonly shiftNumber: 1 | 2 | null;
+  readonly sourceType: 'csv_import' | 'manual' | 'ocr';
+  readonly ocrConfidence: number | null;
+  readonly notes: string | null;
   readonly nRunValue: number | null;
   readonly isMySetup: boolean;
   readonly isWaste: boolean;
   readonly isLaminate: boolean;
   readonly isPalletLoading: boolean;
   readonly isSetupOnly: boolean;
+  readonly isNewDie: boolean | null;
+  readonly hasPertinax: boolean | null;
 }
 
 export type DieToolType = 'new' | 'existing';
@@ -79,6 +97,7 @@ export interface PlanningInput {
   readonly sheets: number;
   readonly itemsPerSheet: number | null;
   readonly toolType: DieToolType;
+  readonly hasPertinax: boolean;
   readonly isLaminate: boolean;
   readonly isPalletLoading: boolean;
   readonly isWaste: boolean;
@@ -122,7 +141,8 @@ export type CsvErrorCode =
   | 'EMPTY_FILE'
   | 'PARSE_FAILED'
   | 'MISSING_REQUIRED_COLUMNS'
-  | 'FILE_READ_ERROR';
+  | 'FILE_READ_ERROR'
+  | 'API_LOAD_ERROR';
 
 export interface CsvLoadError {
   readonly code: CsvErrorCode;
@@ -138,6 +158,7 @@ export interface ParsedCsvDataset {
   readonly warnings: readonly ValidationWarning[];
   readonly availableMachines: readonly string[];
   readonly availableMaterials: readonly string[];
+  readonly availableProcesses: readonly { readonly id: string; readonly code: string; readonly name: string }[];
   readonly minDateIso: string | null;
   readonly maxDateIso: string | null;
 }
@@ -153,6 +174,9 @@ export interface FilterState {
   readonly endDate: string;
   readonly machine: string;
   readonly material: string;
+  readonly processId: string;
+  readonly isNewDie: '' | 'true' | 'false';
+  readonly hasPertinax: '' | 'true' | 'false';
   readonly searchQuery: string;
 }
 
@@ -174,6 +198,38 @@ export interface AggregatedMetrics {
   readonly wasteCount: number;
   readonly laminateCount: number;
   readonly palletLoadingCount: number;
+  readonly newDieCount: number;
+  readonly notNewDieCount: number;
+  readonly newDieUnknownCount: number;
+  readonly pertinaxCount: number;
+  readonly noPertinaxCount: number;
+  readonly pertinaxUnknownCount: number;
+  readonly distinctMachineCount: number;
+  readonly distinctProcessCount: number;
+}
+
+export interface ManualProductionRunInput {
+  readonly processId: string;
+  readonly machineId: string;
+  readonly materialId: string | null;
+  readonly operatorId: string | null;
+  readonly productionDate: string;
+  readonly runNumber: string | null;
+  readonly orderNumber: string | null;
+  readonly sheets: number | null;
+  readonly runDurationHours: number | null;
+  readonly reportedDurationHours: number | null;
+  readonly itemsPerSheet: number | null;
+  readonly reportedRunCount: number | null;
+  readonly isSetupOnly: boolean;
+  readonly isNewDie: boolean | null;
+  readonly hasPertinax: boolean | null;
+  readonly isMySetup: boolean;
+  readonly isWaste: boolean;
+  readonly isLaminate: boolean;
+  readonly isPalletLoading: boolean;
+  readonly shiftNumber: 1 | 2 | null;
+  readonly notes: string | null;
 }
 
 export interface SetupAnalyticsSummary {

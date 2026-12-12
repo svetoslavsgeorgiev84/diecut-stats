@@ -9,6 +9,9 @@ import type {
 
 const COLUMN_ALIASES: Readonly<Record<ExpectedColumnKey, readonly string[]>> = {
   runNumber: ['тиражи №', 'тираж №', 'тиражи no', 'тиражи #'],
+  process: ['процес', 'process'],
+  isNewDie: ['нова щанца', 'нова щанцова форма', 'new die'],
+  hasPertinax: ['пертинакс', 'има пертинакс', 'pertinax'],
   date: ['дата'],
   orderNumber: ['поръчка №', 'поръчка no', 'поръчка #'],
   sheets: ['тираж (листи)', 'тираж листи'],
@@ -243,6 +246,13 @@ function isStrictCheckmark(raw: string): boolean {
   return raw.trim() === '☑';
 }
 
+function parseTriStateIndicator(raw: string): boolean | null {
+  const value = raw.trim().toLocaleLowerCase();
+  if (value === '☑' || value === 'да' || value === 'yes' || value === 'true' || value === '1') return true;
+  if (value === '☐' || value === 'не' || value === 'no' || value === 'false' || value === '0') return false;
+  return null;
+}
+
 export type ParseCsvOutcome =
   | { readonly ok: true; readonly dataset: ParsedCsvDataset }
   | { readonly ok: false; readonly error: CsvLoadError };
@@ -314,6 +324,9 @@ export function parseProductionCsv(csvText: string, fileName: string): ParseCsvO
     const itemsPerSheetRaw = getCell(rawRow, columnMap, 'itemsPerSheet');
     const material = getCell(rawRow, columnMap, 'material') || null;
     const machine = getCell(rawRow, columnMap, 'machine') || null;
+    const processName = getCell(rawRow, columnMap, 'process') || null;
+    const newDieRaw = getCell(rawRow, columnMap, 'isNewDie');
+    const pertinaxRaw = getCell(rawRow, columnMap, 'hasPertinax');
     const nRunRaw = getCell(rawRow, columnMap, 'nRunCount');
     const mySetupRaw = getCell(rawRow, columnMap, 'mySetup');
     const wasteRaw = getCell(rawRow, columnMap, 'waste');
@@ -455,13 +468,26 @@ export function parseProductionCsv(csvText: string, fileName: string): ParseCsvO
       computedItems,
       rowSpeedSheetsPerHour,
       material,
+      materialId: null,
       machine,
+      machineId: null,
+      processId: null,
+      processCode: null,
+      processName,
+      operatorId: null,
+      operator: null,
+      shiftNumber: null,
+      sourceType: 'csv_import',
+      ocrConfidence: null,
+      notes: null,
       nRunValue,
       isMySetup: isStrictCheckmark(mySetupRaw),
       isWaste: isStrictCheckmark(wasteRaw),
       isLaminate: isStrictCheckmark(laminateRaw),
       isPalletLoading: isStrictCheckmark(palletLoadingRaw),
       isSetupOnly,
+      isNewDie: parseTriStateIndicator(newDieRaw),
+      hasPertinax: parseTriStateIndicator(pertinaxRaw),
     });
   });
 
@@ -478,6 +504,7 @@ export function parseProductionCsv(csvText: string, fileName: string): ParseCsvO
       warnings,
       availableMachines,
       availableMaterials,
+      availableProcesses: [],
       minDateIso,
       maxDateIso,
     },

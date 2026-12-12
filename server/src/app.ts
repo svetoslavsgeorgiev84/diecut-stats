@@ -1,0 +1,67 @@
+import Fastify, { type FastifyInstance } from 'fastify';
+import type { UserRole } from '../../src/types/production';
+import type { ApiConfig } from './config.ts';
+import { registerAuthRoutes } from './auth/routes.ts';
+import type { SessionRevocationStore } from './auth/sessionStore.ts';
+import type { AdminImportResult, CatalogsDto, CreateManualProductionRunInput, ProductionRunFilters, ProductionRunListResult } from './types/api';
+import { registerAdminImportRoute } from './routes/adminImport.ts';
+import { registerCatalogRoutes } from './routes/catalogs.ts';
+import { registerProductionRunRoutes } from './routes/productionRuns.ts';
+
+export interface AppDependencies {
+  readonly sessionRevocations: SessionRevocationStore;
+  readonly listProductionRuns: (filters: ProductionRunFilters, role: UserRole) => Promise<ProductionRunListResult>;
+  readonly listCatalogs: (role: UserRole) => Promise<CatalogsDto>;
+  readonly importCsv?: (fileName: string, csvText: string) => Promise<AdminImportResult>;
+  readonly createProductionRun?: (input: CreateManualProductionRunInput) => Promise<{ readonly id: string }>;
+}
+
+export interface BuildAppOptions {
+  readonly config: ApiConfig;
+  readonly dependencies: AppDependencies;
+  readonly now?: () => number;
+}
+
+export async function buildApp({ config, dependencies, now = Date.now }: BuildAppOptions): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: false,
+    trustProxy: process.env.TRUST_PROXY === 'true',
+    bodyLimit: config.uploadMaxBytes,
+  });
+  const authOptions = { config, now, sessionRevocations: dependencies.sessionRevocations };
+
+  app.addHook('onRequest', async (request, reply) => {
+    const origin = request.headers.origin;
+    if (origin && origin !== config.allowedOrigin) {
+      return reply.code(403).send({ error: 'Origin not allowed' });
+    }
+    if (origin) {
+      reply
+        .header('Access-Control-Allow-Origin', origin)
+        .header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        .header('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-File-Name')
+        .header('Vary', 'Origin');
+    }
+    if (request.method === 'OPTIONS') {
+      return reply.code(204).send();
+    }
+  });
+
+  app.setErrorHandler((error, request, reply) => {
+    const requestError = error as Error & { validation?: unknown; statusCode?: number };
+    if ((request.url === '/api/auth/session' || request.url === '/api/auth/login') && requestError.validation) {
+      return reply.code(401).send({ error: 'Unauthorized' });
+    }
+    if (requestError.statusCode === 413) {
+      return reply.code(413).send({ error: 'Request exceeds the configured limit.' });
+    }
+    return reply.code(500).send({ error: 'Internal server error' });
+  });
+
+  registerAuthRoutes(app, authOptions);
+  registerProductionRunRoutes(app, authOptions, dependencies);
+  registerCatalogRoutes(app, authOptions, dependencies);
+  registerAdminImportRoute(app, authOptions, dependencies);
+
+  return app;
+}

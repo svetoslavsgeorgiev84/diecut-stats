@@ -1,0 +1,15 @@
+.git
+.vscode
+node_modules
+dist
+coverage
+*.csv
+*.dump
+*.sql.gz
+*.enc
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+.supabase-ca.local

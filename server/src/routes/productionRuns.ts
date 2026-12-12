@@ -1,0 +1,141 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { AppDependencies } from '../app';
+import { requireSession, type SessionRouteOptions } from '../auth/routes.ts';
+import type { CreateManualProductionRunInput, ProductionRunFilters } from '../types/api.ts';
+
+const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function parseFilters(query: Record<string, unknown>): ProductionRunFilters | null {
+  const filters: {
+    startDate?: string;
+    endDate?: string;
+    machineId?: string;
+    materialId?: string;
+    processId?: string;
+    isNewDie?: boolean;
+    hasPertinax?: boolean;
+    search?: string;
+  } = {};
+
+  for (const key of ['startDate', 'endDate'] as const) {
+    const value = query[key];
+    if (value !== undefined) {
+      if (typeof value !== 'string' || !datePattern.test(value)) return null;
+      filters[key] = value;
+    }
+  }
+  for (const key of ['machineId', 'materialId', 'processId'] as const) {
+    const value = query[key];
+    if (value !== undefined) {
+      if (typeof value !== 'string' || !uuidPattern.test(value)) return null;
+      filters[key] = value;
+    }
+  }
+  for (const key of ['isNewDie', 'hasPertinax'] as const) {
+    const value = query[key];
+    if (value !== undefined) {
+      if (value !== 'true' && value !== 'false') return null;
+      filters[key] = value === 'true';
+    }
+  }
+  if (query.search !== undefined) {
+    if (typeof query.search !== 'string' || query.search.length > 200) return null;
+    filters.search = query.search.trim();
+  }
+  if (filters.startDate && filters.endDate && filters.startDate > filters.endDate) return null;
+  return filters;
+}
+
+const manualRunKeys = [
+  'processId', 'machineId', 'materialId', 'operatorId', 'productionDate', 'runNumber', 'orderNumber',
+  'sheets', 'runDurationHours', 'reportedDurationHours', 'itemsPerSheet', 'reportedRunCount',
+  'isSetupOnly', 'isNewDie', 'hasPertinax', 'isMySetup', 'isWaste', 'isLaminate', 'isPalletLoading',
+  'shiftNumber', 'notes',
+] as const;
+
+function parseManualRun(value: unknown): CreateManualProductionRunInput | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const body = value as Record<string, unknown>;
+  if (Object.keys(body).some((key) => !manualRunKeys.includes(key as typeof manualRunKeys[number]))) return null;
+  if (manualRunKeys.some((key) => !(key in body))) return null;
+
+  const isNullableId = (candidate: unknown) => candidate === null ||
+    (typeof candidate === 'string' && uuidPattern.test(candidate));
+  const isNullableText = (candidate: unknown, limit: number) => candidate === null ||
+    (typeof candidate === 'string' && candidate.length <= limit);
+  const isNullableNumber = (candidate: unknown) => candidate === null ||
+    (typeof candidate === 'number' && Number.isFinite(candidate) && candidate >= 0);
+  const parsedDate = typeof body.productionDate === 'string' && datePattern.test(body.productionDate)
+    ? new Date(`${body.productionDate}T00:00:00.000Z`)
+    : null;
+  const isDate = parsedDate !== null && Number.isFinite(parsedDate.getTime()) &&
+    parsedDate.toISOString().slice(0, 10) === body.productionDate;
+  const isFlag = (candidate: unknown) => typeof candidate === 'boolean';
+  const isTriState = (candidate: unknown) => candidate === null || typeof candidate === 'boolean';
+
+  if (
+    typeof body.processId !== 'string' || !uuidPattern.test(body.processId) ||
+    typeof body.machineId !== 'string' || !uuidPattern.test(body.machineId) ||
+    !isNullableId(body.materialId) || !isNullableId(body.operatorId) || !isDate ||
+    !isNullableText(body.runNumber, 200) || !isNullableText(body.orderNumber, 200) ||
+    !['sheets', 'runDurationHours', 'reportedDurationHours', 'itemsPerSheet', 'reportedRunCount']
+      .every((key) => isNullableNumber(body[key])) ||
+    !isFlag(body.isSetupOnly) || !isTriState(body.isNewDie) || !isTriState(body.hasPertinax) ||
+    !isFlag(body.isMySetup) || !isFlag(body.isWaste) || !isFlag(body.isLaminate) || !isFlag(body.isPalletLoading) ||
+    !(body.shiftNumber === null || body.shiftNumber === 1 || body.shiftNumber === 2) ||
+    !isNullableText(body.notes, 2000) ||
+    (body.isSetupOnly === true && body.sheets !== null)
+  ) return null;
+
+  return body as unknown as CreateManualProductionRunInput;
+}
+
+export function registerProductionRunRoutes(
+  app: FastifyInstance,
+  options: SessionRouteOptions,
+  dependencies: Pick<AppDependencies, 'listProductionRuns' | 'createProductionRun'>
+): void {
+  const listRuns = async (request: FastifyRequest, reply: FastifyReply) => {
+    const session = await requireSession(request, reply, options);
+    if (!session) return;
+
+    const filters = parseFilters(request.query as Record<string, unknown>);
+    if (!filters) {
+      return reply.code(400).send({ error: 'Invalid query parameters' });
+    }
+
+    const result = await dependencies.listProductionRuns(filters, session.role);
+    const records = result.records.map((record) => session.role === 'guest'
+      ? { ...record, orderNumber: null }
+      : record);
+    return reply.send({ ...result, records });
+  };
+
+  app.get('/api/runs', listRuns);
+  app.get('/api/production-runs', listRuns);
+
+  app.post('/api/runs', async (request, reply) => {
+    const session = await requireSession(request, reply, options, 'admin');
+    if (!session) return;
+    const input = parseManualRun(request.body);
+    if (!input) return reply.code(400).send({ error: 'Invalid production run.' });
+    if (!dependencies.createProductionRun) {
+      return reply.code(503).send({ error: 'Manual production entry is unavailable.' });
+    }
+    const result = await dependencies.createProductionRun(input);
+    return reply.code(201).send(result);
+  });
+
+  app.post('/api/production-runs', async (request, reply) => {
+    const session = await requireSession(request, reply, options, 'admin');
+    if (!session) return;
+    const input = parseManualRun(request.body);
+    if (!input) return reply.code(400).send({ error: 'Invalid production run.' });
+    if (!dependencies.createProductionRun) {
+      return reply.code(503).send({ error: 'Manual production entry is unavailable.' });
+    }
+    const result = await dependencies.createProductionRun(input);
+    return reply.code(201).send(result);
+  });
+}

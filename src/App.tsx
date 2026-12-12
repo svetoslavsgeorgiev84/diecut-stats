@@ -1,28 +1,31 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AppPage, AuthSession, FilterState, LoadState, Locale } from './types/production';
+import type { AppPage, AuthSession, FilterState, LoadState, Locale, ManualProductionRunInput, ParsedCsvDataset } from './types/production';
 import { TRANSLATIONS } from './i18n/translations';
-import { parseProductionCsv } from './utils/csvParser';
 import { calculateMetrics, filterRecords } from './utils/metrics';
 import { buildMachineColorMap } from './utils/machineColors';
+import { createDefaultFilters, filtersAfterApiLoad } from './utils/filterState';
 import type { MachineColorEntry } from './utils/machineColors';
 import {
-  clearCachedArchiveFromLocalStorage,
-  decryptCsvArchive,
-  encryptCsvArchive,
-  getRoleFromSession,
-  loadCachedArchiveFromLocalStorage,
+  ApiError,
+  clearSessionFromStorage,
+  createManualRun,
+  fetchCatalogs,
+  fetchProductionRuns,
+  getCurrentSession,
+  importCsv,
   loadSessionFromStorage,
-  saveCachedArchiveToLocalStorage,
+  logout,
   saveSessionToStorage,
-} from './utils/cryptoArchive';
+} from './api/client';
+import type { ApiCatalogs, ApiImportSummary } from './api/client';
 import { Header } from './components/Header';
 import { FileUploadBar } from './components/FileUploadBar';
-import { EmptyState } from './components/EmptyState';
 import { WarningsPanel } from './components/WarningsPanel';
 import { FilterBar } from './components/FilterBar';
 import { KpiGrid } from './components/KpiGrid';
 import { RecordsTable } from './components/RecordsTable';
 import { PinGateModal } from './components/PinGateModal';
+import { ProductionRunForm } from './components/ProductionRunForm';
 import { CreditsPhotoModal } from './components/CreditsPhotoModal';
 import './App.css';
 
@@ -38,49 +41,57 @@ const ChartsSection = lazy(async () => {
 const LOCALE_STORAGE_KEY = 'diecut-stats.locale';
 const CREDITS_NAMES = 'Svetoslav Georgiev, Gemini Hydrogen & GPT Luna';
 
-function createDefaultFilters(
-  minDateIso: string | null,
-  maxDateIso: string | null
-): FilterState {
-  return {
-    startDate: minDateIso ?? '',
-    endDate: maxDateIso ?? '',
-    machine: '',
-    material: '',
-    searchQuery: '',
-  };
-}
-
 const INITIAL_FILTERS = createDefaultFilters(null, null);
 
 function getInitialLocale(): Locale {
   try {
     const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-    if (saved === 'bg' || saved === 'en') {
-      return saved;
-    }
+    if (saved === 'bg' || saved === 'en') return saved;
   } catch {
-    // Ignore storage access errors
+    // Ignore storage access errors.
   }
   return 'bg';
 }
 
 function parsePageFromHash(hash: string): AppPage | null {
-  if (hash === '#/planning') {
-    return 'planning';
-  }
-  if (hash === '#/data') {
-    return 'data';
-  }
-  if (hash === '#/analytics') {
-    return 'analytics';
-  }
+  if (hash === '#/planning') return 'planning';
+  if (hash === '#/data') return 'data';
+  if (hash === '#/analytics') return 'analytics';
   return null;
 }
 
-interface RawCsvSource {
-  readonly csvText: string;
-  readonly fileName: string;
+export function resolvePageFromHash(hash: string): { readonly page: AppPage; readonly needsRedirect: boolean } {
+  const page = parsePageFromHash(hash);
+  return page === null
+    ? { page: 'analytics', needsRedirect: true }
+    : { page, needsRedirect: false };
+}
+
+function uniqueNames(values: readonly (string | null)[]): string[] {
+  return Array.from(new Set(values.filter((value): value is string => Boolean(value?.trim()))))
+    .sort((left, right) => left.localeCompare(right, 'bg'));
+}
+
+function createApiDataset(
+  runs: Awaited<ReturnType<typeof fetchProductionRuns>>,
+  catalogs: ApiCatalogs
+): ParsedCsvDataset {
+  return {
+    fileName: 'API',
+    loadedAt: new Date(),
+    totalDataRows: runs.totalRows,
+    records: runs.records,
+    warnings: runs.warnings,
+    availableMachines: catalogs.machines.length > 0
+      ? catalogs.machines.map((machine) => machine.name)
+      : uniqueNames(runs.records.map((record) => record.machine)),
+    availableMaterials: catalogs.materials.length > 0
+      ? catalogs.materials.map((material) => material.name)
+      : uniqueNames(runs.records.map((record) => record.material)),
+    availableProcesses: catalogs.processes.map(({ id, code, name }) => ({ id, code, name })),
+    minDateIso: runs.minDateIso,
+    maxDateIso: runs.maxDateIso,
+  };
 }
 
 export default function App() {
@@ -89,32 +100,33 @@ export default function App() {
     parsePageFromHash(window.location.hash) ?? 'analytics'
   );
   const [authSession, setAuthSession] = useState<AuthSession | null>(loadSessionFromStorage);
+  const filterSessionToken = useRef<string | null>(null);
   const [loadState, setLoadState] = useState<LoadState>({ status: 'idle' });
+  const [catalogs, setCatalogs] = useState<ApiCatalogs | null>(null);
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
-  const [hasLocalCache, setHasLocalCache] = useState<boolean>(
-    () => loadCachedArchiveFromLocalStorage() !== null
-  );
-  const [reloadNonce, setReloadNonce] = useState<number>(0);
-  const [isCreditsPhotoOpen, setIsCreditsPhotoOpen] = useState<boolean>(false);
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const [isUploading, setIsUploading] = useState(false);
+  const [importSummary, setImportSummary] = useState<ApiImportSummary | null>(null);
+  const [importError, setImportError] = useState('');
+  const [isSavingManualRun, setIsSavingManualRun] = useState(false);
+  const [manualRunMessage, setManualRunMessage] = useState('');
+  const [manualRunError, setManualRunError] = useState('');
+  const [isCreditsPhotoOpen, setIsCreditsPhotoOpen] = useState(false);
 
-  const rawCsvRef = useRef<RawCsvSource | null>(null);
   const t = TRANSLATIONS[locale];
-  const role = getRoleFromSession(authSession);
+  const role = authSession?.role ?? null;
 
   useEffect(() => {
     const syncPageFromHash = () => {
-      const page = parsePageFromHash(window.location.hash);
-      if (page !== null) {
-        setActivePage(page);
-        return;
+      const resolution = resolvePageFromHash(window.location.hash);
+      if (resolution.needsRedirect) {
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${window.location.search}#/analytics`
+        );
       }
-
-      window.history.replaceState(
-        null,
-        '',
-        `${window.location.pathname}${window.location.search}#/analytics`
-      );
-      setActivePage('analytics');
+      setActivePage(resolution.page);
     };
 
     syncPageFromHash();
@@ -128,7 +140,7 @@ export default function App() {
     try {
       window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
     } catch {
-      // Ignore storage write errors
+      // Ignore storage write errors.
     }
   }, [locale, t.appTitle]);
 
@@ -137,210 +149,140 @@ export default function App() {
     setAuthSession(session);
   }, []);
 
-  const closeCreditsPhoto = useCallback(() => {
-    setIsCreditsPhotoOpen(false);
+  const clearExpiredSession = useCallback(() => {
+    clearSessionFromStorage();
+    setAuthSession(null);
+    setCatalogs(null);
+    setLoadState({ status: 'idle' });
   }, []);
 
   useEffect(() => {
+    if (!authSession) return;
+    const remainingMs = Date.parse(authSession.expiresAt) - Date.now();
+    if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+      clearExpiredSession();
+      return;
+    }
+    const timerId = window.setTimeout(clearExpiredSession, remainingMs);
+    return () => window.clearTimeout(timerId);
+  }, [authSession, clearExpiredSession]);
+
+  useEffect(() => {
     if (!authSession) {
+      setLoadState({ status: 'idle' });
+      setCatalogs(null);
       return;
     }
 
     let cancelled = false;
+    setLoadState({ status: 'loading', fileName: 'API' });
 
     const loadInitialDataset = async () => {
-      // 1. Try locally cached encrypted archive in localStorage first
-      const cachedEnvelope = loadCachedArchiveFromLocalStorage();
-      if (cachedEnvelope !== null) {
-        try {
-          const decrypted = await decryptCsvArchive(cachedEnvelope, authSession);
-          if (cancelled) {
-            return;
-          }
-          const outcome = parseProductionCsv(decrypted.csvText, decrypted.fileName);
-          if (outcome.ok) {
-            rawCsvRef.current = {
-              csvText: decrypted.csvText,
-              fileName: decrypted.fileName,
-            };
-            setFilters(
-              createDefaultFilters(
-                outcome.dataset.minDateIso,
-                outcome.dataset.maxDateIso
-              )
-            );
-            setHasLocalCache(true);
-            setLoadState({ status: 'ready', dataset: outcome.dataset });
-            return;
-          }
-        } catch {
-          clearCachedArchiveFromLocalStorage();
-          if (!cancelled) {
-            setHasLocalCache(false);
-          }
-        }
-      }
-
-      // 2. Fallback to pre-encrypted public/tiraji.enc hosted alongside the app
       try {
-        const response = await fetch('./tiraji.enc', { cache: 'no-cache' });
-        if (!response.ok) {
-          if (!cancelled) {
-            rawCsvRef.current = null;
-            setLoadState({ status: 'idle' });
-          }
+        const validSession = await getCurrentSession(authSession);
+        if (cancelled) return;
+        saveSessionToStorage(validSession);
+        setAuthSession((current) => current?.token === validSession.token &&
+          current.role === validSession.role && current.expiresAt === validSession.expiresAt
+          ? current
+          : validSession);
+
+        const [runs, catalogData] = await Promise.all([
+          fetchProductionRuns({}, validSession),
+          fetchCatalogs(validSession),
+        ]);
+        if (cancelled) return;
+
+        const dataset = createApiDataset(runs, catalogData);
+        setCatalogs(catalogData);
+        const isFirstLoadForSession = filterSessionToken.current !== validSession.token;
+        filterSessionToken.current = validSession.token;
+        setFilters((current) => filtersAfterApiLoad(
+          current,
+          isFirstLoadForSession,
+          dataset.minDateIso,
+          dataset.maxDateIso
+        ));
+        setLoadState({ status: 'ready', dataset });
+      } catch (error) {
+        if (cancelled) return;
+        if (error instanceof ApiError && error.status === 401) {
+          clearExpiredSession();
           return;
         }
-        const encText = await response.text();
-        if (cancelled) {
-          return;
-        }
-        const decrypted = await decryptCsvArchive(encText, authSession);
-        if (cancelled) {
-          return;
-        }
-        const outcome = parseProductionCsv(decrypted.csvText, decrypted.fileName);
-        if (outcome.ok) {
-          rawCsvRef.current = {
-            csvText: decrypted.csvText,
-            fileName: decrypted.fileName,
-          };
-          setFilters(
-            createDefaultFilters(
-              outcome.dataset.minDateIso,
-              outcome.dataset.maxDateIso
-            )
-          );
-          setHasLocalCache(false);
-          setLoadState({ status: 'ready', dataset: outcome.dataset });
-        }
-      } catch {
-        if (!cancelled) {
-          rawCsvRef.current = null;
-          setLoadState({ status: 'idle' });
-        }
+        setLoadState({
+          status: 'error',
+          fileName: 'API',
+          error: { code: 'API_LOAD_ERROR' },
+        });
       }
     };
 
     void loadInitialDataset();
+    return () => { cancelled = true; };
+  }, [authSession, reloadNonce, clearExpiredSession]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [authSession, reloadNonce]);
-
-  const handleFileSelected = useCallback(
-    (file: File) => {
-      setLoadState({ status: 'loading', fileName: file.name });
-
-      const reader = new FileReader();
-      reader.onload = () => {
-        const content = typeof reader.result === 'string' ? reader.result : '';
-        const outcome = parseProductionCsv(content, file.name);
-        if (!outcome.ok) {
-          setLoadState({
-            status: 'error',
-            fileName: file.name,
-            error: outcome.error,
-          });
-          return;
-        }
-
-        rawCsvRef.current = {
-          csvText: content,
-          fileName: file.name,
-        };
-        setFilters(
-          createDefaultFilters(
-            outcome.dataset.minDateIso,
-            outcome.dataset.maxDateIso
-          )
-        );
-        setLoadState({
-          status: 'ready',
-          dataset: outcome.dataset,
-        });
-
-        const adminPin =
-          authSession && authSession.role === 'admin' ? authSession.pin : null;
-        void encryptCsvArchive(content, file.name, adminPin)
-          .then((serialized) => {
-            saveCachedArchiveToLocalStorage(serialized);
-            setHasLocalCache(true);
-          })
-          .catch(() => {
-            // Ignore local cache encryption errors
-          });
-      };
-
-      reader.onerror = () => {
-        setLoadState({
-          status: 'error',
-          fileName: file.name,
-          error: { code: 'FILE_READ_ERROR' },
-        });
-      };
-
-      reader.readAsText(file, 'UTF-8');
-    },
-    [authSession]
-  );
-
-  const handleDownloadEncrypted = useCallback(() => {
-    const source = rawCsvRef.current;
-    if (!source || !authSession || authSession.role !== 'admin') {
-      return;
-    }
-
-    void encryptCsvArchive(source.csvText, source.fileName, authSession.pin).then(
-      (serialized) => {
-        const blob = new Blob([serialized], {
-          type: 'application/json;charset=utf-8',
-        });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'tiraji.enc';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+  const handleLogout = useCallback(async () => {
+    if (authSession) {
+      try {
+        await logout(authSession);
+      } catch {
+        // Clear the browser credential even if the API is currently unavailable.
       }
-    );
-  }, [authSession]);
+    }
+    clearExpiredSession();
+  }, [authSession, clearExpiredSession]);
 
-  const handleClearLocalCache = useCallback(() => {
-    clearCachedArchiveFromLocalStorage();
-    rawCsvRef.current = null;
-    setHasLocalCache(false);
-    setFilters(INITIAL_FILTERS);
-    setReloadNonce((n) => n + 1);
-  }, []);
+  const handleFileSelected = useCallback(async (file: File) => {
+    if (!authSession || authSession.role !== 'admin') return;
+    setIsUploading(true);
+    setImportError('');
+    setImportSummary(null);
+    try {
+      const summary = await importCsv(file, authSession);
+      setImportSummary(summary);
+      setReloadNonce((nonce) => nonce + 1);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) clearExpiredSession();
+      else setImportError(t.importUploadError);
+    } finally {
+      setIsUploading(false);
+    }
+  }, [authSession, clearExpiredSession, t.importUploadError]);
+
+  const handleManualRun = useCallback(async (input: ManualProductionRunInput) => {
+    if (!authSession || authSession.role !== 'admin') return;
+    setIsSavingManualRun(true);
+    setImportSummary(null);
+    setManualRunMessage('');
+    setManualRunError('');
+    try {
+      await createManualRun(input, authSession);
+      setManualRunMessage(t.manualRunSaved);
+      setReloadNonce((nonce) => nonce + 1);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) clearExpiredSession();
+      else setManualRunError(t.manualRunError);
+    } finally {
+      setIsSavingManualRun(false);
+    }
+  }, [authSession, clearExpiredSession, t.manualRunError, t.manualRunSaved]);
 
   const handleResetFilters = useCallback(() => {
     if (loadState.status === 'ready') {
-      setFilters(
-        createDefaultFilters(
-          loadState.dataset.minDateIso,
-          loadState.dataset.maxDateIso
-        )
-      );
+      setFilters(createDefaultFilters(loadState.dataset.minDateIso, loadState.dataset.maxDateIso));
       return;
     }
     setFilters(INITIAL_FILTERS);
   }, [loadState]);
 
   const filteredRecords = useMemo(() => {
-    if (loadState.status !== 'ready') {
-      return [];
-    }
+    if (loadState.status !== 'ready') return [];
     return filterRecords(loadState.dataset.records, filters, role === 'admin');
   }, [loadState, filters, role]);
 
   const machineColorMap = useMemo<ReadonlyMap<string, MachineColorEntry>>(() => {
-    if (loadState.status !== 'ready') {
-      return new Map<string, MachineColorEntry>();
-    }
+    if (loadState.status !== 'ready') return new Map<string, MachineColorEntry>();
     return buildMachineColorMap(loadState.dataset.records);
   }, [loadState]);
 
@@ -348,147 +290,138 @@ export default function App() {
     () => calculateMetrics(filteredRecords, locale, t.unspecifiedCategory),
     [filteredRecords, locale, t.unspecifiedCategory]
   );
+  const dataWarnings = importSummary?.warnings ?? (
+    loadState.status === 'ready' ? loadState.dataset.warnings : []
+  );
+
+  const closeCreditsPhoto = useCallback(() => setIsCreditsPhotoOpen(false), []);
 
   return (
     <div className="app-shell">
       {authSession === null && (
-        <PinGateModal
-          locale={locale}
-          onLocaleChange={setLocale}
-          t={t}
-          onUnlocked={handleUnlocked}
-        />
+        <PinGateModal locale={locale} onLocaleChange={setLocale} t={t} onUnlocked={handleUnlocked} />
       )}
 
-      <div
-        className={authSession === null ? 'app-locked-blur' : undefined}
-        aria-hidden={authSession === null}
-      >
+      <div className={authSession === null ? 'app-locked-blur' : undefined} aria-hidden={authSession === null}>
         <Header
           locale={locale}
           activePage={activePage}
           onLocaleChange={setLocale}
           t={t}
+          role={role}
+          onLogout={() => { void handleLogout(); }}
         />
 
         <main className="app-main">
-          {role === 'admin' && (
+          {activePage === 'data' && role === 'admin' && (
             <FileUploadBar
-              loadState={loadState}
               locale={locale}
               t={t}
-              role={role}
-              hasLocalCache={hasLocalCache}
-              onFileSelected={handleFileSelected}
-              onDownloadEncrypted={handleDownloadEncrypted}
-              onClearLocalCache={handleClearLocalCache}
+              isUploading={isUploading}
+              summary={importSummary}
+              error={importError}
+              onFileSelected={(file) => { void handleFileSelected(file); }}
             />
           )}
+          {loadState.status === 'loading' && <div className="module-loading" role="status">{t.planningLoading}</div>}
 
           {loadState.status === 'error' && (
             <section className="error-card" role="alert">
-              <h2 className="error-title">
-                {t.errorMessages[loadState.error.code]} ({loadState.fileName})
-              </h2>
-              {loadState.error.missingColumns && loadState.error.missingColumns.length > 0 && (
-                <ul className="error-missing-list">
-                  {loadState.error.missingColumns.map((colKey) => (
-                    <li key={colKey}>{t.columns[colKey]}</li>
-                  ))}
-                </ul>
-              )}
+              <h2 className="error-title">{t.errorMessages[loadState.error.code]}</h2>
             </section>
           )}
 
-          {loadState.status === 'idle' && <EmptyState t={t} />}
+          {loadState.status === 'ready' && activePage === 'planning' && (
+            <Suspense fallback={<div className="module-loading" role="status">{t.planningLoading}</div>}>
+              <PlanningPage
+                records={loadState.dataset.records}
+                availableMachines={loadState.dataset.availableMachines}
+                availableMaterials={loadState.dataset.availableMaterials}
+                role={role}
+                locale={locale}
+                t={t}
+              />
+            </Suspense>
+          )}
 
-          {loadState.status === 'ready' && (
-            activePage === 'planning' ? (
-              <Suspense fallback={<div className="module-loading" role="status">{t.planningLoading}</div>}>
-                <PlanningPage
-                  records={loadState.dataset.records}
-                  availableMachines={loadState.dataset.availableMachines}
-                  availableMaterials={loadState.dataset.availableMaterials}
-                  role={role}
+          {loadState.status === 'ready' && activePage === 'data' && (
+            <>
+              {role === 'admin' && dataWarnings.length > 0 && (
+                <WarningsPanel warnings={dataWarnings} locale={locale} t={t} />
+              )}
+              {role === 'admin' && catalogs && (
+                <ProductionRunForm
+                  catalogs={catalogs}
+                  t={t}
+                  isSaving={isSavingManualRun}
+                  message={manualRunMessage}
+                  error={manualRunError}
+                  onSubmit={handleManualRun}
+                />
+              )}
+              <FilterBar
+                filters={filters}
+                availableMachines={loadState.dataset.availableMachines}
+                availableMaterials={loadState.dataset.availableMaterials}
+                availableProcesses={loadState.dataset.availableProcesses}
+                minDateIso={loadState.dataset.minDateIso}
+                maxDateIso={loadState.dataset.maxDateIso}
+                totalRows={loadState.dataset.totalDataRows}
+                filteredRows={filteredRecords.length}
+                locale={locale}
+                t={t}
+                onChange={setFilters}
+                onReset={handleResetFilters}
+              />
+              <RecordsTable
+                records={filteredRecords}
+                role={role}
+                machineColorMap={machineColorMap}
+                searchQuery={filters.searchQuery}
+                onSearchChange={(searchQuery) => setFilters((prev) => ({ ...prev, searchQuery }))}
+                onResetFilters={handleResetFilters}
+                locale={locale}
+                t={t}
+              />
+            </>
+          )}
+
+          {loadState.status === 'ready' && activePage === 'analytics' && (
+            <>
+              {role === 'admin' && loadState.dataset.warnings.length > 0 && (
+                <WarningsPanel warnings={loadState.dataset.warnings} locale={locale} t={t} />
+              )}
+              <FilterBar
+                filters={filters}
+                availableMachines={loadState.dataset.availableMachines}
+                availableMaterials={loadState.dataset.availableMaterials}
+                availableProcesses={loadState.dataset.availableProcesses}
+                minDateIso={loadState.dataset.minDateIso}
+                maxDateIso={loadState.dataset.maxDateIso}
+                totalRows={loadState.dataset.totalDataRows}
+                filteredRows={filteredRecords.length}
+                locale={locale}
+                t={t}
+                onChange={setFilters}
+                onReset={handleResetFilters}
+              />
+              <KpiGrid metrics={aggregatedMetrics} locale={locale} t={t} />
+              <Suspense fallback={<div className="module-loading" role="status">{t.analyticsChartsLoading}</div>}>
+                <ChartsSection
+                  records={filteredRecords}
+                  machineColorMap={machineColorMap}
                   locale={locale}
                   t={t}
                 />
               </Suspense>
-            ) : activePage === 'data' ? (
-              <>
-                <FilterBar
-                  filters={filters}
-                  availableMachines={loadState.dataset.availableMachines}
-                  availableMaterials={loadState.dataset.availableMaterials}
-                  minDateIso={loadState.dataset.minDateIso}
-                  maxDateIso={loadState.dataset.maxDateIso}
-                  totalRows={loadState.dataset.totalDataRows}
-                  filteredRows={filteredRecords.length}
-                  locale={locale}
-                  t={t}
-                  onChange={setFilters}
-                  onReset={handleResetFilters}
-                />
-
-                <RecordsTable
-                  records={filteredRecords}
-                  role={role}
-                  machineColorMap={machineColorMap}
-                  searchQuery={filters.searchQuery}
-                  onSearchChange={(searchQuery) =>
-                    setFilters((prev) => ({ ...prev, searchQuery }))
-                  }
-                  onResetFilters={handleResetFilters}
-                  locale={locale}
-                  t={t}
-                />
-              </>
-            ) : (
-              <>
-                <WarningsPanel
-                  warnings={loadState.dataset.warnings}
-                  locale={locale}
-                  t={t}
-                />
-
-                <FilterBar
-                  filters={filters}
-                  availableMachines={loadState.dataset.availableMachines}
-                  availableMaterials={loadState.dataset.availableMaterials}
-                  minDateIso={loadState.dataset.minDateIso}
-                  maxDateIso={loadState.dataset.maxDateIso}
-                  totalRows={loadState.dataset.totalDataRows}
-                  filteredRows={filteredRecords.length}
-                  locale={locale}
-                  t={t}
-                  onChange={setFilters}
-                  onReset={handleResetFilters}
-                />
-
-                <KpiGrid metrics={aggregatedMetrics} locale={locale} t={t} />
-
-                <Suspense fallback={<div className="module-loading" role="status">{t.analyticsChartsLoading}</div>}>
-                  <ChartsSection
-                    records={filteredRecords}
-                    machineColorMap={machineColorMap}
-                    locale={locale}
-                    t={t}
-                  />
-                </Suspense>
-
-              </>
-            )
+            </>
           )}
         </main>
 
         <footer className="app-footer">
           <p>
             {t.footerNoticePrefix}
-            <button
-              type="button"
-              className="credits-link-btn"
-              onClick={() => setIsCreditsPhotoOpen(true)}
-            >
+            <button type="button" className="credits-link-btn" onClick={() => setIsCreditsPhotoOpen(true)}>
               {CREDITS_NAMES}
             </button>
             {t.footerNoticeSuffix}

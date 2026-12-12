@@ -3,3 +3,10 @@ dist
 .DS_Store
 *.local
 .vscode/mcp.json
+
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+
+.supabase-ca.local

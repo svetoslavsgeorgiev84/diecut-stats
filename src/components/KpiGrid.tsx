@@ -66,6 +66,47 @@ export function KpiGrid({ metrics, locale, t }: KpiGridProps) {
       </article>
 
       <article className="kpi-card">
+        <span className="kpi-title">{t.kpiNewDieTitle}</span>
+        <div className="kpi-value">
+          {formatInteger(metrics.newDieCount, locale)}{' '}
+          <span className="kpi-unit">{t.unitRuns}</span>
+        </div>
+        <span className="kpi-sub">
+          {t.kpiNewDieSub
+            .replace('{true}', formatInteger(metrics.newDieCount, locale))
+            .replace('{false}', formatInteger(metrics.notNewDieCount, locale))
+            .replace('{unknown}', formatInteger(metrics.newDieUnknownCount, locale))}
+        </span>
+      </article>
+
+      <article className="kpi-card">
+        <span className="kpi-title">{t.kpiPertinaxTitle}</span>
+        <div className="kpi-value">
+          {formatInteger(metrics.pertinaxCount, locale)}{' '}
+          <span className="kpi-unit">{t.unitRuns}</span>
+        </div>
+        <span className="kpi-sub">
+          {t.kpiPertinaxSub
+            .replace('{true}', formatInteger(metrics.pertinaxCount, locale))
+            .replace('{false}', formatInteger(metrics.noPertinaxCount, locale))
+            .replace('{unknown}', formatInteger(metrics.pertinaxUnknownCount, locale))}
+        </span>
+      </article>
+
+      <article className="kpi-card">
+        <span className="kpi-title">{t.kpiMachineProcessTitle}</span>
+        <div className="kpi-value">
+          {formatInteger(metrics.distinctMachineCount, locale)}{' '}
+          <span className="kpi-unit">{t.filterMachine.toLocaleLowerCase(locale)}</span>
+        </div>
+        <span className="kpi-sub">
+          {t.kpiMachineProcessSub
+            .replace('{machines}', formatInteger(metrics.distinctMachineCount, locale))
+            .replace('{processes}', formatInteger(metrics.distinctProcessCount, locale))}
+        </span>
+      </article>
+
+      <article className="kpi-card">
         <span className="kpi-title">{t.kpiSetupsTitle}</span>
         <div className="kpi-value">
           {formatInteger(metrics.mySetupCount, locale)}{' '}

@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { calculateMetrics, computeSpeedFactorComparisons } from './metrics';
+import { parseProductionCsv } from './csvParser';
+import { readFileSync } from 'node:fs';
+
+const fixture = readFileSync(new URL('../test/fixtures/production-v1.csv', import.meta.url), 'utf8');
+
+function parsedRecords() {
+  const outcome = parseProductionCsv(fixture, 'production-v1.csv');
+  if (!outcome.ok) {
+    throw new Error(`Fixture failed to parse: ${JSON.stringify(outcome.error)}`);
+  }
+  return outcome.dataset.records;
+}
+
+describe('v1.6 metric characterization', () => {
+  it('counts production and setup-only rows and sums the reported run count', () => {
+    const metrics = calculateMetrics(parsedRecords());
+
+    expect(metrics).toMatchObject({
+      totalRecords: 3,
+      productionRecordsCount: 2,
+      setupOnlyRecordsCount: 1,
+      reportedRunsCount: 6,
+    });
+  });
+
+  it('uses total sheets divided by positive production run hours for weighted speed', () => {
+    const metrics = calculateMetrics(parsedRecords());
+
+    expect(metrics.totalSheets).toBe(2469);
+    expect(metrics.totalProductionRunHours).toBe(2);
+    expect(metrics.weightedSpeedSheetsPerHour).toBe(1234.5);
+  });
+
+  it('derives setup metrics from reported minus run time and setup-only reported time', () => {
+    const metrics = calculateMetrics(parsedRecords());
+
+    expect(metrics.setupAnalyticsSummary).toMatchObject({
+      measuredSetupCount: 2,
+      totalMeasuredSetupHours: 1.5,
+      averageSetupHours: 0.75,
+    });
+  });
+
+  it('compares valid production rows by their v1.6 factor flags', () => {
+    const waste = computeSpeedFactorComparisons(parsedRecords(), 'SH-1060SE').find(
+      (item) => item.factor === 'waste'
+    );
+
+    expect(waste?.withFactor).toMatchObject({ runCount: 1, totalSheets: 1234.5, totalRunDurationHours: 1.5 });
+    expect(waste?.withoutFactor).toMatchObject({ runCount: 1, totalSheets: 1234.5, totalRunDurationHours: 0.5 });
+    expect(waste?.deltaPercent).toBeCloseTo(-66.6666667);
+  });
+});

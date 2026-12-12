@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { AuthSession, Locale } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
-import { verifyPin } from '../utils/cryptoArchive';
+import { ApiError, createSession } from '../api/client';
 
 interface PinGateModalProps {
   readonly locale: Locale;
@@ -31,15 +31,12 @@ export function PinGateModal({
     setErrorMessage('');
 
     try {
-      const session = await verifyPin(pinValue);
-      if (!session) {
-        setErrorMessage(t.pinErrorInvalid);
-        setIsChecking(false);
-        return;
-      }
+      const session = await createSession(pinValue);
       onUnlocked(session);
-    } catch {
-      setErrorMessage(t.pinErrorInvalid);
+    } catch (error) {
+      setErrorMessage(error instanceof ApiError && error.status === 401
+        ? t.pinErrorInvalid
+        : t.pinErrorUnavailable);
       setIsChecking(false);
     }
   };

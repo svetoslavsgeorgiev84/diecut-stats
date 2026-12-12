@@ -209,12 +209,17 @@ export function filterRecords(
       }
     }
 
+    if (filters.processId && rec.processId !== filters.processId) return false;
+    if (filters.isNewDie !== '' && rec.isNewDie !== (filters.isNewDie === 'true')) return false;
+    if (filters.hasPertinax !== '' && rec.hasPertinax !== (filters.hasPertinax === 'true')) return false;
+
     if (query) {
       const haystack = [
         rec.runNumberRaw ?? '',
         ...(includeOrderNumber ? [rec.orderNumber ?? ''] : []),
         rec.material ?? '',
         rec.machine ?? '',
+        rec.processName ?? '',
         rec.dateIso ?? '',
       ]
         .join(' ')
@@ -245,8 +250,26 @@ export function calculateMetrics(
   let wasteCount = 0;
   let laminateCount = 0;
   let palletLoadingCount = 0;
+  let newDieCount = 0;
+  let notNewDieCount = 0;
+  let newDieUnknownCount = 0;
+  let pertinaxCount = 0;
+  let noPertinaxCount = 0;
+  let pertinaxUnknownCount = 0;
+  const machines = new Set<string>();
+  const processes = new Set<string>();
 
   for (const rec of records) {
+    if (rec.machineId || rec.machine) machines.add(rec.machineId ?? rec.machine!);
+    if (rec.processId || rec.processCode || rec.processName) {
+      processes.add(rec.processId ?? rec.processCode ?? rec.processName!);
+    }
+    if (rec.isNewDie === true) newDieCount += 1;
+    else if (rec.isNewDie === false) notNewDieCount += 1;
+    else if (rec.isNewDie === null) newDieUnknownCount += 1;
+    if (rec.hasPertinax === true) pertinaxCount += 1;
+    else if (rec.hasPertinax === false) noPertinaxCount += 1;
+    else if (rec.hasPertinax === null) pertinaxUnknownCount += 1;
     if (rec.isSetupOnly) {
       setupOnlyRecordsCount += 1;
     } else {
@@ -317,6 +340,14 @@ export function calculateMetrics(
     wasteCount,
     laminateCount,
     palletLoadingCount,
+    newDieCount,
+    notNewDieCount,
+    newDieUnknownCount,
+    pertinaxCount,
+    noPertinaxCount,
+    pertinaxUnknownCount,
+    distinctMachineCount: machines.size,
+    distinctProcessCount: processes.size,
   };
 }
 

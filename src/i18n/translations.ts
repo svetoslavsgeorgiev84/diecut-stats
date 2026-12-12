@@ -13,8 +13,8 @@ export interface TranslationDictionary {
   readonly pinSubmitButton: string;
   readonly pinCheckingButton: string;
   readonly pinErrorInvalid: string;
-  readonly downloadEncryptedButton: string;
-  readonly clearLocalCacheButton: string;
+  readonly pinErrorUnavailable: string;
+  readonly logoutButton: string;
   readonly chooseCsvButton: string;
   readonly replaceCsvButton: string;
   readonly loadingFile: string;
@@ -41,8 +41,16 @@ export interface TranslationDictionary {
   readonly calendarNextMonthLabel: string;
   readonly filterMachine: string;
   readonly filterMaterial: string;
+  readonly filterProcess: string;
+  readonly filterNewDie: string;
+  readonly filterPertinax: string;
   readonly allMachines: string;
   readonly allMaterials: string;
+  readonly allProcesses: string;
+  readonly allNewDieStates: string;
+  readonly allPertinaxStates: string;
+  readonly indicatorTrue: string;
+  readonly indicatorFalse: string;
   readonly resetFilters: string;
   readonly filteredRowsIndicator: string;
   readonly mainNavigationLabel: string;
@@ -55,6 +63,8 @@ export interface TranslationDictionary {
   readonly planningSheets: string;
   readonly planningItemsPerSheet: string;
   readonly planningNewDie: string;
+  readonly planningNewDieHelp: string;
+  readonly planningPertinax: string;
   readonly planningLaminate: string;
   readonly planningPalletLoading: string;
   readonly planningWaste: string;
@@ -114,6 +124,12 @@ export interface TranslationDictionary {
   readonly kpiRunTimeSub: string;
   readonly kpiSpeedTitle: string;
   readonly kpiSpeedSub: string;
+  readonly kpiNewDieTitle: string;
+  readonly kpiNewDieSub: string;
+  readonly kpiPertinaxTitle: string;
+  readonly kpiPertinaxSub: string;
+  readonly kpiMachineProcessTitle: string;
+  readonly kpiMachineProcessSub: string;
   readonly kpiSetupsTitle: string;
   readonly kpiSetupsSub: string;
   readonly kpiSetupRatioTitle: string;
@@ -181,6 +197,30 @@ export interface TranslationDictionary {
   readonly unitCount: string;
   readonly noChartData: string;
   readonly tableTitle: string;
+  readonly uploadCsvButton: string;
+  readonly uploadingCsv: string;
+  readonly importSummaryTitle: string;
+  readonly importParsedRows: string;
+  readonly importInsertedRows: string;
+  readonly importSkippedRows: string;
+  readonly importWarningCount: string;
+  readonly importDateRange: string;
+  readonly importTotalSheets: string;
+  readonly importRunHours: string;
+  readonly importWeightedSpeed: string;
+  readonly importDuplicate: string;
+  readonly importUploadError: string;
+  readonly manualRunTitle: string;
+  readonly manualRunSubmit: string;
+  readonly manualRunSaving: string;
+  readonly manualRunSaved: string;
+  readonly manualRunError: string;
+  readonly manualRunOperator: string;
+  readonly manualRunShift: string;
+  readonly manualRunNotes: string;
+  readonly manualRunUnknown: string;
+  readonly manualRunNewDie: string;
+  readonly manualRunPertinax: string;
   readonly tableSearchPlaceholder: string;
   readonly tableSearchPlaceholderGuest: string;
   readonly tableRowsPerPage: string;
@@ -215,8 +255,8 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     pinSubmitButton: 'Отключи',
     pinCheckingButton: 'Проверка…',
     pinErrorInvalid: 'Невалидна парола. Опитайте отново.',
-    downloadEncryptedButton: 'Изтегли криптиран (tiraji.enc)',
-    clearLocalCacheButton: 'Изчисти локалния кеш',
+    pinErrorUnavailable: 'Сървърът не отговаря. Проверете връзката и опитайте отново.',
+    logoutButton: 'Изход',
     chooseCsvButton: 'Избери CSV файл',
     replaceCsvButton: 'Зареди друг CSV файл',
     loadingFile: 'Обработка на CSV файла в браузъра…',
@@ -245,8 +285,16 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     calendarNextMonthLabel: 'Следващ месец',
     filterMachine: 'Машина',
     filterMaterial: 'Материал',
+    filterProcess: 'Процес',
+    filterNewDie: 'Нова щанца',
+    filterPertinax: 'Пертинакс',
     allMachines: 'Всички машини',
     allMaterials: 'Всички материали',
+    allProcesses: 'Всички процеси',
+    allNewDieStates: 'Всички щанци',
+    allPertinaxStates: 'Всички стойности',
+    indicatorTrue: 'Да',
+    indicatorFalse: 'Не',
     resetFilters: 'Изчисти филтрите',
     filteredRowsIndicator: 'Показани записи',
     mainNavigationLabel: 'Основна навигация',
@@ -258,6 +306,8 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     planningSheets: 'Тиражни листи',
     planningItemsPerSheet: 'Изделия на лист',
     planningNewDie: 'Нова щанца',
+    planningNewDieHelp: 'Щанца, карана досега само на цилиндър-щанца, но не и на плоска щанца (SH-1060SE), се въвежда като „Нова щанца“.',
+    planningPertinax: 'Пертинакс',
     planningLaminate: 'Ламинат',
     planningPalletLoading: 'Палетно зареждане',
     planningWaste: 'Отпадна',
@@ -319,6 +369,12 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     kpiRunTimeSub: 'Нетно тиражно време (отчетно: {reported} ч)',
     kpiSpeedTitle: 'Претеглена скорост',
     kpiSpeedSub: 'Общо листи ÷ общо тиражно време',
+    kpiNewDieTitle: 'Нови щанци',
+    kpiNewDieSub: 'Да: {true}; не: {false}; неизвестни: {unknown}',
+    kpiPertinaxTitle: 'Тиражи с пертинакс',
+    kpiPertinaxSub: 'Да: {true}; не: {false}; неизвестни: {unknown}',
+    kpiMachineProcessTitle: 'Машини и процеси',
+    kpiMachineProcessSub: '{machines} машини · {processes} процеса',
     kpiSetupsTitle: 'Настройки от мен',
     kpiSetupsSub: 'Само клетки със стойност ☑',
     kpiSetupRatioTitle: 'Настройки / Тираж',
@@ -386,8 +442,32 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unitCount: 'бр.',
     noChartData: 'Няма данни за визуализация при текущите филтри.',
     tableTitle: 'Регистър на тиражите',
-    tableSearchPlaceholder: 'Търсене по поръчка №, тираж №, материал или машина…',
-    tableSearchPlaceholderGuest: 'Търсене по тираж №, материал или машина…',
+    uploadCsvButton: 'Импортирай CSV',
+    uploadingCsv: 'Импортиране на CSV…',
+    importSummaryTitle: 'Резултат от импорта',
+    importParsedRows: 'Разчетени редове',
+    importInsertedRows: 'Добавени редове',
+    importSkippedRows: 'Пропуснати редове',
+    importWarningCount: 'Предупреждения',
+    importDateRange: 'Период',
+    importTotalSheets: 'Общо листи',
+    importRunHours: 'Тиражни часове',
+    importWeightedSpeed: 'Претеглена скорост',
+    importDuplicate: 'Този файл вече е импортиран.',
+    importUploadError: 'CSV файлът не можа да бъде импортиран. Проверете формата и опитайте отново.',
+    manualRunTitle: 'Ръчно въвеждане на тираж',
+    manualRunSubmit: 'Запиши тиража',
+    manualRunSaving: 'Записване…',
+    manualRunSaved: 'Тиражът е записан.',
+    manualRunError: 'Тиражът не можа да бъде записан. Проверете въведените данни.',
+    manualRunOperator: 'Оператор',
+    manualRunShift: 'Смяна',
+    manualRunNotes: 'Бележки',
+    manualRunUnknown: 'Неизвестно / не е посочено',
+    manualRunNewDie: 'Нова щанца',
+    manualRunPertinax: 'Пертинакс',
+    tableSearchPlaceholder: 'Търсене по поръчка №, тираж №, материал, процес или машина…',
+    tableSearchPlaceholderGuest: 'Търсене по тираж №, материал, процес или машина…',
     tableRowsPerPage: 'Редове на страница',
     tableShowingRange: 'Показани {from}–{to} от {total}',
     tablePrevPage: 'Предишна',
@@ -400,10 +480,13 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Непосочено)',
     timeDisclaimerNote:
       'Забележка: „Тиражно време“ и „Отчетно време“ са отделни показатели в отчета; разликата между тях не се тълкува автоматично като престой.',
-    footerNoticePrefix: 'DieCut Stats v1.6 — Разработено от ',
+    footerNoticePrefix: 'DieCut Stats v2.0 — Разработено от ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Тиражи №',
+      process: 'Процес',
+      isNewDie: 'Нова щанца',
+      hasPertinax: 'Пертинакс',
       date: 'Дата',
       orderNumber: 'Поръчка №',
       sheets: 'Тираж (листи)',
@@ -421,6 +504,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
       palletLoading: 'Палетно зареждане',
     },
     warningReasons: {
+      MISSING_MACHINE: 'Липсва машина; редът е пропуснат при импорта',
       INVALID_DATE: 'Невалиден формат на датата (очаква се ДД/ММ/ГГГГ, ДД.ММ.ГГГГ или ГГГГ-ММ-ДД)',
       INVALID_NUMBER: 'Невалидна числова стойност',
       NEGATIVE_NUMBER: 'Отрицателната числова стойност не е допустима',
@@ -434,6 +518,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
       PARSE_FAILED: 'Възникна грешка при разчитането на CSV структурата.',
       MISSING_REQUIRED_COLUMNS: 'В CSV файла липсват задължителни колони от структурата на таб „Тиражи“.',
       FILE_READ_ERROR: 'Файлът не можа да бъде прочетен от браузъра.',
+      API_LOAD_ERROR: 'Данните не можаха да бъдат заредени от сървъра. Опитайте отново.',
     },
   },
   en: {
@@ -450,8 +535,8 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     pinSubmitButton: 'Unlock',
     pinCheckingButton: 'Verifying…',
     pinErrorInvalid: 'Invalid password. Please try again.',
-    downloadEncryptedButton: 'Download encrypted (tiraji.enc)',
-    clearLocalCacheButton: 'Clear local cache',
+    pinErrorUnavailable: 'The server is unavailable. Check the connection and try again.',
+    logoutButton: 'Log out',
     chooseCsvButton: 'Choose CSV file',
     replaceCsvButton: 'Load another CSV file',
     loadingFile: 'Parsing CSV file locally in your browser…',
@@ -480,8 +565,16 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     calendarNextMonthLabel: 'Next month',
     filterMachine: 'Machine',
     filterMaterial: 'Material',
+    filterProcess: 'Process',
+    filterNewDie: 'New die',
+    filterPertinax: 'Pertinax',
     allMachines: 'All machines',
     allMaterials: 'All materials',
+    allProcesses: 'All processes',
+    allNewDieStates: 'All die states',
+    allPertinaxStates: 'All values',
+    indicatorTrue: 'Yes',
+    indicatorFalse: 'No',
     resetFilters: 'Reset filters',
     filteredRowsIndicator: 'Matching records',
     mainNavigationLabel: 'Main navigation',
@@ -493,6 +586,8 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     planningSheets: 'Production sheets',
     planningItemsPerSheet: 'Items per sheet',
     planningNewDie: 'New die',
+    planningNewDieHelp: 'A die previously run only on a cylinder die-cutter, and not on the flat die-cutter (SH-1060SE), is entered as a “New die.”',
+    planningPertinax: 'Pertinax',
     planningLaminate: 'Laminate',
     planningPalletLoading: 'Pallet loading',
     planningWaste: 'Waste',
@@ -554,6 +649,12 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     kpiRunTimeSub: 'Net run time (reported time: {reported} h)',
     kpiSpeedTitle: 'Weighted speed',
     kpiSpeedSub: 'Total sheets ÷ total run time',
+    kpiNewDieTitle: 'New dies',
+    kpiNewDieSub: 'Yes: {true}; no: {false}; unknown: {unknown}',
+    kpiPertinaxTitle: 'Runs with pertinax',
+    kpiPertinaxSub: 'Yes: {true}; no: {false}; unknown: {unknown}',
+    kpiMachineProcessTitle: 'Machines and processes',
+    kpiMachineProcessSub: '{machines} machines · {processes} processes',
     kpiSetupsTitle: 'My setups',
     kpiSetupsSub: 'Only cells equal to ☑',
     kpiSetupRatioTitle: 'Setup / Run',
@@ -621,8 +722,32 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unitCount: 'pcs',
     noChartData: 'No data available to chart for the active filters.',
     tableTitle: 'Die-cutting run log',
-    tableSearchPlaceholder: 'Search by order #, run #, material, or machine…',
-    tableSearchPlaceholderGuest: 'Search by run #, material, or machine…',
+    uploadCsvButton: 'Import CSV',
+    uploadingCsv: 'Importing CSV…',
+    importSummaryTitle: 'Import result',
+    importParsedRows: 'Parsed rows',
+    importInsertedRows: 'Inserted rows',
+    importSkippedRows: 'Skipped rows',
+    importWarningCount: 'Warnings',
+    importDateRange: 'Date range',
+    importTotalSheets: 'Total sheets',
+    importRunHours: 'Production hours',
+    importWeightedSpeed: 'Weighted speed',
+    importDuplicate: 'This file was already imported.',
+    importUploadError: 'The CSV file could not be imported. Check the file format and try again.',
+    manualRunTitle: 'Enter a production run',
+    manualRunSubmit: 'Save run',
+    manualRunSaving: 'Saving…',
+    manualRunSaved: 'Production run saved.',
+    manualRunError: 'The run could not be saved. Check the entered data.',
+    manualRunOperator: 'Operator',
+    manualRunShift: 'Shift',
+    manualRunNotes: 'Notes',
+    manualRunUnknown: 'Unknown / not specified',
+    manualRunNewDie: 'New die',
+    manualRunPertinax: 'Pertinax',
+    tableSearchPlaceholder: 'Search by order #, run #, material, process, or machine…',
+    tableSearchPlaceholderGuest: 'Search by run #, material, process, or machine…',
     tableRowsPerPage: 'Rows per page',
     tableShowingRange: 'Showing {from}–{to} of {total}',
     tablePrevPage: 'Previous',
@@ -635,10 +760,13 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Unspecified)',
     timeDisclaimerNote:
       'Note: “Run time” and “Reported time” are distinct indicators; their difference is not automatically interpreted as downtime.',
-    footerNoticePrefix: 'DieCut Stats v1.6 — Built by ',
+    footerNoticePrefix: 'DieCut Stats v2.0 — Built by ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Run # (Тиражи №)',
+      process: 'Process',
+      isNewDie: 'New die',
+      hasPertinax: 'Pertinax',
       date: 'Date (Дата)',
       orderNumber: 'Order # (Поръчка №)',
       sheets: 'Sheets (Тираж листи)',
@@ -656,6 +784,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
       palletLoading: 'Pallet loading (Палетно зареждане)',
     },
     warningReasons: {
+      MISSING_MACHINE: 'Machine is missing; the row was skipped during import',
       INVALID_DATE: 'Invalid date format (expected DD/MM/YYYY, DD.MM.YYYY, or YYYY-MM-DD)',
       INVALID_NUMBER: 'Invalid numeric value',
       NEGATIVE_NUMBER: 'Negative numeric values are not allowed',
@@ -669,6 +798,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
       PARSE_FAILED: 'An error occurred while parsing the CSV structure.',
       MISSING_REQUIRED_COLUMNS: 'The CSV file is missing required columns from the “Тиражи” sheet structure.',
       FILE_READ_ERROR: 'The file could not be read by the browser.',
+      API_LOAD_ERROR: 'The server data could not be loaded. Please try again.',
     },
   },
 };

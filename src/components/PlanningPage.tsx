@@ -43,6 +43,10 @@ function isNullableFiniteNumber(value: unknown): value is number | null {
   return value === null || (typeof value === 'number' && Number.isFinite(value));
 }
 
+function isTriStateBoolean(value: unknown): value is boolean | null {
+  return value === null || typeof value === 'boolean';
+}
+
 function isSerializedProductionRecord(value: unknown): value is SerializedProductionRecord {
   if (!isObject(value)) {
     return false;
@@ -54,13 +58,12 @@ function isSerializedProductionRecord(value: unknown): value is SerializedProduc
 
   return (
     typeof value.id === 'string' &&
-    typeof value.rowNumber === 'number' &&
-    Number.isFinite(value.rowNumber) &&
+    (value.rowNumber === null || (typeof value.rowNumber === 'number' && Number.isFinite(value.rowNumber))) &&
     isNullableString(value.runNumberRaw) &&
     dateIsValid &&
     isNullableString(value.dateIso) &&
     isNullableString(value.monthKey) &&
-    isNullableString(value.orderNumber) &&
+    (value.orderNumber === undefined || isNullableString(value.orderNumber)) &&
     isNullableFiniteNumber(value.sheets) &&
     isNullableFiniteNumber(value.runDurationHours) &&
     isNullableFiniteNumber(value.reportedDurationHours) &&
@@ -69,6 +72,19 @@ function isSerializedProductionRecord(value: unknown): value is SerializedProduc
     isNullableFiniteNumber(value.rowSpeedSheetsPerHour) &&
     isNullableString(value.material) &&
     isNullableString(value.machine) &&
+    (value.materialId === undefined || isNullableString(value.materialId)) &&
+    (value.machineId === undefined || isNullableString(value.machineId)) &&
+    (value.processId === undefined || isNullableString(value.processId)) &&
+    (value.processCode === undefined || isNullableString(value.processCode)) &&
+    (value.processName === undefined || isNullableString(value.processName)) &&
+    (value.operatorId === undefined || isNullableString(value.operatorId)) &&
+    (value.operator === undefined || isNullableString(value.operator)) &&
+    (value.shiftNumber === undefined || value.shiftNumber === null || value.shiftNumber === 1 || value.shiftNumber === 2) &&
+    (value.sourceType === undefined || value.sourceType === 'csv_import' || value.sourceType === 'manual' || value.sourceType === 'ocr') &&
+    (value.ocrConfidence === undefined || isNullableFiniteNumber(value.ocrConfidence)) &&
+    (value.notes === undefined || isNullableString(value.notes)) &&
+    (value.isNewDie === undefined || isTriStateBoolean(value.isNewDie)) &&
+    (value.hasPertinax === undefined || isTriStateBoolean(value.hasPertinax)) &&
     isNullableFiniteNumber(value.nRunValue) &&
     typeof value.isMySetup === 'boolean' &&
     typeof value.isWaste === 'boolean' &&
@@ -89,7 +105,25 @@ function hydrateProductionRecord(value: unknown): NormalizedProductionRecord | n
     return null;
   }
 
-  return { ...record, date: parsedDate };
+  return {
+    ...record,
+    date: parsedDate,
+    orderNumber: record.orderNumber ?? null,
+    rowNumber: record.rowNumber ?? null,
+    materialId: record.materialId ?? null,
+    machineId: record.machineId ?? null,
+    processId: record.processId ?? null,
+    processCode: record.processCode ?? null,
+    processName: record.processName ?? null,
+    operatorId: record.operatorId ?? null,
+    operator: record.operator ?? null,
+    shiftNumber: record.shiftNumber ?? null,
+    sourceType: record.sourceType ?? 'csv_import',
+    ocrConfidence: record.ocrConfidence ?? null,
+    notes: record.notes ?? null,
+    isNewDie: record.isNewDie ?? null,
+    hasPertinax: record.hasPertinax ?? null,
+  };
 }
 
 function isToolType(value: unknown): value is DieToolType {
@@ -142,10 +176,19 @@ function isPlanningInput(value: unknown): value is PlanningInput {
     isNullableFiniteNumber(value.itemsPerSheet) &&
     (value.itemsPerSheet === null || value.itemsPerSheet >= 0) &&
     isToolType(value.toolType) &&
+    typeof value.hasPertinax === 'boolean' &&
     typeof value.isLaminate === 'boolean' &&
     typeof value.isPalletLoading === 'boolean' &&
     typeof value.isWaste === 'boolean'
   );
+}
+
+function normalizeSerializedPlanningInput(value: unknown): PlanningInput | null {
+  if (isPlanningInput(value)) return value;
+  if (isObject(value) && !('hasPertinax' in value) && isPlanningInput({ ...value, hasPertinax: false })) {
+    return { ...value, hasPertinax: false } as unknown as PlanningInput;
+  }
+  return null;
 }
 
 function isNonNegativeFiniteNumber(value: unknown): value is number {
@@ -159,8 +202,9 @@ function hydrateQueueItem(value: unknown): PlannedQueueItem | null {
 
   const estimate = value.estimate;
   const setupBucketUsed = estimate.setupBucketUsed;
+  const planningInput = normalizeSerializedPlanningInput(estimate.input);
   if (
-    !isPlanningInput(estimate.input) ||
+    planningInput === null ||
     !isOptionalItemsPerSheetBucketKey(setupBucketUsed) ||
     !isConfidenceLevel(estimate.confidence) ||
     typeof estimate.matchedRunCount !== 'number' ||
@@ -193,7 +237,7 @@ function hydrateQueueItem(value: unknown): PlannedQueueItem | null {
   }
 
   const restoredEstimate: PlanningEstimate = {
-    input: estimate.input,
+    input: planningInput,
     setupBucketUsed,
     confidence: estimate.confidence,
     matchedRunCount: estimate.matchedRunCount,
@@ -305,6 +349,10 @@ function formatFlag(value: boolean): string {
   return value ? '✓' : '—';
 }
 
+function formatNullableFlag(value: boolean | null, t: TranslationDictionary): string {
+  return value === null ? t.unknownValue : value ? t.indicatorTrue : t.indicatorFalse;
+}
+
 export function PlanningPage({
   records,
   availableMachines,
@@ -320,6 +368,7 @@ export function PlanningPage({
     sheets: 3000,
     itemsPerSheet: 4,
     toolType: 'existing',
+    hasPertinax: false,
     isLaminate: false,
     isPalletLoading: false,
     isWaste: false,
@@ -553,6 +602,14 @@ export function PlanningPage({
                 <label className="planning-checkbox">
                   <input
                     type="checkbox"
+                    checked={input.hasPertinax}
+                    onChange={(event) => updateInput({ hasPertinax: event.target.checked })}
+                  />
+                  <span>{t.planningPertinax}</span>
+                </label>
+                <label className="planning-checkbox">
+                  <input
+                    type="checkbox"
                     checked={input.isLaminate}
                     onChange={(event) => updateInput({ isLaminate: event.target.checked })}
                   />
@@ -579,6 +636,7 @@ export function PlanningPage({
                   </>
                 )}
               </div>
+              <p className="planning-input-hint">{t.planningNewDieHelp}</p>
             </fieldset>
           </div>
 
@@ -800,10 +858,13 @@ export function PlanningPage({
                     <tr>
                       <th>{t.columns.date}</th>
                       <th>{t.columns.orderNumber}</th>
+                      <th>{t.columns.process}</th>
                       <th>{t.columns.material}</th>
                       <th className="num-col">{t.columns.sheets}</th>
                       <th className="num-col">{t.columns.runDuration}</th>
                       <th className="num-col">{t.columns.speedFormula}</th>
+                      <th className="center-col">{t.columns.isNewDie}</th>
+                      <th className="center-col">{t.columns.hasPertinax}</th>
                       <th className="center-col">{t.columns.laminate}</th>
                       <th className="center-col">{t.columns.palletLoading}</th>
                       <th className="center-col">{t.columns.waste}</th>
@@ -820,10 +881,13 @@ export function PlanningPage({
                         <tr key={record.id}>
                           <td className="nowrap">{formatDate(record.date, locale, t.unknownValue)}</td>
                           <td>{record.orderNumber ?? t.unknownValue}</td>
+                          <td>{record.processName ?? t.unknownValue}</td>
                           <td>{record.material ?? t.unknownValue}</td>
                           <td className="num-col">{formatInteger(record.sheets, locale, t.unknownValue)}</td>
                           <td className="num-col nowrap">{formatHoursAsClock(record.runDurationHours, t.unknownValue)}</td>
                           <td className="num-col">{formatDecimal(speed, locale, 2, t.unknownValue)}</td>
+                          <td className="center-col">{formatNullableFlag(record.isNewDie, t)}</td>
+                          <td className="center-col">{formatNullableFlag(record.hasPertinax, t)}</td>
                           <td className="center-col">{formatFlag(record.isLaminate)}</td>
                           <td className="center-col">{formatFlag(record.isPalletLoading)}</td>
                           <td className="center-col">{formatFlag(record.isWaste)}</td>

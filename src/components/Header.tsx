@@ -1,4 +1,4 @@
-import type { AppPage, Locale } from '../types/production';
+import type { AppPage, Locale, UserRole } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
 
 interface HeaderProps {
@@ -6,9 +6,11 @@ interface HeaderProps {
   readonly activePage: AppPage;
   readonly onLocaleChange: (locale: Locale) => void;
   readonly t: TranslationDictionary;
+  readonly role: UserRole | null;
+  readonly onLogout: () => void;
 }
 
-export function Header({ locale, activePage, onLocaleChange, t }: HeaderProps) {
+export function Header({ locale, activePage, onLocaleChange, t, role, onLogout }: HeaderProps) {
   return (
     <header className="app-header">
       <div className="app-header-inner">
@@ -49,13 +51,15 @@ export function Header({ locale, activePage, onLocaleChange, t }: HeaderProps) {
           >
             {t.planningTab}
           </a>
-          <a
-            className={`app-nav-link ${activePage === 'data' ? 'active' : ''}`}
-            href="#/data"
-            aria-current={activePage === 'data' ? 'page' : undefined}
-          >
-            {t.navData}
-          </a>
+          {role !== null && (
+            <a
+              className={`app-nav-link ${activePage === 'data' ? 'active' : ''}`}
+              href="#/data"
+              aria-current={activePage === 'data' ? 'page' : undefined}
+            >
+              {t.navData}
+            </a>
+          )}
         </nav>
 
         <div className="lang-switcher" role="group" aria-label="Language switcher">
@@ -79,6 +83,11 @@ export function Header({ locale, activePage, onLocaleChange, t }: HeaderProps) {
             English
           </button>
         </div>
+        {role !== null && (
+          <button type="button" className="secondary-btn app-logout" onClick={onLogout}>
+            {t.logoutButton}
+          </button>
+        )}
       </div>
     </header>
   );
