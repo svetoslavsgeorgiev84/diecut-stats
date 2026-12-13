@@ -21,7 +21,7 @@ describe('API environment configuration', () => {
       databaseUrl: 'postgres://operator:secret@localhost:5432/diecut',
       allowedOrigin: 'https://stats.example.test',
       uploadMaxBytes: 10 * 1024 * 1024,
-      sessionTtlSeconds: 900,
+      sessionTtlSeconds: 12 * 60 * 60,
       authRateLimitMax: 5,
       authRateLimitWindowMs: 60_000,
     });

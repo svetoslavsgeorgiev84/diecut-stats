@@ -10,6 +10,29 @@ afterEach(async () => {
 });
 
 describe('configured PIN authentication', () => {
+  it('keeps a session valid for 12 hours and rejects it at expiry', async () => {
+    const startTime = 1_800_000_000_000;
+    let nowMs = startTime;
+    const app = await buildApp({
+      config: makeApiConfig({ sessionTtlSeconds: 12 * 60 * 60 }),
+      dependencies: makeDependencies(),
+      now: () => nowMs,
+    });
+    apps.push(app);
+
+    const session = await login(app, 'admin-pin');
+    const headers = { authorization: `Bearer ${session.body.token}` };
+    const ttlMs = 12 * 60 * 60 * 1000;
+    nowMs = startTime + ttlMs - 1;
+    const beforeExpiry = await app.inject({ method: 'GET', url: '/api/auth/session', headers });
+    nowMs = startTime + ttlMs;
+    const atExpiry = await app.inject({ method: 'GET', url: '/api/auth/session', headers });
+
+    expect(Date.parse(session.body.expiresAt)).toBe(startTime + ttlMs);
+    expect(beforeExpiry.statusCode).toBe(200);
+    expect(atExpiry.statusCode).toBe(401);
+  });
+
   it('supports login, session validation and logout with an invalidated bearer token', async () => {
     const app = await buildApp({ config: makeApiConfig(), dependencies: makeDependencies() });
     apps.push(app);
@@ -109,11 +132,16 @@ describe('configured PIN authentication', () => {
 });
 
 describe('signed session tokens', () => {
-  it('rejects expired sessions', () => {
+  it('accepts a 12-hour session before expiry and rejects it at expiry', () => {
     const now = 1_800_000_000_000;
-    const token = createSessionToken('guest', 'a sufficiently long secret for signing sessions', 10, now);
+    const ttlSeconds = 12 * 60 * 60;
+    const token = createSessionToken('guest', 'a sufficiently long secret for signing sessions', ttlSeconds, now);
 
-    expect(verifySessionToken(token.token, 'a sufficiently long secret for signing sessions', now + 10_001)).toBeNull();
+    expect(Date.parse(token.expiresAt)).toBe(now + ttlSeconds * 1000);
+    expect(verifySessionToken(token.token, 'a sufficiently long secret for signing sessions', now + ttlSeconds * 1000 - 1))
+      .toMatchObject({ role: 'guest', expiresAt: token.expiresAt });
+    expect(verifySessionToken(token.token, 'a sufficiently long secret for signing sessions', now + ttlSeconds * 1000))
+      .toBeNull();
   });
 
   it('rejects a token whose role claim was changed without a valid signature', () => {

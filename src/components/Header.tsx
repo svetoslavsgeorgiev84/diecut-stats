@@ -62,32 +62,38 @@ export function Header({ locale, activePage, onLocaleChange, t, role, onLogout }
           )}
         </nav>
 
-        <div className="lang-switcher" role="group" aria-label="Language switcher">
-          <button
-            type="button"
-            className={`lang-btn ${locale === 'bg' ? 'active' : ''}`}
-            aria-pressed={locale === 'bg'}
-            onClick={() => onLocaleChange('bg')}
-          >
-            Български
-          </button>
-          <span className="lang-divider" aria-hidden="true">
-            |
-          </span>
-          <button
-            type="button"
-            className={`lang-btn ${locale === 'en' ? 'active' : ''}`}
-            aria-pressed={locale === 'en'}
-            onClick={() => onLocaleChange('en')}
-          >
-            English
-          </button>
+        <div className="header-actions">
+          <div className="lang-switcher" role="group" aria-label="Language switcher">
+            <button
+              type="button"
+              className={`lang-btn ${locale === 'bg' ? 'active' : ''}`}
+              aria-label="Български"
+              title="Български"
+              aria-pressed={locale === 'bg'}
+              onClick={() => onLocaleChange('bg')}
+            >
+              BG
+            </button>
+            <span className="lang-divider" aria-hidden="true">
+              |
+            </span>
+            <button
+              type="button"
+              className={`lang-btn ${locale === 'en' ? 'active' : ''}`}
+              aria-label="English"
+              title="English"
+              aria-pressed={locale === 'en'}
+              onClick={() => onLocaleChange('en')}
+            >
+              EN
+            </button>
+          </div>
+          {role !== null && (
+            <button type="button" className="secondary-btn app-logout" onClick={onLogout}>
+              {t.logoutButton}
+            </button>
+          )}
         </div>
-        {role !== null && (
-          <button type="button" className="secondary-btn app-logout" onClick={onLogout}>
-            {t.logoutButton}
-          </button>
-        )}
       </div>
     </header>
   );
