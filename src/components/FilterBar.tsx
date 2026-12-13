@@ -1,6 +1,7 @@
 import type { FilterState, Locale } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
 import { formatDate, formatInteger } from '../i18n/formatters';
+import { sortMaterialsByWeight } from '../utils/metrics';
 import { LocalizedDateInput } from './LocalizedDateInput';
 
 function clampDateToRange(
@@ -60,12 +61,13 @@ export function FilterBar({
     filters.machine !== '' ||
     filters.material !== '' ||
     filters.processId !== '' ||
-    filters.isNewDie !== '' ||
-    filters.hasPertinax !== '' ||
+    filters.newDieOnly ||
+    filters.pertinaxOnly ||
     filters.searchQuery !== '';
   const orderedMachines = availableMachines.includes('SH-1060SE')
     ? ['SH-1060SE', ...availableMachines.filter((machine) => machine !== 'SH-1060SE')]
     : availableMachines;
+  const orderedMaterials = sortMaterialsByWeight(availableMaterials);
   const formattedDateRange =
     minDateIso !== null && maxDateIso !== null
       ? `${formatDate(new Date(`${minDateIso}T00:00:00`), locale)} – ${formatDate(
@@ -199,32 +201,6 @@ export function FilterBar({
         </label>
 
         <label className="filter-field">
-          <span className="filter-label">{t.filterNewDie}</span>
-          <select
-            className="filter-input"
-            value={filters.isNewDie}
-            onChange={(e) => onChange({ ...filters, isNewDie: e.target.value as FilterState['isNewDie'] })}
-          >
-            <option value="">{t.allNewDieStates}</option>
-            <option value="true">{t.indicatorTrue}</option>
-            <option value="false">{t.indicatorFalse}</option>
-          </select>
-        </label>
-
-        <label className="filter-field">
-          <span className="filter-label">{t.filterPertinax}</span>
-          <select
-            className="filter-input"
-            value={filters.hasPertinax}
-            onChange={(e) => onChange({ ...filters, hasPertinax: e.target.value as FilterState['hasPertinax'] })}
-          >
-            <option value="">{t.allPertinaxStates}</option>
-            <option value="true">{t.indicatorTrue}</option>
-            <option value="false">{t.indicatorFalse}</option>
-          </select>
-        </label>
-
-        <label className="filter-field">
           <span className="filter-label">{t.filterMaterial}</span>
           <select
             className="filter-input"
@@ -232,12 +208,38 @@ export function FilterBar({
             onChange={(e) => onChange({ ...filters, material: e.target.value })}
           >
             <option value="">{t.allMaterials}</option>
-            {availableMaterials.map((material) => (
+            {orderedMaterials.map((material) => (
               <option key={material} value={material}>
                 {material}
               </option>
             ))}
           </select>
+        </label>
+
+        <label className="filter-checkbox-field">
+          <input
+            className="filter-checkbox"
+            type="checkbox"
+            checked={filters.newDieOnly}
+            aria-label={t.filterNewDie}
+            onChange={(event) =>
+              onChange({ ...filters, newDieOnly: event.target.checked })
+            }
+          />
+          <span>{t.filterNewDie}</span>
+        </label>
+
+        <label className="filter-checkbox-field">
+          <input
+            className="filter-checkbox"
+            type="checkbox"
+            checked={filters.pertinaxOnly}
+            aria-label={t.filterPertinax}
+            onChange={(event) =>
+              onChange({ ...filters, pertinaxOnly: event.target.checked })
+            }
+          />
+          <span>{t.filterPertinax}</span>
         </label>
       </div>
     </section>

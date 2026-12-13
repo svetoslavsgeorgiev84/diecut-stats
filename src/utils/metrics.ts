@@ -18,6 +18,59 @@ import type {
 import { DIE_COMPLEXITY_OPTIONS } from '../types/production';
 import { formatMonthLabel } from '../i18n/formatters';
 
+type MaterialSortItem =
+  | string
+  | { readonly name: string }
+  | { readonly label: string };
+
+const MATERIAL_WEIGHT_ORDER = [
+  'Хартия',
+  'Картон',
+  'Картон крафт',
+  'Картон с тиксо',
+  'Микровелпапе',
+  'Микровелпапе каширано',
+  'Микровелпапе 2х каширано',
+  'Мукава',
+  'Мукава каширана',
+] as const;
+
+function getMaterialLabel(item: MaterialSortItem): string {
+  if (typeof item === 'string') return item;
+  return 'name' in item ? item.name : item.label;
+}
+
+function getMaterialRank(label: string): number {
+  const normalizedLabel = label.toLocaleLowerCase('bg-BG');
+  return MATERIAL_WEIGHT_ORDER.findIndex(
+    (material) => material.toLocaleLowerCase('bg-BG') === normalizedLabel
+  );
+}
+
+export function sortMaterialsByWeight<T extends MaterialSortItem>(
+  materials: readonly T[]
+): T[] {
+  return [...materials].sort((left, right) => {
+    const leftLabel = getMaterialLabel(left);
+    const rightLabel = getMaterialLabel(right);
+    const leftRank = getMaterialRank(leftLabel);
+    const rightRank = getMaterialRank(rightLabel);
+    const leftIsKnown = leftRank >= 0;
+    const rightIsKnown = rightRank >= 0;
+
+    if (leftIsKnown && rightIsKnown) return leftRank - rightRank;
+    if (leftIsKnown) return -1;
+    if (rightIsKnown) return 1;
+    return leftLabel.localeCompare(rightLabel, 'bg');
+  });
+}
+
+export function sortMaterialBucketsForChart(
+  materialBuckets: readonly CategoryBucket[]
+): CategoryBucket[] {
+  return sortMaterialsByWeight(materialBuckets.filter((bucket) => bucket.sheets > 0));
+}
+
 interface SetupTimeAccumulator {
   measuredSetupCount: number;
   totalSetupHours: number;
@@ -212,8 +265,8 @@ export function filterRecords(
     }
 
     if (filters.processId && rec.processId !== filters.processId) return false;
-    if (filters.isNewDie !== '' && rec.isNewDie !== (filters.isNewDie === 'true')) return false;
-    if (filters.hasPertinax !== '' && rec.hasPertinax !== (filters.hasPertinax === 'true')) return false;
+    if (filters.newDieOnly && rec.isNewDie !== true) return false;
+    if (filters.pertinaxOnly && rec.hasPertinax !== true) return false;
 
     if (query) {
       const haystack = [

@@ -79,6 +79,18 @@ describe('admin production mutations', () => {
       headers: { authorization: `Bearer ${admin.body.token}` },
       payload: { ...manualRun(), runNumber: 'user-supplied' },
     });
+    const invalidMinutes = await app.inject({
+      method: 'POST',
+      url: '/api/runs',
+      headers: { authorization: `Bearer ${admin.body.token}` },
+      payload: manualRun({ runDurationHours: 0.99999999999 }),
+    });
+    const invalidItemsPerSheet = await app.inject({
+      method: 'POST',
+      url: '/api/runs',
+      headers: { authorization: `Bearer ${admin.body.token}` },
+      payload: manualRun({ itemsPerSheet: 1.5 }),
+    });
     const accepted = await app.inject({
       method: 'POST',
       url: '/api/production-runs',
@@ -100,6 +112,8 @@ describe('admin production mutations', () => {
 
     expect(invalid.statusCode).toBe(400);
     expect(manualNumber.statusCode).toBe(400);
+    expect(invalidMinutes.statusCode).toBe(400);
+    expect(invalidItemsPerSheet.statusCode).toBe(400);
     expect(accepted.statusCode).toBe(201);
     expect(accepted.json()).toEqual({ id: 'manual-1' });
     expect(emptyDieNumber.statusCode).toBe(201);

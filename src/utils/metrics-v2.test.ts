@@ -53,8 +53,8 @@ const allFilters: FilterState = {
   machine: '',
   material: '',
   processId: '',
-  isNewDie: '',
-  hasPertinax: '',
+  newDieOnly: false,
+  pertinaxOnly: false,
   searchQuery: '',
 };
 
@@ -65,16 +65,12 @@ describe('nullable 2027 technical indicators', () => {
     record('legacy-unknown', { processId: 'process-2', processCode: 'offset', isNewDie: null, hasPertinax: null }),
   ];
 
-  it('filters new-die and pertinax true/false values without matching unknowns', () => {
+  it('shows all new-die and pertinax states by default and only true when their checkboxes are enabled', () => {
     expect(filterRecords(records, allFilters)).toHaveLength(3);
-    expect(filterRecords(records, { ...allFilters, isNewDie: 'true' }).map((item) => item.id))
+    expect(filterRecords(records, { ...allFilters, newDieOnly: true }).map((item) => item.id))
       .toEqual(['new-pertinax']);
-    expect(filterRecords(records, { ...allFilters, isNewDie: 'false' }).map((item) => item.id))
-      .toEqual(['existing-no-pertinax']);
-    expect(filterRecords(records, { ...allFilters, hasPertinax: 'true' }).map((item) => item.id))
+    expect(filterRecords(records, { ...allFilters, pertinaxOnly: true }).map((item) => item.id))
       .toEqual(['new-pertinax']);
-    expect(filterRecords(records, { ...allFilters, hasPertinax: 'false' }).map((item) => item.id))
-      .toEqual(['existing-no-pertinax']);
   });
 
   it('filters by process and reset restores all records', () => {

@@ -43,10 +43,13 @@ const record: NormalizedProductionRecord = {
   hasPertinax: false,
 };
 
-function renderTable(role: 'guest' | 'admin') {
+function renderTable(
+  role: 'guest' | 'admin',
+  records: readonly NormalizedProductionRecord[] = [record]
+) {
   return renderToStaticMarkup(
     <RecordsTable
-      records={[record]}
+      records={records}
       role={role}
       machineColorMap={new Map()}
       searchQuery=""
@@ -82,6 +85,44 @@ describe('v1.6 record-table access', () => {
     expect(markup).toContain(TRANSLATIONS.bg.dieComplexityLabels.complex);
     expect(markup).toContain('die-complexity-pill-complex');
     expect(markup).toContain(TRANSLATIONS.bg.indicatorTrue);
-    expect(markup).toContain(TRANSLATIONS.bg.indicatorFalse);
+    expect(markup).toContain('>—</td>');
+  });
+
+  it('uses a check only for true die and pertinax values and a dash for false or unknown values', () => {
+    const markup = renderTable('admin', [
+      { ...record, hasPertinax: true, isNewDie: true },
+      { ...record, id: 'run-2', hasPertinax: false, isNewDie: false },
+      { ...record, id: 'run-3', hasPertinax: null, isNewDie: null },
+    ]);
+    const tableRows = Array.from(
+      markup.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g),
+      (match) => match[1] ?? ''
+    );
+    const indicatorCells = tableRows.slice(1).map((row) => {
+      const cells = Array.from(
+        row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g),
+        (match) => match[1] ?? ''
+      );
+      return [
+        cells[13]?.replace(/<[^>]*>/g, '') ?? '',
+        cells[14]?.replace(/<[^>]*>/g, '') ?? '',
+      ];
+    });
+
+    expect(indicatorCells).toEqual([
+      ['✓', '✓'],
+      ['—', '—'],
+      ['—', '—'],
+    ]);
+  });
+
+  it('renders the no-results message outside the horizontal table scroller', () => {
+    const markup = renderTable('admin', []);
+
+    expect(markup).toContain('class="no-results-box"');
+    expect(markup).toContain(TRANSLATIONS.bg.noFilterResultsTitle);
+    expect(markup).toContain(TRANSLATIONS.bg.noFilterResultsDescription);
+    expect(markup).toContain(TRANSLATIONS.bg.resetFilters);
+    expect(markup).not.toContain('class="table-scroll"');
   });
 });

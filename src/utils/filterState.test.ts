@@ -8,8 +8,8 @@ const selectedFilters: FilterState = {
   machine: 'SH-1060SE',
   material: 'Board',
   processId: 'process-1',
-  isNewDie: 'true',
-  hasPertinax: 'false',
+  newDieOnly: true,
+  pertinaxOnly: true,
   searchQuery: 'RUN-42',
 };
 
@@ -25,8 +25,8 @@ describe('filters after API dataset loading', () => {
       machine: '',
       material: '',
       processId: '',
-      isNewDie: '',
-      hasPertinax: '',
+      newDieOnly: false,
+      pertinaxOnly: false,
       searchQuery: '',
     });
   });

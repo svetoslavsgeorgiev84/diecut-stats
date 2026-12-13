@@ -51,7 +51,6 @@ export function RecordsTable({
   const isAdmin = role === 'admin';
   const searchPlaceholder =
     role === 'admin' ? t.tableSearchPlaceholder : t.tableSearchPlaceholderGuest;
-  const visibleColumnCount = 17 + (isAdmin ? 1 : 0);
 
   useEffect(() => {
     setPage(1);
@@ -87,7 +86,16 @@ export function RecordsTable({
         </div>
       </div>
 
-      <div className="table-scroll">
+      {records.length === 0 ? (
+        <div className="no-results-box">
+          <h3>{t.noFilterResultsTitle}</h3>
+          <p>{t.noFilterResultsDescription}</p>
+          <button type="button" className="secondary-btn" onClick={onResetFilters}>
+            {t.resetFilters}
+          </button>
+        </div>
+      ) : (
+        <div className="table-scroll">
             <table className="records-table">
               <thead>
                 <tr>
@@ -117,19 +125,7 @@ export function RecordsTable({
                 </tr>
               </thead>
               <tbody>
-                {records.length === 0 ? (
-                  <tr>
-                    <td colSpan={visibleColumnCount}>
-                      <div className="no-results-box">
-                        <h3>{t.noFilterResultsTitle}</h3>
-                        <p>{t.noFilterResultsDescription}</p>
-                        <button type="button" className="secondary-btn" onClick={onResetFilters}>
-                          {t.resetFilters}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ) : pageRecords.map((rec) => (
+                {pageRecords.map((rec) => (
                   <tr key={rec.id} style={getMachineRowStyle(rec.machine, machineColorMap)}>
                     <td>{rec.runNumberRaw ?? t.unknownValue}</td>
                     <td className="nowrap">{formatDate(rec.date, locale, t.unknownValue)}</td>
@@ -166,10 +162,10 @@ export function RecordsTable({
                     <td>{rec.processName ?? t.unknownValue}</td>
                     <td className="nowrap">{rec.machine ?? t.unknownValue}</td>
                     <td className="center-col">
-                      {rec.isNewDie === null ? t.unknownValue : rec.isNewDie ? t.indicatorTrue : t.indicatorFalse}
+                      {rec.isNewDie === true ? '✓' : '—'}
                     </td>
                     <td className="center-col">
-                      {rec.hasPertinax === null ? t.unknownValue : rec.hasPertinax ? t.indicatorTrue : t.indicatorFalse}
+                      {rec.hasPertinax === true ? '✓' : '—'}
                     </td>
                     {/* <td className="num-col">
                       {formatInteger(rec.nRunValue, locale, t.unknownValue)}
@@ -182,7 +178,8 @@ export function RecordsTable({
                 ))}
               </tbody>
             </table>
-          </div>
+        </div>
+      )}
 
           {records.length > 0 && (
             <div className="pagination-bar">

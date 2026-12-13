@@ -181,8 +181,8 @@ export interface FilterState {
   readonly machine: string;
   readonly material: string;
   readonly processId: string;
-  readonly isNewDie: '' | 'true' | 'false';
-  readonly hasPertinax: '' | 'true' | 'false';
+  readonly newDieOnly: boolean;
+  readonly pertinaxOnly: boolean;
   readonly searchQuery: string;
 }
 

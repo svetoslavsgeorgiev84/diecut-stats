@@ -4,6 +4,7 @@ import type { ApiCatalogs } from '../api/client';
 import { DIE_COMPLEXITY_OPTIONS } from '../types/production';
 import type { DieComplexity, ManualProductionRunInput } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
+import { sortMaterialsByWeight } from '../utils/metrics';
 import { ClockTimeInput, parseClockDuration } from './ClockTimeInput';
 
 interface ProductionRunFormProps {
@@ -25,6 +26,21 @@ function nullableNumber(value: string): number | null | undefined {
   if (value.trim() === '') return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+}
+
+export function normalizeItemsPerSheetInput(value: string): string | null {
+  return value === '' || /^\d+$/.test(value) ? value : null;
+}
+
+export function parseItemsPerSheet(value: string): number | null | undefined {
+  if (value.trim() === '') return null;
+  if (!/^\d+$/.test(value)) return undefined;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : undefined;
+}
+
+export function isBlockedItemsPerSheetKey(key: string): boolean {
+  return ['-', '+', '.', ',', 'e', 'E'].includes(key);
 }
 
 function defaultProcessId(catalogs: ApiCatalogs): string {
@@ -65,8 +81,8 @@ export function ProductionRunForm({ catalogs, t, isSaving, message, error, onSub
   const [reportedDuration, setReportedDuration] = useState('');
   const [itemsPerSheet, setItemsPerSheet] = useState('');
   const [isSetupOnly, setIsSetupOnly] = useState(false);
-  const [isNewDie, setIsNewDie] = useState<'' | 'true' | 'false'>('');
-  const [hasPertinax, setHasPertinax] = useState<'' | 'true' | 'false'>('');
+  const [isNewDie, setIsNewDie] = useState(false);
+  const [hasPertinax, setHasPertinax] = useState(false);
   const [isMySetup, setIsMySetup] = useState(false);
   const [isWaste, setIsWaste] = useState(false);
   const [isLaminate, setIsLaminate] = useState(false);
@@ -81,6 +97,10 @@ export function ProductionRunForm({ catalogs, t, isSaving, message, error, onSub
   const operators = useMemo(
     () => catalogs.operators.filter((operator) => ['С.Г.', 'Г.И.'].includes(operator.displayName)),
     [catalogs.operators]
+  );
+  const orderedMaterials = useMemo(
+    () => sortMaterialsByWeight(catalogs.materials),
+    [catalogs.materials]
   );
 
   useEffect(() => {
@@ -104,8 +124,8 @@ export function ProductionRunForm({ catalogs, t, isSaving, message, error, onSub
     setReportedDuration('');
     setItemsPerSheet('');
     setIsSetupOnly(false);
-    setIsNewDie('');
-    setHasPertinax('');
+    setIsNewDie(false);
+    setHasPertinax(false);
     setIsMySetup(false);
     setIsWaste(false);
     setIsLaminate(false);
@@ -119,7 +139,7 @@ export function ProductionRunForm({ catalogs, t, isSaving, message, error, onSub
     const parsedSheets = nullableNumber(sheets);
     const parsedRunDuration = parseClockDuration(runDuration);
     const parsedReportedDuration = parseClockDuration(reportedDuration);
-    const parsedItemsPerSheet = nullableNumber(itemsPerSheet);
+    const parsedItemsPerSheet = parseItemsPerSheet(itemsPerSheet);
     if ([parsedSheets, parsedRunDuration, parsedReportedDuration, parsedItemsPerSheet]
       .some((value) => value === undefined)) {
       setFormError(t.manualRunError);
@@ -145,8 +165,8 @@ export function ProductionRunForm({ catalogs, t, isSaving, message, error, onSub
       itemsPerSheet: parsedItemsPerSheet!,
       reportedRunCount: deriveReportedRunCount(isSetupOnly ? null : parsedSheets!, isSetupOnly),
       isSetupOnly,
-      isNewDie: isNewDie === '' ? null : isNewDie === 'true',
-      hasPertinax: hasPertinax === '' ? null : hasPertinax === 'true',
+      isNewDie,
+      hasPertinax,
       isMySetup,
       isWaste,
       isLaminate,
@@ -166,6 +186,11 @@ export function ProductionRunForm({ catalogs, t, isSaving, message, error, onSub
         <label className="filter-field">
           <span className="filter-label">{t.filterStartDate}</span>
           <input className="filter-input" type="date" required value={productionDate} onChange={(event) => setProductionDate(event.target.value)} />
+        </label>
+
+        <label className="filter-field">
+          <span className="filter-label">{t.columns.orderNumber}</span>
+          <input className="filter-input" value={orderNumber} onChange={(event) => setOrderNumber(event.target.value)} />
         </label>
 
         <label className="filter-field">
@@ -192,7 +217,7 @@ export function ProductionRunForm({ catalogs, t, isSaving, message, error, onSub
           <span className="filter-label">{t.planningMaterial}</span>
           <select className="filter-input" required value={materialId} onChange={(event) => setMaterialId(event.target.value)}>
             <option value="">{t.manualRunSelect}</option>
-            {catalogs.materials.map((material) => <option key={material.id} value={material.id}>{material.name}</option>)}
+            {orderedMaterials.map((material) => <option key={material.id} value={material.id}>{material.name}</option>)}
           </select>
         </label>
 
@@ -242,13 +267,6 @@ export function ProductionRunForm({ catalogs, t, isSaving, message, error, onSub
           </select>
         </label>
 
-        <p className="manual-run-info">{t.manualRunRunNumberAutomatic}</p>
-
-        <label className="filter-field">
-          <span className="filter-label">{t.columns.orderNumber}</span>
-          <input className="filter-input" value={orderNumber} onChange={(event) => setOrderNumber(event.target.value)} />
-        </label>
-
         <label className="filter-field">
           <span className="filter-label">{t.columns.sheets}</span>
           <input className="filter-input" type="number" min="0" step="any" disabled={isSetupOnly} value={isSetupOnly ? '' : sheets} onChange={(event) => setSheets(event.target.value)} />
@@ -282,25 +300,40 @@ export function ProductionRunForm({ catalogs, t, isSaving, message, error, onSub
 
         <label className="filter-field">
           <span className="filter-label">{t.columns.itemsPerSheet}</span>
-          <input className="filter-input" type="number" min="0" step="any" value={itemsPerSheet} onChange={(event) => setItemsPerSheet(event.target.value)} />
+          <input
+            className="filter-input"
+            type="number"
+            min={1}
+            step={1}
+            value={itemsPerSheet}
+            onKeyDown={(event) => {
+              if (isBlockedItemsPerSheetKey(event.key)) event.preventDefault();
+            }}
+            onChange={(event) => {
+              const nextValue = normalizeItemsPerSheetInput(event.target.value);
+              if (nextValue !== null) setItemsPerSheet(nextValue);
+            }}
+          />
         </label>
 
-        <label className="filter-field">
-          <span className="filter-label">{t.filterNewDie}</span>
-          <select className="filter-input" value={isNewDie} onChange={(event) => setIsNewDie(event.target.value as '' | 'true' | 'false')}>
-            <option value="">{t.manualRunNotSpecified}</option>
-            <option value="true">{t.indicatorTrue}</option>
-            <option value="false">{t.indicatorFalse}</option>
-          </select>
+        <label className="manual-run-check">
+          <input
+            type="checkbox"
+            checked={isNewDie}
+            aria-label={t.filterNewDie}
+            onChange={(event) => setIsNewDie(event.target.checked)}
+          />
+          <span>{t.filterNewDie}</span>
         </label>
 
-        <label className="filter-field">
-          <span className="filter-label">{t.filterPertinax}</span>
-          <select className="filter-input" value={hasPertinax} onChange={(event) => setHasPertinax(event.target.value as '' | 'true' | 'false')}>
-            <option value="">{t.manualRunNotSpecified}</option>
-            <option value="true">{t.indicatorTrue}</option>
-            <option value="false">{t.indicatorFalse}</option>
-          </select>
+        <label className="manual-run-check">
+          <input
+            type="checkbox"
+            checked={hasPertinax}
+            aria-label={t.filterPertinax}
+            onChange={(event) => setHasPertinax(event.target.checked)}
+          />
+          <span>{t.filterPertinax}</span>
         </label>
 
         <label className="manual-run-check">

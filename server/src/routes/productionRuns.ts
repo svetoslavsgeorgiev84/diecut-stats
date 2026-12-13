@@ -10,6 +10,20 @@ function isDieComplexity(value: unknown): value is DieComplexity {
   return DIE_COMPLEXITY_OPTIONS.some((option) => option === value);
 }
 
+function hasWholeMinutePrecision(value: unknown): boolean {
+  if (value === null) return true;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return false;
+  const totalMinutes = value * 60;
+  const tolerance = Number.EPSILON * Math.max(1, Math.abs(totalMinutes)) * 4;
+  return Math.abs(totalMinutes - Math.round(totalMinutes)) <= tolerance;
+}
+
+function isPositiveIntegerOrNull(value: unknown): boolean {
+  return value === null || (
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 1
+  );
+}
+
 function parseFilters(query: Record<string, unknown>): ProductionRunFilters | null {
   const filters: {
     startDate?: string;
@@ -89,6 +103,9 @@ function parseManualRun(value: unknown): CreateManualProductionRunInput | null {
     !isNullableId(body.operatorId) || !isDate || !isNullableText(body.orderNumber, 200) ||
     !['sheets', 'runDurationHours', 'reportedDurationHours', 'itemsPerSheet', 'reportedRunCount']
       .every((key) => isNullableNumber(body[key])) ||
+    !hasWholeMinutePrecision(body.runDurationHours) ||
+    !hasWholeMinutePrecision(body.reportedDurationHours) ||
+    !isPositiveIntegerOrNull(body.itemsPerSheet) ||
     (body.reportedRunCount !== 0 && body.reportedRunCount !== 1) ||
     !isFlag(body.isSetupOnly) || !isTriState(body.isNewDie) || !isTriState(body.hasPertinax) ||
     !isFlag(body.isMySetup) || !isFlag(body.isWaste) || !isFlag(body.isLaminate) || !isFlag(body.isPalletLoading) ||

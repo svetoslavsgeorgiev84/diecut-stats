@@ -1,4 +1,72 @@
 import { describe, expect, it } from 'vitest';
+import type { CategoryBucket } from '../types/production';
+import { sortMaterialBucketsForChart, sortMaterialsByWeight } from './metrics';
+
+function category(label: string): CategoryBucket {
+  return {
+    label,
+    reportedRuns: 1,
+    sheets: 100,
+    items: 100,
+    mySetups: 0,
+    weightedSpeed: 100,
+  };
+}
+
+describe('material weight order', () => {
+  it('sorts known materials by weight and preserves unknowns at the end in Bulgarian order', () => {
+    const categories = [
+      category('Целофан'),
+      category('Мукава каширана'),
+      category('Картон крафт'),
+      category('Велпапе'),
+      category('Картон с тиксо'),
+      category('Микровелпапе 2х каширано'),
+      category('Картон'),
+      category('Микровелпапе каширано'),
+      category('Хартия'),
+      category('Микровелпапе'),
+      category('Мукава'),
+    ];
+
+    expect(sortMaterialsByWeight(categories).map((item) => item.label)).toEqual([
+      'Хартия',
+      'Картон',
+      'Картон крафт',
+      'Картон с тиксо',
+      'Микровелпапе',
+      'Микровелпапе каширано',
+      'Микровелпапе 2х каширано',
+      'Мукава',
+      'Мукава каширана',
+      'Велпапе',
+      'Целофан',
+    ]);
+  });
+
+  it('matches known materials without regard to capitalization', () => {
+    expect(sortMaterialsByWeight(['Мукава', 'КАРТОН КРАФТ', 'Хартия'])).toEqual([
+      'Хартия',
+      'КАРТОН КРАФТ',
+      'Мукава',
+    ]);
+  });
+
+  it('orders only active material rows for the chart from light to heavy', () => {
+    const categories = [
+      category('Мукава'),
+      { ...category('Хартия'), sheets: 20 },
+      { ...category('Картон'), sheets: 0 },
+      category('Картон крафт'),
+    ];
+
+    expect(sortMaterialBucketsForChart(categories).map((item) => item.label)).toEqual([
+      'Хартия',
+      'Картон крафт',
+      'Мукава',
+    ]);
+  });
+});
 import { calculateMetrics, computeSpeedFactorComparisons } from './metrics';
 import { parseProductionCsv } from './csvParser';
 import { readFileSync } from 'node:fs';

@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TRANSLATIONS } from '../i18n/translations';
 import { PlanningPage } from './PlanningPage';
 
-function renderPlanning(role: 'guest' | 'admin') {
+function renderPlanning(role: 'guest' | 'admin', materials: readonly string[] = ['Картон']) {
   vi.stubGlobal('window', { localStorage: { getItem: () => null } });
   return renderToStaticMarkup(
     <PlanningPage
       records={[]}
       availableMachines={['SH-1060SE']}
-      availableMaterials={['Картон']}
+      availableMaterials={materials}
       role={role}
       locale="bg"
       t={TRANSLATIONS.bg}
@@ -43,5 +43,26 @@ describe('v1.6 planning UI access and labels', () => {
     expect(adminMarkup).toContain('planning-references-card');
     expect(adminMarkup).toContain(TRANSLATIONS.bg.columns.isNewDie);
     expect(adminMarkup).toContain(TRANSLATIONS.bg.columns.hasPertinax);
+  });
+
+  it('orders material options from light to heavy and puts additional materials last', () => {
+    const markup = renderPlanning('guest', [
+      'Мукава каширана',
+      'Велпапе',
+      'Картон крафт',
+      'Хартия',
+      'Картон',
+    ]);
+
+    expect(markup.indexOf('>Хартия</option>')).toBeLessThan(markup.indexOf('>Картон</option>'));
+    expect(markup.indexOf('>Картон</option>')).toBeLessThan(
+      markup.indexOf('>Картон крафт</option>')
+    );
+    expect(markup.indexOf('>Картон крафт</option>')).toBeLessThan(
+      markup.indexOf('>Мукава каширана</option>')
+    );
+    expect(markup.indexOf('>Мукава каширана</option>')).toBeLessThan(
+      markup.indexOf('>Велпапе</option>')
+    );
   });
 });

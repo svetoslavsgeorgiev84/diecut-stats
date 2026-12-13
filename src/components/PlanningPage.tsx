@@ -14,6 +14,7 @@ import type {
 import { DIE_COMPLEXITY_OPTIONS } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
 import { formatDate, formatDecimal, formatHoursAsClock, formatInteger } from '../i18n/formatters';
+import { sortMaterialsByWeight } from '../utils/metrics';
 import { compareMachinesForJob, estimateProductionJob } from '../utils/planningEngine';
 
 const PLANNING_QUEUE_STORAGE_KEY = 'diecut-stats.planningQueue';
@@ -315,11 +316,12 @@ function getOrderedMachines(availableMachines: readonly string[]): readonly stri
 }
 
 function getDefaultMaterial(availableMaterials: readonly string[]): string {
-  const carton = availableMaterials.find(
+  const orderedMaterials = sortMaterialsByWeight(availableMaterials);
+  const carton = orderedMaterials.find(
     (material) =>
       material.toLocaleLowerCase('bg-BG') === DEFAULT_MATERIAL.toLocaleLowerCase('bg-BG')
   );
-  return carton ?? availableMaterials[0] ?? '';
+  return carton ?? orderedMaterials[0] ?? '';
 }
 
 function isMachineWithoutPalletFlags(machine: string): boolean {
@@ -440,6 +442,10 @@ export function PlanningPage({
     () => getOrderedMachines(availableMachines),
     [availableMachines]
   );
+  const orderedMaterials = useMemo(
+    () => sortMaterialsByWeight(availableMaterials),
+    [availableMaterials]
+  );
   const machineComparison = useMemo(
     () => compareMachinesForJob(records, planningInput),
     [records, planningInput]
@@ -557,8 +563,8 @@ export function PlanningPage({
                 value={input.material}
                 onChange={(event) => updateInput({ material: event.target.value })}
               >
-                {availableMaterials.length === 0 && <option value="">{t.unknownValue}</option>}
-                {availableMaterials.map((material) => (
+                {orderedMaterials.length === 0 && <option value="">{t.unknownValue}</option>}
+                {orderedMaterials.map((material) => (
                   <option key={material} value={material}>
                     {material}
                   </option>

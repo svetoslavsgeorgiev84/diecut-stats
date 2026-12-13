@@ -1,7 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { TRANSLATIONS } from '../i18n/translations';
-import { ClockTimeInput, parseClockDuration } from './ClockTimeInput';
+import {
+  ClockTimeInput,
+  formatClockSegmentOnBlur,
+  normalizeClockHours,
+  normalizeClockMinutes,
+  parseClockDuration,
+} from './ClockTimeInput';
 
 describe('ClockTimeInput', () => {
   it('renders separate hour and minute fields with a centered separator', () => {
@@ -32,5 +38,20 @@ describe('ClockTimeInput', () => {
     expect(parseClockDuration('')).toBeNull();
     expect(parseClockDuration(':')).toBeNull();
     expect(parseClockDuration('1:60')).toBeUndefined();
+  });
+
+  it('keeps hours unpadded while typing and pads them only on blur', () => {
+    expect(normalizeClockHours('11')).toBe('11');
+    expect(normalizeClockHours('1')).toBe('1');
+    expect(formatClockSegmentOnBlur('1')).toBe('01');
+    expect(formatClockSegmentOnBlur('11')).toBe('11');
+    expect(formatClockSegmentOnBlur('')).toBe('');
+  });
+
+  it('clamps typed minutes over 59 and formats valid minutes on blur', () => {
+    expect(normalizeClockMinutes('77')).toBe('59');
+    expect(normalizeClockMinutes('7')).toBe('7');
+    expect(formatClockSegmentOnBlur('7')).toBe('07');
+    expect(formatClockSegmentOnBlur(normalizeClockMinutes('77'))).toBe('59');
   });
 });

@@ -7,8 +7,8 @@ export function createDefaultFilters(minDateIso: string | null, maxDateIso: stri
     machine: '',
     material: '',
     processId: '',
-    isNewDie: '',
-    hasPertinax: '',
+    newDieOnly: false,
+    pertinaxOnly: false,
     searchQuery: '',
   };
 }

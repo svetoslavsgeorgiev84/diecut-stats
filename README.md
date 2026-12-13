@@ -1,8 +1,8 @@
-# DieCut Stats v2.2.1
+# DieCut Stats v2.3.0
 
 An internal application for analyzing die-cutting production and planning work. The stack includes a React 19 client, a Fastify API, and PostgreSQL 17.
 
-## DieCut Stats v2.2.1 highlights
+## DieCut Stats v2.3 highlights
 
 - **Admin entry and CSV import:** The separate admin module at `#/entry` supports manual production entry and CSV imports. Duration fields use `HH:MM` clock inputs, run numbers are assigned automatically when a record is saved, and the active operator catalog contains `С.Г.` and `Г.И.`.
 - **Die tool parameters:** `Die #` and an extensible `Complexity` level (`Standard` / `Complex`) are stored in the database, shown in the data table, included in SH-1060SE complexity analysis, and used by the planning engine.

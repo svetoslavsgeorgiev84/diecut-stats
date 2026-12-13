@@ -16,6 +16,11 @@ describe('technical indicator KPIs', () => {
       expect(markup).toContain(TRANSLATIONS[locale].kpiMachineProcessSub
         .replace('{machines}', '0')
         .replace('{processes}', '0'));
+      expect(markup).toContain(
+        locale === 'bg'
+          ? 'Да: 0 · Не: 0 · Неизвестни: 0'
+          : 'Yes: 0 · No: 0 · Unknown: 0'
+      );
     }
   });
 });

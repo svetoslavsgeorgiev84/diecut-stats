@@ -28,6 +28,7 @@ import {
   computeSpeedFactorComparisons,
   groupByCategory,
   groupByMonth,
+  sortMaterialBucketsForChart,
 } from '../utils/metrics';
 import { MACHINE_PALETTE } from '../utils/machineColors';
 import type { MachineColorEntry } from '../utils/machineColors';
@@ -386,7 +387,10 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
   const [setupAnalysisDimension, setSetupAnalysisDimension] =
     useState<SetupChartDimension>('month');
   const speedFactorComparisons: readonly SpeedFactorComparisonItem[] = useMemo(
-    () => computeSpeedFactorComparisons(records, SPEED_FACTOR_MACHINE),
+    () =>
+      computeSpeedFactorComparisons(records, SPEED_FACTOR_MACHINE).filter(
+        (item) => item.withoutFactor.runCount >= 10 && item.withFactor.runCount >= 10
+      ),
     [records]
   );
   const speedFactorMachineColor = machineColorMap.get(SPEED_FACTOR_MACHINE);
@@ -417,7 +421,7 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
     [records, t.unspecifiedCategory]
   );
   const activeMaterials = useMemo(
-    () => materialBuckets.filter((m) => m.sheets > 0),
+    () => sortMaterialBucketsForChart(materialBuckets),
     [materialBuckets]
   );
   const setupMonthlyPoints: readonly MonthlySetupPoint[] =
@@ -1401,9 +1405,7 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
     ]
   );
 
-  const hasSpeedFactorData = speedFactorComparisons.some(
-    (item) => item.withoutFactor.runCount > 0 || item.withFactor.runCount > 0
-  );
+  const hasSpeedFactorData = speedFactorComparisons.length > 0;
   const hasItemsPerSheetSpeedData = itemsPerSheetSpeedData.some(
     (item) => item.runCount > 0
   );

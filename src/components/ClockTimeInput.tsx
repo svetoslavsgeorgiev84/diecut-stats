@@ -26,6 +26,20 @@ function joinClockValue(hours: string, minutes: string): string {
   return `${hours}:${minutes}`;
 }
 
+export function normalizeClockHours(value: string): string {
+  return value.replace(/\D/g, '').slice(0, 2);
+}
+
+export function normalizeClockMinutes(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 2);
+  return digits !== '' && Number(digits) > 59 ? '59' : digits;
+}
+
+export function formatClockSegmentOnBlur(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 2);
+  return digits === '' ? '' : digits.padStart(2, '0');
+}
+
 export function parseClockDuration(value: string): number | null | undefined {
   if (value === '') return null;
   const { hours, minutes } = splitClockValue(value);
@@ -67,19 +81,19 @@ export function ClockTimeInput({
   };
 
   const handleBlur = () => {
-    const paddedHours = hours === '' ? '' : hours.padStart(2, '0');
-    const paddedMinutes = minutes === '' ? '' : minutes.padStart(2, '0');
+    const paddedHours = formatClockSegmentOnBlur(hours);
+    const paddedMinutes = formatClockSegmentOnBlur(normalizeClockMinutes(minutes));
     onChange(joinClockValue(paddedHours, paddedMinutes));
   };
 
   const handleHoursChange = (nextValue: string) => {
-    const digits = nextValue.replace(/\D/g, '').slice(0, 2);
+    const digits = normalizeClockHours(nextValue);
     onChange(joinClockValue(digits, minutes));
     if (digits.length === 2) minutesInput.current?.focus();
   };
 
   const handleMinutesChange = (nextValue: string) => {
-    const digits = nextValue.replace(/\D/g, '').slice(0, 2);
+    const digits = normalizeClockMinutes(nextValue);
     onChange(joinClockValue(hours, digits));
   };
 

@@ -227,7 +227,6 @@ export interface TranslationDictionary {
   readonly manualRunNotes: string;
   readonly manualRunSelect: string;
   readonly manualRunNotSpecified: string;
-  readonly manualRunRunNumberAutomatic: string;
   readonly manualRunReset: string;
   readonly manualRunNotesPlaceholder: string;
   readonly clockHoursPlaceholder: string;
@@ -319,7 +318,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     planningTab: 'Планинг',
     planningJobName: 'Поръчка / описание',
     dieNumberLabel: 'Щанца №',
-    dieNumberPlaceholder: 'напр. 4128',
+    dieNumberPlaceholder: 'напр. К4128',
     dieComplexityLabel: 'Сложност',
     dieComplexityLabels: { standard: 'Стандартна', complex: 'Сложна' },
     planningMachine: 'Машина',
@@ -391,9 +390,9 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     kpiSpeedTitle: 'Претеглена скорост',
     kpiSpeedSub: 'Общо листи ÷ общо тиражно време',
     kpiNewDieTitle: 'Нови щанци',
-    kpiNewDieSub: 'Да: {true}; не: {false}; неизвестни: {unknown}',
+    kpiNewDieSub: 'Да: {true} · Не: {false} · Неизвестни: {unknown}',
     kpiPertinaxTitle: 'Тиражи с пертинакс',
-    kpiPertinaxSub: 'Да: {true}; не: {false}; неизвестни: {unknown}',
+    kpiPertinaxSub: 'Да: {true} · Не: {false} · Неизвестни: {unknown}',
     kpiMachineProcessTitle: 'Машини и процеси',
     kpiMachineProcessSub: '{machines} машини · {processes} процеса',
     kpiSetupsTitle: 'Настройки от мен',
@@ -487,7 +486,6 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     manualRunNotes: 'Бележки',
     manualRunSelect: '— Избери —',
     manualRunNotSpecified: '— Не е посочено —',
-    manualRunRunNumberAutomatic: 'Тираж № се задава автоматично при запис.',
     manualRunReset: 'Изчисти формата',
     manualRunNotesPlaceholder: 'Опционално: особености по тиража или причини за забавяне',
     clockHoursPlaceholder: 'ЧЧ',
@@ -510,7 +508,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Непосочено)',
     timeDisclaimerNote:
       'Забележка: „Тиражно време“ и „Отчетно време“ са отделни показатели в отчета; разликата между тях не се тълкува автоматично като престой.',
-    footerNoticePrefix: 'DieCut Stats v2.2.1 — Разработено от ',
+    footerNoticePrefix: 'DieCut Stats v2.3 — Разработено от ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Тиражи №',
@@ -614,7 +612,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     planningTab: 'Planning',
     planningJobName: 'Order / description',
     dieNumberLabel: 'Die #',
-    dieNumberPlaceholder: 'e.g. 4128',
+    dieNumberPlaceholder: 'e.g. K4128',
     dieComplexityLabel: 'Complexity',
     dieComplexityLabels: { standard: 'Standard', complex: 'Complex' },
     planningMachine: 'Machine',
@@ -686,9 +684,9 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     kpiSpeedTitle: 'Weighted speed',
     kpiSpeedSub: 'Total sheets ÷ total run time',
     kpiNewDieTitle: 'New dies',
-    kpiNewDieSub: 'Yes: {true}; no: {false}; unknown: {unknown}',
+    kpiNewDieSub: 'Yes: {true} · No: {false} · Unknown: {unknown}',
     kpiPertinaxTitle: 'Runs with pertinax',
-    kpiPertinaxSub: 'Yes: {true}; no: {false}; unknown: {unknown}',
+    kpiPertinaxSub: 'Yes: {true} · No: {false} · Unknown: {unknown}',
     kpiMachineProcessTitle: 'Machines and processes',
     kpiMachineProcessSub: '{machines} machines · {processes} processes',
     kpiSetupsTitle: 'My setups',
@@ -782,7 +780,6 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     manualRunNotes: 'Notes',
     manualRunSelect: '— Select —',
     manualRunNotSpecified: '— Not specified —',
-    manualRunRunNumberAutomatic: 'Run number is assigned automatically when saved.',
     manualRunReset: 'Clear form',
     manualRunNotesPlaceholder: 'Optional: run specifics or delay reasons',
     clockHoursPlaceholder: 'HH',
@@ -805,7 +802,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Unspecified)',
     timeDisclaimerNote:
       'Note: “Run time” and “Reported time” are distinct indicators; their difference is not automatically interpreted as downtime.',
-    footerNoticePrefix: 'DieCut Stats v2.2.1 — Built by ',
+    footerNoticePrefix: 'DieCut Stats v2.3 — Built by ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Run # (Тиражи №)',
