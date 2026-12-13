@@ -51,7 +51,7 @@ export function RecordsTable({
   const isAdmin = role === 'admin';
   const searchPlaceholder =
     role === 'admin' ? t.tableSearchPlaceholder : t.tableSearchPlaceholderGuest;
-  const visibleColumnCount = 16 + (isAdmin ? 1 : 0);
+  const visibleColumnCount = 17 + (isAdmin ? 1 : 0);
 
   useEffect(() => {
     setPage(1);
@@ -101,6 +101,10 @@ export function RecordsTable({
                   <th className="num-col">{t.columns.totalItemsFormula}</th>
                   <th className="num-col">{t.columns.speedFormula}</th>
                   <th>{t.columns.material}</th>
+                  <th className="die-tool-heading">
+                    <span>{t.dieNumberLabel}</span>
+                    <span>{t.dieComplexityLabel}</span>
+                  </th>
                   <th>{t.columns.process}</th>
                   <th>{t.columns.machine}</th>
                   <th className="center-col">{t.columns.isNewDie}</th>
@@ -153,6 +157,12 @@ export function RecordsTable({
                       {formatInteger(rec.rowSpeedSheetsPerHour, locale, t.unknownValue)}
                     </td>
                     <td>{rec.material ?? t.unknownValue}</td>
+                    <td className="die-tool-cell">
+                      <span className="die-tool-number">{rec.dieNumber ?? t.unknownValue}</span>
+                      <span className={`die-complexity-pill ${rec.dieComplexity === 'complex' ? 'die-complexity-pill-complex' : ''}`}>
+                        {rec.dieComplexity === null ? t.unknownValue : t.dieComplexityLabels[rec.dieComplexity]}
+                      </span>
+                    </td>
                     <td>{rec.processName ?? t.unknownValue}</td>
                     <td className="nowrap">{rec.machine ?? t.unknownValue}</td>
                     <td className="center-col">

@@ -1,10 +1,11 @@
-import type { CsvErrorCode, ExpectedColumnKey, Locale, WarningReasonCode } from '../types/production';
+import type { CsvErrorCode, DieComplexity, ExpectedColumnKey, Locale, WarningReasonCode } from '../types/production';
 
 export interface TranslationDictionary {
   readonly appTitle: string;
   readonly appSubtitle: string;
   readonly appSubtitlePlanning: string;
   readonly appSubtitleData: string;
+  readonly appSubtitleEntry: string;
   readonly localBadge: string;
   readonly pinDialogTitle: string;
   readonly pinDialogSubtitle: string;
@@ -57,7 +58,12 @@ export interface TranslationDictionary {
   readonly analyticsTab: string;
   readonly planningTab: string;
   readonly navData: string;
+  readonly navEntry: string;
   readonly planningJobName: string;
+  readonly dieNumberLabel: string;
+  readonly dieNumberPlaceholder: string;
+  readonly dieComplexityLabel: string;
+  readonly dieComplexityLabels: Readonly<Record<DieComplexity, string>>;
   readonly planningMachine: string;
   readonly planningMaterial: string;
   readonly planningSheets: string;
@@ -154,6 +160,7 @@ export interface TranslationDictionary {
   readonly chartSetupAnalysisByMachine: string;
   readonly chartFactorImpactTitle: string;
   readonly chartItemsPerSheetSpeedTitle: string;
+  readonly chartDieComplexityImpactTitle: string;
   readonly chartItemsPerSheetBucketOneTwo: string;
   readonly chartItemsPerSheetBucketThreeEight: string;
   readonly chartItemsPerSheetBucketNinePlus: string;
@@ -218,7 +225,15 @@ export interface TranslationDictionary {
   readonly manualRunOperator: string;
   readonly manualRunShift: string;
   readonly manualRunNotes: string;
-  readonly manualRunUnknown: string;
+  readonly manualRunSelect: string;
+  readonly manualRunNotSpecified: string;
+  readonly manualRunRunNumberAutomatic: string;
+  readonly manualRunReset: string;
+  readonly manualRunNotesPlaceholder: string;
+  readonly clockHoursPlaceholder: string;
+  readonly clockMinutesPlaceholder: string;
+  readonly clockHoursLabel: string;
+  readonly clockMinutesLabel: string;
   readonly manualRunNewDie: string;
   readonly manualRunPertinax: string;
   readonly tableSearchPlaceholder: string;
@@ -243,7 +258,9 @@ export interface TranslationDictionary {
 export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
   bg: {
     appSubtitleData: 'Заредени записи от щанцоване',
+    appSubtitleEntry: 'Ръчно въвеждане на тиражи и импорт от CSV',
     navData: 'Данни',
+    navEntry: 'Въвеждане',
     appTitle: 'DieCut Stats',
     appSubtitle: 'Визуализация и анализ на данни от щанцоване',
     appSubtitlePlanning: 'Естимация и график за щанцоване',
@@ -301,6 +318,10 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     analyticsTab: 'Анализи',
     planningTab: 'Планинг',
     planningJobName: 'Поръчка / описание',
+    dieNumberLabel: 'Щанца №',
+    dieNumberPlaceholder: 'напр. 4128',
+    dieComplexityLabel: 'Сложност',
+    dieComplexityLabels: { standard: 'Стандартна', complex: 'Сложна' },
     planningMachine: 'Машина',
     planningMaterial: 'Материал',
     planningSheets: 'Тиражни листи',
@@ -399,6 +420,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     chartSetupAnalysisByMachine: 'По машина',
     chartFactorImpactTitle: 'Влияние на факторите върху скоростта',
     chartItemsPerSheetSpeedTitle: 'Скорост според брой изделия на лист',
+    chartDieComplexityImpactTitle: 'Влияние на сложността на щанцата (SH-1060SE)',
     chartItemsPerSheetBucketOneTwo: '1–2 изделия',
     chartItemsPerSheetBucketThreeEight: '3–8 изделия',
     chartItemsPerSheetBucketNinePlus: '9+ изделия',
@@ -463,11 +485,19 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     manualRunOperator: 'Оператор',
     manualRunShift: 'Смяна',
     manualRunNotes: 'Бележки',
-    manualRunUnknown: 'Неизвестно / не е посочено',
+    manualRunSelect: '— Избери —',
+    manualRunNotSpecified: '— Не е посочено —',
+    manualRunRunNumberAutomatic: 'Тираж № се задава автоматично при запис.',
+    manualRunReset: 'Изчисти формата',
+    manualRunNotesPlaceholder: 'Опционално: особености по тиража или причини за забавяне',
+    clockHoursPlaceholder: 'ЧЧ',
+    clockMinutesPlaceholder: 'ММ',
+    clockHoursLabel: 'Часове',
+    clockMinutesLabel: 'Минути',
     manualRunNewDie: 'Нова щанца',
     manualRunPertinax: 'Пертинакс',
-    tableSearchPlaceholder: 'Търсене по поръчка №, тираж №, материал, процес или машина…',
-    tableSearchPlaceholderGuest: 'Търсене по тираж №, материал, процес или машина…',
+    tableSearchPlaceholder: 'Търсене по поръчка №, тираж №, щанца №, материал, процес или машина…',
+    tableSearchPlaceholderGuest: 'Търсене по тираж №, щанца №, материал, процес или машина…',
     tableRowsPerPage: 'Редове на страница',
     tableShowingRange: 'Показани {from}–{to} от {total}',
     tablePrevPage: 'Предишна',
@@ -480,7 +510,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Непосочено)',
     timeDisclaimerNote:
       'Забележка: „Тиражно време“ и „Отчетно време“ са отделни показатели в отчета; разликата между тях не се тълкува автоматично като престой.',
-    footerNoticePrefix: 'DieCut Stats v2.0 — Разработено от ',
+    footerNoticePrefix: 'DieCut Stats v2.2.1 — Разработено от ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Тиражи №',
@@ -523,7 +553,9 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
   },
   en: {
     appSubtitleData: 'Loaded die-cutting records',
+    appSubtitleEntry: 'Manual run entry and CSV import',
     navData: 'Data',
+    navEntry: 'Entry',
     appTitle: 'DieCut Stats',
     appSubtitle: 'Visualization and analysis of die-cutting data',
     appSubtitlePlanning: 'Die-cutting estimation and schedule',
@@ -581,6 +613,10 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     analyticsTab: 'Analytics',
     planningTab: 'Planning',
     planningJobName: 'Order / description',
+    dieNumberLabel: 'Die #',
+    dieNumberPlaceholder: 'e.g. 4128',
+    dieComplexityLabel: 'Complexity',
+    dieComplexityLabels: { standard: 'Standard', complex: 'Complex' },
     planningMachine: 'Machine',
     planningMaterial: 'Material',
     planningSheets: 'Production sheets',
@@ -679,6 +715,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     chartSetupAnalysisByMachine: 'By machine',
     chartFactorImpactTitle: 'Factor Impact on Speed',
     chartItemsPerSheetSpeedTitle: 'Speed by Items per Sheet',
+    chartDieComplexityImpactTitle: 'Die Complexity Impact (SH-1060SE)',
     chartItemsPerSheetBucketOneTwo: '1–2 items',
     chartItemsPerSheetBucketThreeEight: '3–8 items',
     chartItemsPerSheetBucketNinePlus: '9+ items',
@@ -743,11 +780,19 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     manualRunOperator: 'Operator',
     manualRunShift: 'Shift',
     manualRunNotes: 'Notes',
-    manualRunUnknown: 'Unknown / not specified',
+    manualRunSelect: '— Select —',
+    manualRunNotSpecified: '— Not specified —',
+    manualRunRunNumberAutomatic: 'Run number is assigned automatically when saved.',
+    manualRunReset: 'Clear form',
+    manualRunNotesPlaceholder: 'Optional: run specifics or delay reasons',
+    clockHoursPlaceholder: 'HH',
+    clockMinutesPlaceholder: 'MM',
+    clockHoursLabel: 'Hours',
+    clockMinutesLabel: 'Minutes',
     manualRunNewDie: 'New die',
     manualRunPertinax: 'Pertinax',
-    tableSearchPlaceholder: 'Search by order #, run #, material, process, or machine…',
-    tableSearchPlaceholderGuest: 'Search by run #, material, process, or machine…',
+    tableSearchPlaceholder: 'Search by order #, run #, die #, material, process, or machine…',
+    tableSearchPlaceholderGuest: 'Search by run #, die #, material, process, or machine…',
     tableRowsPerPage: 'Rows per page',
     tableShowingRange: 'Showing {from}–{to} of {total}',
     tablePrevPage: 'Previous',
@@ -760,7 +805,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Unspecified)',
     timeDisclaimerNote:
       'Note: “Run time” and “Reported time” are distinct indicators; their difference is not automatically interpreted as downtime.',
-    footerNoticePrefix: 'DieCut Stats v2.0 — Built by ',
+    footerNoticePrefix: 'DieCut Stats v2.2.1 — Built by ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Run # (Тиражи №)',

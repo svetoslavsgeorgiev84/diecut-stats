@@ -1,9 +1,8 @@
 import Fastify, { type FastifyInstance } from 'fastify';
-import type { UserRole } from '../../src/types/production';
 import type { ApiConfig } from './config.ts';
 import { registerAuthRoutes } from './auth/routes.ts';
 import type { SessionRevocationStore } from './auth/sessionStore.ts';
-import type { AdminImportResult, CatalogsDto, CreateManualProductionRunInput, ProductionRunFilters, ProductionRunListResult } from './types/api';
+import type { AdminImportResult, CatalogsDto, CreateManualProductionRunInput, ProductionRunFilters, ProductionRunListResult, UserRole } from './types/api.ts';
 import { registerAdminImportRoute } from './routes/adminImport.ts';
 import { registerCatalogRoutes } from './routes/catalogs.ts';
 import { registerProductionRunRoutes } from './routes/productionRuns.ts';

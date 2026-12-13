@@ -87,7 +87,13 @@ function getSetupObservations(
   };
 
   const requestedDieValue = input.toolType === 'new';
-  const matchingDieSetups = machineSetups.filter(
+  const matchingComplexitySetups = machineSetups.filter(
+    ({ record }) => record.dieComplexity === input.dieComplexity
+  );
+  const complexityScopedSetups = matchingComplexitySetups.length >= MIN_SAMPLE_SIZE
+    ? matchingComplexitySetups
+    : machineSetups;
+  const matchingDieSetups = complexityScopedSetups.filter(
     ({ record }) => record.isNewDie === requestedDieValue
   );
   if (matchingDieSetups.length >= MIN_SAMPLE_SIZE) {
@@ -96,7 +102,7 @@ function getSetupObservations(
 
   // Legacy runs have a null die flag. Keep the existing matching hierarchy when
   // the known matching-die sample is too small.
-  return selectSetupLevel(machineSetups);
+  return selectSetupLevel(complexityScopedSetups);
 }
 
 function isValidProductionRecord(record: NormalizedProductionRecord): boolean {
@@ -131,7 +137,13 @@ function selectSpeedMatches(
   input: PlanningInput,
   targetBucket: ItemsPerSheetBucketKey | null
 ): SpeedMatch {
-  const forMachine = observations.filter(({ record }) => record.machine === input.machine);
+  const machineObservations = observations.filter(({ record }) => record.machine === input.machine);
+  const matchingComplexityObservations = machineObservations.filter(
+    ({ record }) => record.dieComplexity === input.dieComplexity
+  );
+  const forMachine = matchingComplexityObservations.length >= MIN_SAMPLE_SIZE
+    ? matchingComplexityObservations
+    : machineObservations;
   const forMaterial = forMachine.filter(({ record }) => record.material === input.material);
   const exact = forMaterial.filter(
     ({ record }) =>

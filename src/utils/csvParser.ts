@@ -523,6 +523,8 @@ export function parseProductionCsv(csvText: string, fileName: string): ParseCsvO
       materialId: null,
       machine,
       machineId: null,
+      dieNumber: null,
+      dieComplexity: null,
       processId: null,
       processCode: null,
       processName,

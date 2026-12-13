@@ -1,51 +1,57 @@
-# DieCut Stats 2.0.0
+# DieCut Stats v2.2.1
 
-Вътрешно приложение за анализ и планиране на щанцоващо производство. Архитектурата е React 19 клиент, Fastify API и PostgreSQL 17.
+An internal application for analyzing die-cutting production and planning work. The stack includes a React 19 client, a Fastify API, and PostgreSQL 17.
 
-## Достъп и данни
+## DieCut Stats v2.2.1 highlights
 
-`guest` вижда обобщените анализи. `admin` има достъп и до таблицата „Подробни записи“, номерата на поръчките, референтните исторически тиражи, импорта и ръчното въвеждане. Тези детайлни данни не се предоставят на гости. Липсващите исторически стойности за `is_new_die` и `has_pertinax` се пазят като `NULL`, а не като `false`.
+- **Admin entry and CSV import:** The separate admin module at `#/entry` supports manual production entry and CSV imports. Duration fields use `HH:MM` clock inputs, run numbers are assigned automatically when a record is saved, and the active operator catalog contains `С.Г.` and `Г.И.`.
+- **Die tool parameters:** `Die #` and an extensible `Complexity` level (`Standard` / `Complex`) are stored in the database, shown in the data table, included in SH-1060SE complexity analysis, and used by the planning engine.
+- **Node.js native ESM:** Server API types are isolated under `server/src`, so the backend does not need runtime imports from client-side type modules.
 
-Показателите за 2027 г. позволяват анализ по процес и машина, нова щанца (`is_new_die`), пертинакс (`has_pertinax`) и две смени (`shift_number` 1 и 2). Наличието на показател не означава, че за 2027 г. вече има въведени производствени записи.
+## Access and data
 
-## Разработка със Supabase
+`guest` users see aggregate analytics. `admin` users can also access the detailed records table, order numbers, reference historical runs, CSV imports, and manual entry. These details are not exposed to guests.
 
-API зарежда `.env.test`, след това `.env`; вече зададените системни променливи имат предимство. Настройте `DATABASE_URL` към PostgreSQL 17 в Supabase, както и `GUEST_PIN_HASH`, `ADMIN_PIN_HASH` (scrypt), `SESSION_TOKEN_SECRET` (поне 32 байта) и `ALLOWED_ORIGIN` (обикновено `http://localhost:5173`). Не добавяйте файловете с тайни в Git.
+Missing historical values for `is_new_die`, `has_pertinax`, `die_number`, and `die_complexity` remain `NULL`; they are not treated as `false` or zero. The available indicators support analysis by process, machine, new die, pertinax, and shifts 1 and 2. Having an indicator available does not mean production records for a given year have been entered.
+
+## Development with Supabase
+
+The API loads `.env.test` and then `.env`; environment variables already set in the process take precedence. Configure `DATABASE_URL` for PostgreSQL 17 in Supabase, along with `GUEST_PIN_HASH`, `ADMIN_PIN_HASH` (scrypt), `SESSION_TOKEN_SECRET` (at least 32 bytes), and `ALLOWED_ORIGIN` (usually `http://localhost:5173`). Do not commit files containing secrets.
 
 ```bash
 npm ci
 npm run db:migrate
 ```
 
-В отделни терминали стартирайте API и Vite:
+Start the API and Vite in separate terminals:
 
 ```bash
 npm run dev:api
 npm run dev
 ```
 
-Еднократен импорт на CSV или архив `tiraji.enc`:
+Import a CSV file or a `tiraji.enc` archive:
 
 ```bash
-npm run db:import -- --source "<път-до-файла>" --dry-run
-npm run db:import -- --source "<път-до-файла>"
+npm run db:import -- --source "<path-to-file>" --dry-run
+npm run db:import -- --source "<path-to-file>"
 ```
 
-Първо прегледайте резултата от `--dry-run`. При архив PIN-ът се въвежда интерактивно и не се подава като аргумент.
+Review the `--dry-run` result first. For an archive, enter the PIN interactively; do not pass it as a command-line argument.
 
-## Фирмен сървър
+## Production server
 
-Копирайте `.env.example` като `.env`, заменете всички примерни стойности с фирмени настройки и тайни, след което стартирайте:
+Copy `.env.example` to `.env`, replace all example values with the organization's settings and secrets, then run:
 
 ```bash
 docker compose up -d --build
 ```
 
-Compose стартира PostgreSQL 17 с постоянен том, API с миграции при стартиране и Nginx за фронтенда и `/api/` проксито. Портът на базата не се публикува към хоста.
+Compose starts PostgreSQL 17 with a persistent volume, the API with migrations on startup, and Nginx for the frontend and `/api/` proxy. The database port is not published to the host.
 
-Подробните процедури са в [ръководството за внедряване](docs/deployment.md), [миграция и възстановяване на данни](docs/data-migration.md) и [сигурност](docs/security.md).
+See the [deployment guide](docs/deployment.md), [data migration and recovery guide](docs/data-migration.md), and [security guide](docs/security.md) for details.
 
-## Проверки
+## Verification
 
 ```bash
 npm test
@@ -53,8 +59,8 @@ npm run typecheck:server
 npm run build
 ```
 
-PostgreSQL интеграционните тестове използват `TEST_DATABASE_URL`, когато е зададен.
+PostgreSQL integration tests use `TEST_DATABASE_URL` when it is set.
 
-## Автори
+## Authors
 
-Светослав Георгиев, Gemini Hydrogen и GPT Luna.
+Svetoslav Georgiev, Gemini Hydrogen, and GPT Luna.

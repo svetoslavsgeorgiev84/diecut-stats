@@ -209,6 +209,70 @@
   accent-color: var(--brand-blue);
 }
 
+.clock-time-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.clock-time-segment {
+  box-sizing: border-box;
+  width: 3.35rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-time-separator {
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.manual-run-info {
+  align-self: center;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.die-tool-heading,
+.die-tool-cell {
+  white-space: nowrap;
+}
+
+.die-tool-heading span,
+.die-tool-cell span {
+  display: block;
+}
+
+.die-tool-heading span + span {
+  margin-top: 0.15rem;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.die-tool-number {
+  font-weight: 600;
+}
+
+.die-complexity-pill {
+  width: fit-content;
+  margin-top: 0.2rem;
+  padding: 0.1rem 0.38rem;
+  border: 1px solid rgba(100, 116, 139, 0.2);
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.1);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+}
+
+.die-complexity-pill-complex {
+  border-color: rgba(180, 83, 9, 0.25);
+  background: rgba(245, 158, 11, 0.16);
+  color: #92400E;
+  font-weight: 700;
+}
+
 .manual-run-notes,
 .manual-run-form .pin-gate-error,
 .manual-run-success {
@@ -221,8 +285,16 @@
   font-weight: 600;
 }
 
-.manual-run-form > .primary-btn {
+.manual-run-actions > .primary-btn {
   justify-self: start;
+}
+
+.manual-run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  grid-column: 1 / -1;
 }
 
 .primary-btn {

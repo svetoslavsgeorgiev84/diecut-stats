@@ -31,7 +31,9 @@ export function Header({ locale, activePage, onLocaleChange, t, role, onLogout }
                 ? t.appSubtitlePlanning
                 : activePage === 'data'
                   ? t.appSubtitleData
-                  : t.appSubtitle}
+                  : activePage === 'entry'
+                    ? t.appSubtitleEntry
+                    : t.appSubtitle}
             </p>
           </div>
         </div>
@@ -58,6 +60,15 @@ export function Header({ locale, activePage, onLocaleChange, t, role, onLogout }
               aria-current={activePage === 'data' ? 'page' : undefined}
             >
               {t.navData}
+            </a>
+          )}
+          {role === 'admin' && (
+            <a
+              className={`app-nav-link ${activePage === 'entry' ? 'active' : ''}`}
+              href="#/entry"
+              aria-current={activePage === 'entry' ? 'page' : undefined}
+            >
+              {t.navEntry}
             </a>
           )}
         </nav>

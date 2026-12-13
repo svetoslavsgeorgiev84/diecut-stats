@@ -1,4 +1,5 @@
 import type { AdminProductionRunDto, GuestProductionRunDto } from '../types/api.ts';
+import type { DieComplexity } from '../types/api.ts';
 
 export interface ProductionRunRow {
   readonly id: string;
@@ -11,6 +12,8 @@ export interface ProductionRunRow {
   readonly process_name: string;
   readonly machine_id: string;
   readonly material_id: string | null;
+  readonly die_number: string | null;
+  readonly die_complexity: DieComplexity | null;
   readonly operator_id: string | null;
   readonly order_number?: string | null;
   readonly sheets: number | string | null;
@@ -65,6 +68,8 @@ export function mapProductionRunRow(
     processName: row.process_name,
     machineId: row.machine_id,
     materialId: row.material_id,
+    dieNumber: row.die_number,
+    dieComplexity: row.die_complexity,
     operatorId: row.operator_id,
     sheets,
     runDurationHours,

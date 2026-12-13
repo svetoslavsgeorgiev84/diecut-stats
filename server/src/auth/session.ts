@@ -1,7 +1,7 @@
 import { createHmac, scrypt, timingSafeEqual } from 'node:crypto';
 import type { FastifyRequest } from 'fastify';
-import type { UserRole } from '../../../src/types/production';
-import type { ApiConfig } from '../config';
+import type { UserRole } from '../types/api.ts';
+import type { ApiConfig } from '../config.ts';
 
 interface EncodedPinHash {
   readonly cost: 16384 | 32768;

@@ -27,6 +27,8 @@ function makeRecord(
     computedItems: 400,
     rowSpeedSheetsPerHour: 100,
     material: 'Картон',
+    dieNumber: null,
+    dieComplexity: null,
     materialId: null,
     machine: 'SH-1060SE',
     machineId: null,
@@ -56,6 +58,7 @@ function makeInput(overrides: Partial<PlanningInput> = {}): PlanningInput {
     jobName: 'Test job',
     machine: 'SH-1060SE',
     material: 'Картон',
+    dieComplexity: 'standard',
     sheets: 10000,
     itemsPerSheet: 4,
     toolType: 'existing',
@@ -170,6 +173,64 @@ describe('v1.6 planning characterization', () => {
       makeInput({ toolType: 'new' })
     );
     expect(legacyFallback.matchedSetupCount).toBe(5);
+  });
+
+  it('prioritizes complexity-specific speed and setup samples when at least three match', () => {
+    const records = [
+      ...[
+        makeRecord('complex-run-1', { dieComplexity: 'complex', sheets: 100, runDurationHours: 1 }),
+        makeRecord('complex-run-2', { dieComplexity: 'complex', sheets: 200, runDurationHours: 1 }),
+        makeRecord('complex-run-3', { dieComplexity: 'complex', sheets: 300, runDurationHours: 1 }),
+      ],
+      ...[
+        makeRecord('standard-run-1', { dieComplexity: 'standard', sheets: 900, runDurationHours: 1 }),
+        makeRecord('standard-run-2', { dieComplexity: 'standard', sheets: 1000, runDurationHours: 1 }),
+        makeRecord('standard-run-3', { dieComplexity: 'standard', sheets: 1100, runDurationHours: 1 }),
+      ],
+      setupRecord('complex-setup-1', 0.1),
+      setupRecord('complex-setup-2', 0.2),
+      setupRecord('complex-setup-3', 0.3),
+      setupRecord('standard-setup-1', 1),
+      setupRecord('standard-setup-2', 1.1),
+      setupRecord('standard-setup-3', 1.2),
+    ].map((record) => ({
+      ...record,
+      dieComplexity: record.id.startsWith('complex-') ? 'complex' as const : 'standard' as const,
+    }));
+
+    const estimate = estimateProductionJob(records, makeInput({ dieComplexity: 'complex' }));
+
+    expect(estimate.matchedRunCount).toBe(3);
+    expect(estimate.weightedSpeed).toBe(200);
+    expect(estimate.referenceRecords.map((record) => record.id)).toEqual(
+      expect.arrayContaining(['complex-run-1', 'complex-run-2', 'complex-run-3'])
+    );
+    expect(estimate.referenceRecords.some((record) => record.id.startsWith('standard-run'))).toBe(false);
+    expect(estimate.matchedSetupCount).toBe(3);
+  });
+
+  it('falls back to existing matching when fewer than three records have the requested complexity', () => {
+    const records = [
+      makeRecord('complex-run-1', { dieComplexity: 'complex', sheets: 100, runDurationHours: 1 }),
+      makeRecord('complex-run-2', { dieComplexity: 'complex', sheets: 200, runDurationHours: 1 }),
+      makeRecord('legacy-run-1', { dieComplexity: null, sheets: 300, runDurationHours: 1 }),
+      makeRecord('legacy-run-2', { dieComplexity: null, sheets: 400, runDurationHours: 1 }),
+      makeRecord('legacy-run-3', { dieComplexity: null, sheets: 500, runDurationHours: 1 }),
+      setupRecord('complex-setup-1', 0.1),
+      setupRecord('complex-setup-2', 0.2),
+      setupRecord('legacy-setup-1', 0.3),
+      setupRecord('legacy-setup-2', 0.4),
+      setupRecord('legacy-setup-3', 0.5),
+    ].map((record) => ({
+      ...record,
+      dieComplexity: record.id.startsWith('complex-') ? 'complex' as const : null,
+    }));
+
+    const estimate = estimateProductionJob(records, makeInput({ dieComplexity: 'complex' }));
+
+    expect(estimate.matchedRunCount).toBe(5);
+    expect(estimate.matchedSetupCount).toBe(5);
+    expect(estimate.referenceRecords.some((record) => record.dieComplexity === null)).toBe(true);
   });
 
   it('matches pertinax at the exact speed level and excludes unknowns from that level', () => {

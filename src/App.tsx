@@ -56,13 +56,17 @@ function getInitialLocale(): Locale {
 function parsePageFromHash(hash: string): AppPage | null {
   if (hash === '#/planning') return 'planning';
   if (hash === '#/data') return 'data';
+  if (hash === '#/entry') return 'entry';
   if (hash === '#/analytics') return 'analytics';
   return null;
 }
 
-export function resolvePageFromHash(hash: string): { readonly page: AppPage; readonly needsRedirect: boolean } {
+export function resolvePageFromHash(
+  hash: string,
+  role: AuthSession['role'] | null = null
+): { readonly page: AppPage; readonly needsRedirect: boolean } {
   const page = parsePageFromHash(hash);
-  return page === null
+  return page === null || (page === 'entry' && role !== 'admin')
     ? { page: 'analytics', needsRedirect: true }
     : { page, needsRedirect: false };
 }
@@ -96,10 +100,10 @@ function createApiDataset(
 
 export default function App() {
   const [locale, setLocale] = useState<Locale>(getInitialLocale);
-  const [activePage, setActivePage] = useState<AppPage>(() =>
-    parsePageFromHash(window.location.hash) ?? 'analytics'
-  );
   const [authSession, setAuthSession] = useState<AuthSession | null>(loadSessionFromStorage);
+  const [activePage, setActivePage] = useState<AppPage>(() =>
+    resolvePageFromHash(window.location.hash, authSession?.role ?? null).page
+  );
   const filterSessionToken = useRef<string | null>(null);
   const [loadState, setLoadState] = useState<LoadState>({ status: 'idle' });
   const [catalogs, setCatalogs] = useState<ApiCatalogs | null>(null);
@@ -118,7 +122,7 @@ export default function App() {
 
   useEffect(() => {
     const syncPageFromHash = () => {
-      const resolution = resolvePageFromHash(window.location.hash);
+      const resolution = resolvePageFromHash(window.location.hash, authSession?.role ?? null);
       if (resolution.needsRedirect) {
         window.history.replaceState(
           null,
@@ -132,7 +136,7 @@ export default function App() {
     syncPageFromHash();
     window.addEventListener('hashchange', syncPageFromHash);
     return () => window.removeEventListener('hashchange', syncPageFromHash);
-  }, []);
+  }, [authSession?.role]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -313,7 +317,7 @@ export default function App() {
         />
 
         <main className="app-main">
-          {activePage === 'data' && role === 'admin' && (
+          {activePage === 'entry' && role === 'admin' && (
             <FileUploadBar
               locale={locale}
               t={t}
@@ -321,6 +325,19 @@ export default function App() {
               summary={importSummary}
               error={importError}
               onFileSelected={(file) => { void handleFileSelected(file); }}
+            />
+          )}
+          {activePage === 'entry' && role === 'admin' && dataWarnings.length > 0 && (
+            <WarningsPanel warnings={dataWarnings} locale={locale} t={t} />
+          )}
+          {activePage === 'entry' && role === 'admin' && catalogs && (
+            <ProductionRunForm
+              catalogs={catalogs}
+              t={t}
+              isSaving={isSavingManualRun}
+              message={manualRunMessage}
+              error={manualRunError}
+              onSubmit={handleManualRun}
             />
           )}
           {loadState.status === 'loading' && <div className="module-loading" role="status">{t.planningLoading}</div>}
@@ -346,19 +363,6 @@ export default function App() {
 
           {loadState.status === 'ready' && activePage === 'data' && (
             <>
-              {role === 'admin' && dataWarnings.length > 0 && (
-                <WarningsPanel warnings={dataWarnings} locale={locale} t={t} />
-              )}
-              {role === 'admin' && catalogs && (
-                <ProductionRunForm
-                  catalogs={catalogs}
-                  t={t}
-                  isSaving={isSavingManualRun}
-                  message={manualRunMessage}
-                  error={manualRunError}
-                  onSubmit={handleManualRun}
-                />
-              )}
               <FilterBar
                 filters={filters}
                 availableMachines={loadState.dataset.availableMachines}

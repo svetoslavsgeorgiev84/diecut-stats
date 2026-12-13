@@ -9,6 +9,7 @@ import type {
   MachineSetupPoint,
   MonthlySetupPoint,
   NormalizedProductionRecord,
+  DieComplexityStats,
   SpeedFactorComparisonItem,
   SpeedFactorKey,
   SetupChartDimension,
@@ -22,6 +23,7 @@ import {
 } from '../i18n/formatters';
 import {
   calculateMetrics,
+  computeDieComplexityStats,
   computeItemsPerSheetSpeed,
   computeSpeedFactorComparisons,
   groupByCategory,
@@ -393,6 +395,13 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
     [records]
   );
   const itemsPerSheetMachineColor = machineColorMap.get(SPEED_FACTOR_MACHINE);
+  const dieComplexityStats: readonly DieComplexityStats[] = useMemo(
+    () => computeDieComplexityStats(records, SPEED_FACTOR_MACHINE),
+    [records]
+  );
+  const hasDieComplexityRecords = records.some(
+    (record) => record.machine === SPEED_FACTOR_MACHINE && record.dieComplexity !== null
+  );
 
   const aggregatedMetrics = useMemo(
     () => calculateMetrics(records, locale, t.unspecifiedCategory),
@@ -1251,6 +1260,86 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
       ]
     );
 
+  const dieComplexityChartData: ChartData<'bar', number[], string> = useMemo(
+    () => ({
+      labels: dieComplexityStats.map((item) => t.dieComplexityLabels[item.complexity]),
+      datasets: [
+        {
+          label: t.tooltipWeightedSpeed,
+          data: dieComplexityStats.map((item) => item.weightedSpeedSheetsPerHour ?? 0),
+          yAxisID: 'ySpeed',
+          backgroundColor: itemsPerSheetMachineColor?.rowBackgroundColor ?? 'rgba(29, 78, 216, 0.35)',
+          borderColor: itemsPerSheetMachineColor?.chartBorderColor ?? '#1E40AF',
+          borderWidth: 1,
+          borderRadius: 6,
+          maxBarThickness: 56,
+        },
+        {
+          label: t.axisAverageSetupMinutes,
+          data: dieComplexityStats.map((item) => item.averageSetupMinutes ?? 0),
+          yAxisID: 'ySetup',
+          backgroundColor: 'rgba(245, 158, 11, 0.35)',
+          borderColor: '#B45309',
+          borderWidth: 1,
+          borderRadius: 6,
+          maxBarThickness: 56,
+        },
+      ],
+    }),
+    [dieComplexityStats, itemsPerSheetMachineColor, t.axisAverageSetupMinutes, t.dieComplexityLabels, t.tooltipWeightedSpeed]
+  );
+
+  const dieComplexityChartOptions: ChartOptions<'bar'> = useMemo(
+    () => ({
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: true, position: 'top' },
+        barValueLabels: { locale },
+        tooltip: {
+          callbacks: {
+            label: (context: TooltipItem<'bar'>) => {
+              const item = dieComplexityStats[context.dataIndex];
+              if (!item) return '';
+              if (context.datasetIndex === 0) {
+                if (item.weightedSpeedSheetsPerHour === null || item.runCount === 0) return t.noRecords;
+                return [
+                  `${t.tooltipWeightedSpeed}: ${formatInteger(Math.round(item.weightedSpeedSheetsPerHour), locale)} ${t.unitSheetsPerHourShort}`,
+                  `${t.tooltipProductionRuns}: ${formatInteger(item.runCount, locale)}`,
+                ];
+              }
+              if (item.averageSetupMinutes === null || item.setupCount === 0) return t.noRecords;
+              return [
+                `${t.axisAverageSetupMinutes}: ${formatDecimal(item.averageSetupMinutes, locale, 1)}`,
+                `${t.tooltipMeasuredSetups}: ${formatInteger(item.setupCount, locale)}`,
+              ];
+            },
+          },
+        },
+      },
+      scales: {
+        x: { grid: { display: false } },
+        ySpeed: {
+          type: 'linear',
+          position: 'left',
+          beginAtZero: true,
+          title: { display: true, text: t.axisSpeed },
+          ticks: { callback: (value) => formatInteger(Number(value), locale, '') },
+        },
+        ySetup: {
+          type: 'linear',
+          position: 'right',
+          beginAtZero: true,
+          title: { display: true, text: t.axisAverageSetupMinutes },
+          grid: { drawOnChartArea: false },
+          ticks: { callback: (value) => formatDecimal(Number(value), locale, 0) },
+        },
+      },
+    }),
+    [dieComplexityStats, locale, t.axisAverageSetupMinutes, t.axisSpeed, t.noRecords, t.tooltipMeasuredSetups, t.tooltipProductionRuns, t.tooltipWeightedSpeed, t.unitSheetsPerHourShort]
+  );
+
   const itemsPerSheetSpeedOptions: ChartOptions<'bar'> = useMemo(
     () => ({
       responsive: true,
@@ -1504,6 +1593,36 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
               <Bar
                 data={itemsPerSheetSpeedChartData}
                 options={itemsPerSheetSpeedOptions}
+                plugins={[barValueLabelsPlugin]}
+              />
+            </div>
+          </article>
+        )}
+
+        {hasDieComplexityRecords && (
+          <article className="chart-card chart-card-wide">
+            <div className="chart-card-header chart-card-header-split">
+              <h3 className="chart-title">{t.chartDieComplexityImpactTitle}</h3>
+              <span
+                className="chart-machine-badge"
+                style={{
+                  backgroundColor: itemsPerSheetMachineColor?.rowBackgroundColor ?? 'rgba(29, 78, 216, 0.08)',
+                  borderColor: itemsPerSheetMachineColor?.chartBorderColor ?? '#1E40AF',
+                  color: itemsPerSheetMachineColor?.chartBorderColor ?? '#1E40AF',
+                }}
+              >
+                <span
+                  className="chart-machine-badge-dot"
+                  style={{ backgroundColor: itemsPerSheetMachineColor?.chartColor ?? '#1D4ED8' }}
+                  aria-hidden="true"
+                />
+                {SPEED_FACTOR_MACHINE}
+              </span>
+            </div>
+            <div className="chart-canvas-wrapper">
+              <Bar
+                data={dieComplexityChartData}
+                options={dieComplexityChartOptions}
                 plugins={[barValueLabelsPlugin]}
               />
             </div>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type {
+  DieComplexity,
   DieToolType,
   ItemsPerSheetBucketKey,
   MatchConfidenceLevel,
@@ -10,6 +11,7 @@ import type {
   PlanningInput,
   UserRole,
 } from '../types/production';
+import { DIE_COMPLEXITY_OPTIONS } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
 import { formatDate, formatDecimal, formatHoursAsClock, formatInteger } from '../i18n/formatters';
 import { compareMachinesForJob, estimateProductionJob } from '../utils/planningEngine';
@@ -27,8 +29,10 @@ interface PlanningPageProps {
   readonly t: TranslationDictionary;
 }
 
-type SerializedProductionRecord = Omit<NormalizedProductionRecord, 'date'> & {
+type SerializedProductionRecord = Omit<NormalizedProductionRecord, 'date' | 'dieNumber' | 'dieComplexity'> & {
   readonly date: string | null;
+  readonly dieNumber?: string | null;
+  readonly dieComplexity?: DieComplexity | null;
 };
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -45,6 +49,10 @@ function isNullableFiniteNumber(value: unknown): value is number | null {
 
 function isTriStateBoolean(value: unknown): value is boolean | null {
   return value === null || typeof value === 'boolean';
+}
+
+function isDieComplexity(value: unknown): value is DieComplexity {
+  return DIE_COMPLEXITY_OPTIONS.some((option) => option === value);
 }
 
 function isSerializedProductionRecord(value: unknown): value is SerializedProductionRecord {
@@ -72,6 +80,8 @@ function isSerializedProductionRecord(value: unknown): value is SerializedProduc
     isNullableFiniteNumber(value.rowSpeedSheetsPerHour) &&
     isNullableString(value.material) &&
     isNullableString(value.machine) &&
+    (value.dieNumber === undefined || isNullableString(value.dieNumber)) &&
+    (value.dieComplexity === undefined || value.dieComplexity === null || isDieComplexity(value.dieComplexity)) &&
     (value.materialId === undefined || isNullableString(value.materialId)) &&
     (value.machineId === undefined || isNullableString(value.machineId)) &&
     (value.processId === undefined || isNullableString(value.processId)) &&
@@ -112,6 +122,8 @@ function hydrateProductionRecord(value: unknown): NormalizedProductionRecord | n
     rowNumber: record.rowNumber ?? null,
     materialId: record.materialId ?? null,
     machineId: record.machineId ?? null,
+    dieNumber: record.dieNumber ?? null,
+    dieComplexity: record.dieComplexity ?? null,
     processId: record.processId ?? null,
     processCode: record.processCode ?? null,
     processName: record.processName ?? null,
@@ -170,6 +182,7 @@ function isPlanningInput(value: unknown): value is PlanningInput {
     typeof value.jobName === 'string' &&
     typeof value.machine === 'string' &&
     typeof value.material === 'string' &&
+    isDieComplexity(value.dieComplexity) &&
     typeof value.sheets === 'number' &&
     Number.isFinite(value.sheets) &&
     value.sheets >= 0 &&
@@ -184,11 +197,13 @@ function isPlanningInput(value: unknown): value is PlanningInput {
 }
 
 function normalizeSerializedPlanningInput(value: unknown): PlanningInput | null {
-  if (isPlanningInput(value)) return value;
-  if (isObject(value) && !('hasPertinax' in value) && isPlanningInput({ ...value, hasPertinax: false })) {
-    return { ...value, hasPertinax: false } as unknown as PlanningInput;
-  }
-  return null;
+  if (!isObject(value)) return null;
+  const normalized = {
+    ...value,
+    dieComplexity: value.dieComplexity === undefined ? 'standard' : value.dieComplexity,
+    hasPertinax: value.hasPertinax === undefined ? false : value.hasPertinax,
+  };
+  return isPlanningInput(normalized) ? normalized : null;
 }
 
 function isNonNegativeFiniteNumber(value: unknown): value is number {
@@ -365,6 +380,7 @@ export function PlanningPage({
     jobName: '',
     machine: getDefaultMachine(availableMachines),
     material: getDefaultMaterial(availableMaterials),
+    dieComplexity: 'standard',
     sheets: 3000,
     itemsPerSheet: 4,
     toolType: 'existing',
@@ -545,6 +561,24 @@ export function PlanningPage({
                 {availableMaterials.map((material) => (
                   <option key={material} value={material}>
                     {material}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="planning-field">
+              <span className="filter-label">{t.dieComplexityLabel}</span>
+              <select
+                className="filter-input"
+                value={input.dieComplexity}
+                onChange={(event) => {
+                  const complexity = event.target.value;
+                  if (isDieComplexity(complexity)) updateInput({ dieComplexity: complexity });
+                }}
+              >
+                {DIE_COMPLEXITY_OPTIONS.map((complexity) => (
+                  <option key={complexity} value={complexity}>
+                    {t.dieComplexityLabels[complexity]}
                   </option>
                 ))}
               </select>

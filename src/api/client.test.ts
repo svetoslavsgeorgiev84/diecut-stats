@@ -39,6 +39,8 @@ function runDto(overrides: Partial<ApiProductionRunDto> = {}): ApiProductionRunD
     machine: 'SH-1060SE',
     materialId: 'material-1',
     material: 'Картон',
+    dieNumber: null,
+    dieComplexity: null,
     operatorId: null,
     operator: null,
     sheets: 100,

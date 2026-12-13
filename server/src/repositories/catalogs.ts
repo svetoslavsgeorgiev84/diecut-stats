@@ -18,7 +18,7 @@ export async function listCatalogs(role: 'guest' | 'admin', poolOverride?: Pool)
     );
     const operators = await client.query<CatalogsDto['operators'][number]>(
       `SELECT id::text, code, display_name AS "displayName", default_shift AS "defaultShift"
-       FROM public.operators ORDER BY code, id`
+       FROM public.operators WHERE is_active ORDER BY code, id`
     );
     return {
       processes: processes.rows,

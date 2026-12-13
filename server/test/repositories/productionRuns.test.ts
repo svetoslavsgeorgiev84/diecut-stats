@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
-import { listProductionRuns } from '../../src/repositories/productionRuns';
+import { createManualProductionRun, listProductionRuns } from '../../src/repositories/productionRuns';
 import type { ProductionRunRow } from '../../src/mappers/productionRunDto';
 
 describe('production-run repository guest access', () => {
@@ -27,7 +27,98 @@ describe('production-run repository guest access', () => {
     expect(recordsStatement).not.toContain('r.order_number');
     const searchStatements = statements.filter((statement) => statement.includes('position('));
     expect(searchStatements).toHaveLength(2);
+    expect(searchStatements.every((statement) => statement.includes("r.die_number"))).toBe(true);
     expect(searchStatements.every((statement) => !statement.includes('r.order_number'))).toBe(true);
+  });
+});
+
+describe('manual production-run repository writes', () => {
+  it('generates the next numeric run number and recalculates the run indicator', async () => {
+    const statements: string[] = [];
+    const parameters: unknown[][] = [];
+    const client = {
+      query: vi.fn(async (statement: string, values?: unknown[]) => {
+        statements.push(statement);
+        parameters.push(values ?? []);
+        if (statement.includes('INSERT INTO public.production_runs')) return { rows: [{ id: 'manual-run-1' }] };
+        return { rows: [] };
+      }),
+      release: vi.fn(),
+    };
+    const pool = { connect: vi.fn(async () => client) } as unknown as Pool;
+
+    await createManualProductionRun({
+      processId: '11111111-1111-4111-8111-111111111111',
+      machineId: '22222222-2222-4222-8222-222222222222',
+      materialId: '33333333-3333-4333-8333-333333333333',
+      dieNumber: '  4128 ',
+      dieComplexity: 'complex',
+      operatorId: null,
+      productionDate: '2027-01-03',
+      orderNumber: null,
+      sheets: 500,
+      runDurationHours: 1.5,
+      reportedDurationHours: 1.75,
+      itemsPerSheet: 2,
+      reportedRunCount: 0,
+      isSetupOnly: false,
+      isNewDie: null,
+      hasPertinax: null,
+      isMySetup: false,
+      isWaste: false,
+      isLaminate: false,
+      isPalletLoading: false,
+      shiftNumber: null,
+      notes: null,
+    }, pool);
+
+    expect(statements[2]).toContain('pg_advisory_xact_lock');
+    const insertStatement = statements.find((statement) => statement.includes('INSERT INTO public.production_runs'));
+    expect(insertStatement).toContain('COALESCE(MAX(run_number::numeric), 0) + 1');
+    expect(insertStatement).toContain("WHERE run_number ~ '^[0-9]+$'");
+    expect(parameters[3]?.[5]).toBe('4128');
+    expect(parameters[3]?.[6]).toBe('complex');
+    expect(parameters[3]?.[7]).toBe(1);
+  });
+
+  it('stores zero for setup-only runs even if a client supplied one', async () => {
+    const parameters: unknown[][] = [];
+    const client = {
+      query: vi.fn(async (statement: string, values?: unknown[]) => {
+        if (values) parameters.push(values);
+        if (statement.includes('INSERT INTO public.production_runs')) return { rows: [{ id: 'setup-run-1' }] };
+        return { rows: [] };
+      }),
+      release: vi.fn(),
+    };
+    const pool = { connect: vi.fn(async () => client) } as unknown as Pool;
+
+    await createManualProductionRun({
+      processId: '11111111-1111-4111-8111-111111111111',
+      machineId: '22222222-2222-4222-8222-222222222222',
+      materialId: '33333333-3333-4333-8333-333333333333',
+      dieNumber: null,
+      dieComplexity: null,
+      operatorId: null,
+      productionDate: '2027-01-03',
+      orderNumber: null,
+      sheets: null,
+      runDurationHours: null,
+      reportedDurationHours: null,
+      itemsPerSheet: null,
+      reportedRunCount: 1,
+      isSetupOnly: true,
+      isNewDie: null,
+      hasPertinax: null,
+      isMySetup: false,
+      isWaste: false,
+      isLaminate: false,
+      isPalletLoading: false,
+      shiftNumber: null,
+      notes: null,
+    }, pool);
+
+    expect(parameters.at(-1)?.[7]).toBe(0);
   });
 });
 
@@ -42,6 +133,8 @@ const guestRow: ProductionRunRow = {
   process_name: 'Die cutting',
   machine_id: 'machine-1',
   material_id: null,
+  die_number: null,
+  die_complexity: null,
   operator_id: null,
   sheets: 10,
   run_duration_hours: 1,

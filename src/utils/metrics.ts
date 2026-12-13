@@ -1,6 +1,7 @@
 import type {
   AggregatedMetrics,
   CategoryBucket,
+  DieComplexityStats,
   FilterState,
   ItemsPerSheetBucketKey,
   ItemsPerSheetSpeedItem,
@@ -14,6 +15,7 @@ import type {
   SpeedFactorSideStats,
   SetupAnalyticsSummary,
 } from '../types/production';
+import { DIE_COMPLEXITY_OPTIONS } from '../types/production';
 import { formatMonthLabel } from '../i18n/formatters';
 
 interface SetupTimeAccumulator {
@@ -217,6 +219,7 @@ export function filterRecords(
       const haystack = [
         rec.runNumberRaw ?? '',
         ...(includeOrderNumber ? [rec.orderNumber ?? ''] : []),
+        rec.dieNumber ?? '',
         rec.material ?? '',
         rec.machine ?? '',
         rec.processName ?? '',
@@ -357,6 +360,47 @@ export function computeAggregatedMetrics(
   unspecifiedMachineLabel = '(Непосочено)'
 ): AggregatedMetrics {
   return calculateMetrics(records, locale, unspecifiedMachineLabel);
+}
+
+export function computeDieComplexityStats(
+  records: readonly NormalizedProductionRecord[],
+  machine: string
+): readonly DieComplexityStats[] {
+  return DIE_COMPLEXITY_OPTIONS.map((complexity) => {
+    let runCount = 0;
+    let totalSheets = 0;
+    let totalRunHours = 0;
+    let setupCount = 0;
+    let totalSetupMinutes = 0;
+
+    for (const record of records) {
+      if (record.machine !== machine || record.dieComplexity !== complexity) continue;
+
+      if (
+        !record.isSetupOnly &&
+        isPositiveFiniteNumber(record.sheets) &&
+        isPositiveFiniteNumber(record.runDurationHours)
+      ) {
+        runCount += 1;
+        totalSheets += record.sheets;
+        totalRunHours += record.runDurationHours;
+      }
+
+      const setupDurationHours = extractSetupDurationHours(record);
+      if (setupDurationHours !== null) {
+        setupCount += 1;
+        totalSetupMinutes += setupDurationHours * 60;
+      }
+    }
+
+    return {
+      complexity,
+      runCount,
+      weightedSpeedSheetsPerHour: totalRunHours > 0 ? totalSheets / totalRunHours : null,
+      setupCount,
+      averageSetupMinutes: setupCount > 0 ? totalSetupMinutes / setupCount : null,
+    };
+  });
 }
 
 const SPEED_FACTOR_KEYS: readonly SpeedFactorKey[] = [

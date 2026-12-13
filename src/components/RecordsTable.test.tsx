@@ -22,6 +22,8 @@ const record: NormalizedProductionRecord = {
   materialId: 'material-1',
   machine: 'SH-1060SE',
   machineId: 'machine-1',
+  dieNumber: '4128',
+  dieComplexity: 'complex',
   processId: 'process-1',
   processCode: 'die_cutting',
   processName: 'Щанцоване',
@@ -74,6 +76,11 @@ describe('v1.6 record-table access', () => {
     expect(markup).toContain(TRANSLATIONS.bg.columns.isNewDie);
     expect(markup).toContain(TRANSLATIONS.bg.columns.hasPertinax);
     expect(markup).toContain('Щанцоване');
+    expect(markup).toContain(TRANSLATIONS.bg.dieNumberLabel);
+    expect(markup).toContain(TRANSLATIONS.bg.dieComplexityLabel);
+    expect(markup).toContain('4128');
+    expect(markup).toContain(TRANSLATIONS.bg.dieComplexityLabels.complex);
+    expect(markup).toContain('die-complexity-pill-complex');
     expect(markup).toContain(TRANSLATIONS.bg.indicatorTrue);
     expect(markup).toContain(TRANSLATIONS.bg.indicatorFalse);
   });

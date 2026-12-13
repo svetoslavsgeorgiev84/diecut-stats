@@ -1,5 +1,6 @@
 import type {
   AuthSession,
+  DieComplexity,
   ManualProductionRunInput,
   NormalizedProductionRecord,
   ValidationWarning,
@@ -30,6 +31,8 @@ export interface ApiProductionRunDto {
   readonly machine: string;
   readonly materialId: string | null;
   readonly material: string | null;
+  readonly dieNumber: string | null;
+  readonly dieComplexity: DieComplexity | null;
   readonly operatorId: string | null;
   readonly operator: string | null;
   readonly shiftNumber: 1 | 2 | null;
@@ -197,6 +200,8 @@ export async function fetchProductionRuns(
       rowSpeedSheetsPerHour: dto.rowSpeedSheetsPerHour,
       material: dto.material,
       materialId: dto.materialId,
+      dieNumber: dto.dieNumber,
+      dieComplexity: dto.dieComplexity,
       machine: dto.machine,
       machineId: dto.machineId,
       processId: dto.processId,

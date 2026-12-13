@@ -1,10 +1,14 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { AppDependencies } from '../app';
+import type { AppDependencies } from '../app.ts';
 import { requireSession, type SessionRouteOptions } from '../auth/routes.ts';
-import type { CreateManualProductionRunInput, ProductionRunFilters } from '../types/api.ts';
+import { DIE_COMPLEXITY_OPTIONS, type CreateManualProductionRunInput, type DieComplexity, type ProductionRunFilters } from '../types/api.ts';
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function isDieComplexity(value: unknown): value is DieComplexity {
+  return DIE_COMPLEXITY_OPTIONS.some((option) => option === value);
+}
 
 function parseFilters(query: Record<string, unknown>): ProductionRunFilters | null {
   const filters: {
@@ -47,18 +51,20 @@ function parseFilters(query: Record<string, unknown>): ProductionRunFilters | nu
   return filters;
 }
 
-const manualRunKeys = [
-  'processId', 'machineId', 'materialId', 'operatorId', 'productionDate', 'runNumber', 'orderNumber',
+const manualRunRequiredKeys = [
+  'processId', 'machineId', 'materialId', 'operatorId', 'productionDate', 'orderNumber',
   'sheets', 'runDurationHours', 'reportedDurationHours', 'itemsPerSheet', 'reportedRunCount',
   'isSetupOnly', 'isNewDie', 'hasPertinax', 'isMySetup', 'isWaste', 'isLaminate', 'isPalletLoading',
   'shiftNumber', 'notes',
 ] as const;
+const manualRunOptionalKeys = ['dieNumber', 'dieComplexity'] as const;
+const manualRunKeys = [...manualRunRequiredKeys, ...manualRunOptionalKeys];
 
 function parseManualRun(value: unknown): CreateManualProductionRunInput | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const body = value as Record<string, unknown>;
   if (Object.keys(body).some((key) => !manualRunKeys.includes(key as typeof manualRunKeys[number]))) return null;
-  if (manualRunKeys.some((key) => !(key in body))) return null;
+  if (manualRunRequiredKeys.some((key) => !(key in body))) return null;
 
   const isNullableId = (candidate: unknown) => candidate === null ||
     (typeof candidate === 'string' && uuidPattern.test(candidate));
@@ -73,22 +79,33 @@ function parseManualRun(value: unknown): CreateManualProductionRunInput | null {
     parsedDate.toISOString().slice(0, 10) === body.productionDate;
   const isFlag = (candidate: unknown) => typeof candidate === 'boolean';
   const isTriState = (candidate: unknown) => candidate === null || typeof candidate === 'boolean';
+  const dieNumber = body.dieNumber;
+  const dieComplexity = body.dieComplexity;
 
   if (
     typeof body.processId !== 'string' || !uuidPattern.test(body.processId) ||
     typeof body.machineId !== 'string' || !uuidPattern.test(body.machineId) ||
-    !isNullableId(body.materialId) || !isNullableId(body.operatorId) || !isDate ||
-    !isNullableText(body.runNumber, 200) || !isNullableText(body.orderNumber, 200) ||
+    typeof body.materialId !== 'string' || !uuidPattern.test(body.materialId) ||
+    !isNullableId(body.operatorId) || !isDate || !isNullableText(body.orderNumber, 200) ||
     !['sheets', 'runDurationHours', 'reportedDurationHours', 'itemsPerSheet', 'reportedRunCount']
       .every((key) => isNullableNumber(body[key])) ||
+    (body.reportedRunCount !== 0 && body.reportedRunCount !== 1) ||
     !isFlag(body.isSetupOnly) || !isTriState(body.isNewDie) || !isTriState(body.hasPertinax) ||
     !isFlag(body.isMySetup) || !isFlag(body.isWaste) || !isFlag(body.isLaminate) || !isFlag(body.isPalletLoading) ||
+    !(dieNumber === undefined || dieNumber === null || typeof dieNumber === 'string') ||
+    !(dieComplexity === undefined || dieComplexity === null || isDieComplexity(dieComplexity)) ||
     !(body.shiftNumber === null || body.shiftNumber === 1 || body.shiftNumber === 2) ||
     !isNullableText(body.notes, 2000) ||
     (body.isSetupOnly === true && body.sheets !== null)
   ) return null;
 
-  return body as unknown as CreateManualProductionRunInput;
+  const parsedInput = body as unknown as CreateManualProductionRunInput;
+  return {
+    ...parsedInput,
+    dieNumber: typeof dieNumber === 'string' ? dieNumber.trim() || null : null,
+    dieComplexity: isDieComplexity(dieComplexity) ? dieComplexity : null,
+    reportedRunCount: !parsedInput.isSetupOnly && parsedInput.sheets !== null && parsedInput.sheets > 0 ? 1 : 0,
+  };
 }
 
 export function registerProductionRunRoutes(

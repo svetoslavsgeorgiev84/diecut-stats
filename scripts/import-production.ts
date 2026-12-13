@@ -7,8 +7,7 @@ import type { Pool } from 'pg';
 import { parseProductionCsv } from '../src/utils/csvParser.ts';
 import { getDatabasePool, closeDatabasePool } from '../server/src/db/withDatabaseRole.ts';
 import { persistRowsInTransaction, type ParsedProductionRow } from '../server/src/repositories/productionRuns.ts';
-import type { AdminImportResult, ImportSummary } from '../server/src/types/api.ts';
-import type { NormalizedProductionRecord, ValidationWarning } from '../src/types/production.ts';
+import type { AdminImportResult, ImportSummary, NormalizedProductionRecord, ValidationWarning } from '../server/src/types/api.ts';
 import { loadProjectEnvFiles } from '../server/src/config/loadEnv.ts';
 import { readLegacyArchive } from './legacyArchive.ts';
 

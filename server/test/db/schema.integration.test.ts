@@ -11,6 +11,8 @@ const expectedMigrations = [
   '004_import_issue_access.sql',
   '005_admin_manual_runs.sql',
   '006_persistent_session_revocation.sql',
+  '007_operator_catalog_and_manual_run_rules.sql',
+  '008_die_tool_parameters.sql',
 ];
 const databaseIntegrationEnabled = Boolean(process.env.TEST_DATABASE_URL);
 
@@ -93,8 +95,32 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL 17 schema integration',
       "SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND tablename = 'production_runs'"
     );
     expect(indexes.rows.map((row) => row.indexname)).toEqual(
-      expect.arrayContaining(['production_runs_date_idx', 'production_runs_machine_date_idx'])
+      expect.arrayContaining([
+        'production_runs_date_idx',
+        'production_runs_machine_date_idx',
+        'idx_production_runs_die_number',
+      ])
     );
+
+    const dieColumns = await pool!.query<{ column_name: string; is_nullable: string }>(
+      `SELECT column_name, is_nullable FROM information_schema.columns
+       WHERE table_schema = 'public' AND table_name = 'production_runs'
+         AND column_name = ANY($1::text[]) ORDER BY column_name`,
+      [['die_complexity', 'die_number']]
+    );
+    expect(dieColumns.rows).toEqual([
+      { column_name: 'die_complexity', is_nullable: 'YES' },
+      { column_name: 'die_number', is_nullable: 'YES' },
+    ]);
+
+    const dieComplexityConstraint = await pool!.query<{ definition: string }>(
+      `SELECT pg_get_constraintdef(oid) AS definition
+       FROM pg_constraint
+       WHERE conrelid = 'public.production_runs'::regclass
+         AND conname = 'production_runs_die_complexity_check'`
+    );
+    expect(dieComplexityConstraint.rows[0]?.definition).toContain('standard');
+    expect(dieComplexityConstraint.rows[0]?.definition).toContain('complex');
   });
 
   it('keeps historically unknown operator, shift, and die indicators nullable with no defaults', async () => {
@@ -131,7 +157,8 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL 17 schema integration',
     expect(policy.rows[0]?.with_check).toContain('source_type');
     expect(policy.rows[0]?.with_check).toContain('manual');
     expect(grants.rows.map((row) => row.column_name)).toEqual(expect.arrayContaining([
-      'process_id', 'machine_id', 'material_id', 'operator_id', 'is_new_die', 'has_pertinax', 'source_type',
+      'process_id', 'machine_id', 'material_id', 'operator_id', 'is_new_die', 'has_pertinax',
+      'die_number', 'die_complexity', 'source_type',
     ]));
   });
 
@@ -176,12 +203,16 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL 17 schema integration',
     );
 
     const operators = await pool!.query<{ code: string; count: string }>(
-      'SELECT code, count(*) OVER (PARTITION BY code)::text AS count FROM public.operators ORDER BY code'
+      'SELECT code, count(*) OVER (PARTITION BY code)::text AS count FROM public.operators WHERE is_active ORDER BY code'
     );
-    expect(operators.rows.map((row) => row.code)).toEqual(
-      expect.arrayContaining(['С.А.', 'А.И.'])
-    );
+    expect(operators.rows.map((row) => row.code)).toEqual(['Г.И.', 'С.Г.']);
     expect(operators.rows.every((row) => Number(row.count) === 1)).toBe(true);
+    const oldOperatorReferences = await pool!.query<{ count: string }>(
+      `SELECT count(*)::text AS count FROM public.production_runs AS run
+       JOIN public.operators AS operator ON operator.id = run.operator_id
+       WHERE operator.code IN ('С.А.', 'А.И.')`
+    );
+    expect(oldOperatorReferences.rows[0]?.count).toBe('0');
   });
 
   it('leaves a second migration run as a no-op', async () => {

@@ -13,10 +13,11 @@ function manualRun(overrides: Partial<ManualProductionRunInput> = {}): ManualPro
   return {
     processId: '11111111-1111-4111-8111-111111111111',
     machineId: '22222222-2222-4222-8222-222222222222',
-    materialId: null,
+    materialId: '33333333-3333-4333-8333-333333333333',
+    dieNumber: null,
+    dieComplexity: null,
     operatorId: null,
     productionDate: '2027-01-03',
-    runNumber: 'RUN-2027-01',
     orderNumber: null,
     sheets: 1200,
     runDurationHours: 1.5,
@@ -72,17 +73,43 @@ describe('admin production mutations', () => {
       headers: { authorization: `Bearer ${admin.body.token}` },
       payload: manualRun({ shiftNumber: 3 as 1 }),
     });
-    const accepted = await app.inject({
+    const manualNumber = await app.inject({
       method: 'POST',
       url: '/api/runs',
       headers: { authorization: `Bearer ${admin.body.token}` },
-      payload: manualRun(),
+      payload: { ...manualRun(), runNumber: 'user-supplied' },
+    });
+    const accepted = await app.inject({
+      method: 'POST',
+      url: '/api/production-runs',
+      headers: { authorization: `Bearer ${admin.body.token}` },
+      payload: manualRun({ reportedRunCount: 0, dieNumber: '  4128  ', dieComplexity: 'complex' }),
+    });
+    const emptyDieNumber = await app.inject({
+      method: 'POST',
+      url: '/api/production-runs',
+      headers: { authorization: `Bearer ${admin.body.token}` },
+      payload: manualRun({ dieNumber: '   ', dieComplexity: undefined }),
+    });
+    const invalidComplexity = await app.inject({
+      method: 'POST',
+      url: '/api/production-runs',
+      headers: { authorization: `Bearer ${admin.body.token}` },
+      payload: { ...manualRun(), dieComplexity: 'blanker' },
     });
 
     expect(invalid.statusCode).toBe(400);
+    expect(manualNumber.statusCode).toBe(400);
     expect(accepted.statusCode).toBe(201);
     expect(accepted.json()).toEqual({ id: 'manual-1' });
-    expect(createProductionRun).toHaveBeenCalledWith(manualRun());
+    expect(emptyDieNumber.statusCode).toBe(201);
+    expect(invalidComplexity.statusCode).toBe(400);
+    expect(createProductionRun).toHaveBeenNthCalledWith(1, manualRun({
+      reportedRunCount: 1,
+      dieNumber: '4128',
+      dieComplexity: 'complex',
+    }));
+    expect(createProductionRun).toHaveBeenNthCalledWith(2, manualRun());
   });
 
   it('accepts CSV uploads through the admin import path and returns warning totals', async () => {

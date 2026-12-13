@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FilterState, NormalizedProductionRecord } from '../types/production';
-import { calculateMetrics, filterRecords } from './metrics';
+import { calculateMetrics, computeDieComplexityStats, filterRecords } from './metrics';
 
 function record(
   id: string,
@@ -24,6 +24,8 @@ function record(
     materialId: 'material-1',
     machine: 'SH-1060SE',
     machineId: 'machine-1',
+    dieNumber: null,
+    dieComplexity: null,
     processId: 'process-1',
     processCode: 'die_cutting',
     processName: 'Щанцоване',
@@ -81,6 +83,18 @@ describe('nullable 2027 technical indicators', () => {
     expect(filterRecords(records, allFilters)).toHaveLength(records.length);
   });
 
+  it('searches by die number without changing guest order-number behavior', () => {
+    const recordsWithDieNumber = [
+      record('die-match', { dieNumber: '4128' }),
+      record('legacy-no-die', { dieNumber: null }),
+    ];
+
+    expect(filterRecords(recordsWithDieNumber, { ...allFilters, searchQuery: '4128' }).map((item) => item.id))
+      .toEqual(['die-match']);
+    expect(filterRecords(recordsWithDieNumber, { ...allFilters, searchQuery: 'ORDER-legacy-no-die' }))
+      .toHaveLength(0);
+  });
+
   it('keeps historical KPI totals while reporting indicator unknowns explicitly', () => {
     const legacy = records.map((item) => ({ ...item, isNewDie: null, hasPertinax: null }));
     const metrics = calculateMetrics(legacy);
@@ -97,5 +111,45 @@ describe('nullable 2027 technical indicators', () => {
       distinctMachineCount: 1,
       distinctProcessCount: 2,
     });
+  });
+
+  it('computes speed and setup statistics dynamically for known die complexity values', () => {
+    const stats = computeDieComplexityStats([
+      record('standard-run', { dieComplexity: 'standard', sheets: 100, runDurationHours: 2 }),
+      record('standard-setup', {
+        dieComplexity: 'standard',
+        sheets: null,
+        isSetupOnly: true,
+        isMySetup: true,
+        reportedDurationHours: 0.5,
+      }),
+      record('complex-run', { dieComplexity: 'complex', sheets: 300, runDurationHours: 3 }),
+      record('complex-setup', {
+        dieComplexity: 'complex',
+        sheets: null,
+        isMySetup: true,
+        runDurationHours: 1,
+        reportedDurationHours: 1.5,
+      }),
+      record('legacy-run', { dieComplexity: null, sheets: 500, runDurationHours: 1 }),
+      record('other-machine', { machine: 'Other', dieComplexity: 'complex' }),
+    ], 'SH-1060SE');
+
+    expect(stats).toEqual([
+      {
+        complexity: 'standard',
+        runCount: 1,
+        weightedSpeedSheetsPerHour: 50,
+        setupCount: 1,
+        averageSetupMinutes: 30,
+      },
+      {
+        complexity: 'complex',
+        runCount: 1,
+        weightedSpeedSheetsPerHour: 100,
+        setupCount: 1,
+        averageSetupMinutes: 30,
+      },
+    ]);
   });
 });

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../src/app';
 import type { UserRole } from '../../../src/types/production';
-import type { ProductionRunFilters, ProductionRunListResult } from '../../src/types/api';
+import type { GuestProductionRunDto, ProductionRunFilters, ProductionRunListResult } from '../../src/types/api';
 import { makeApiConfig, makeDependencies, makeImportSummary, login } from '../helpers';
 
 const apps: Array<{ close: () => Promise<void> }> = [];
@@ -67,8 +67,10 @@ describe('production run and catalog routes', () => {
     expect(guestResponse.statusCode).toBe(200);
     expect(guestResponse.json()).toMatchObject({ records: [{ id: 'run-1', sheets: 10, orderNumber: null }] });
     expect(guestResponse.json().records[0]).toHaveProperty('orderNumber', null);
+    expect(guestResponse.json().records[0]).toMatchObject({ dieNumber: '4128', dieComplexity: 'complex' });
     expect(JSON.stringify(guestResponse.json())).not.toContain('ORDER-SECRET');
     expect(adminResponse.json().records[0]).toHaveProperty('orderNumber', 'ORDER-SECRET');
+    expect(adminResponse.json().records[0]).toMatchObject({ dieNumber: '4128', dieComplexity: 'complex' });
     expect(listProductionRuns).toHaveBeenNthCalledWith(1, expect.objectContaining({ startDate: '2026-03-01', isNewDie: false, search: 'run' }), 'guest');
     expect(listProductionRuns).toHaveBeenNthCalledWith(2, expect.any(Object), 'admin');
   });
@@ -193,7 +195,7 @@ describe('production run and catalog routes', () => {
   });
 });
 
-function runDto() {
+function runDto(): GuestProductionRunDto {
   return {
     id: 'run-1',
     rowNumber: 1,
@@ -206,6 +208,8 @@ function runDto() {
     processName: 'Die cutting',
     machineId: 'machine-1',
     materialId: null,
+    dieNumber: '4128',
+    dieComplexity: 'complex',
     operatorId: null,
     sheets: 10,
     runDurationHours: 1,

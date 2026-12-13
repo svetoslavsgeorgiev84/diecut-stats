@@ -6,6 +6,11 @@ describe('page hash routing', () => {
     expect(resolvePageFromHash('#/data')).toEqual({ page: 'data', needsRedirect: false });
   });
 
+  it('allows admins into entry and redirects guests away from it', () => {
+    expect(resolvePageFromHash('#/entry', 'admin')).toEqual({ page: 'entry', needsRedirect: false });
+    expect(resolvePageFromHash('#/entry', 'guest')).toEqual({ page: 'analytics', needsRedirect: true });
+  });
+
   it('redirects an unknown hash to analytics', () => {
     expect(resolvePageFromHash('#/missing')).toEqual({ page: 'analytics', needsRedirect: true });
   });

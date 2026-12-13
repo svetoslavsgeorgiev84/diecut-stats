@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { TRANSLATIONS } from '../i18n/translations';
 import { Header } from './Header';
 
-function renderHeader(role: 'guest' | 'admin') {
+function renderHeader(role: 'guest' | 'admin', activePage: 'data' | 'entry' = 'data') {
   return renderToStaticMarkup(
     <Header
       locale="bg"
-      activePage="data"
+      activePage={activePage}
       onLocaleChange={() => undefined}
       t={TRANSLATIONS.bg}
       role={role}
@@ -27,5 +27,15 @@ describe('navigation access', () => {
 
   it('shows the data tab to admins', () => {
     expect(renderHeader('admin')).toContain('href="#/data"');
+  });
+
+  it('shows entry only to admins', () => {
+    const guestMarkup = renderHeader('guest', 'entry');
+    const adminMarkup = renderHeader('admin', 'entry');
+
+    expect(guestMarkup).not.toContain('href="#/entry"');
+    expect(adminMarkup).toContain('href="#/entry"');
+    expect(adminMarkup).toContain(TRANSLATIONS.bg.navEntry);
+    expect(adminMarkup).toContain(TRANSLATIONS.bg.appSubtitleEntry);
   });
 });

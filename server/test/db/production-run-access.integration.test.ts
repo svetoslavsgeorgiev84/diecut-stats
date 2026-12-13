@@ -95,10 +95,11 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL guest/admin access inte
     const inserted = await pool.query<{ id: string }>(
       `INSERT INTO public.production_runs (
          process_id, machine_id, production_date, raw_date, run_number, order_number,
+         die_number, die_complexity,
          sheets, run_duration_hours, reported_duration_hours, items_per_sheet,
          is_setup_only, source_type
        ) VALUES ($1, $2, DATE '2026-03-16', '16.03.2026', 'ACCESS-TEST', 'ADMIN-ONLY-ORDER',
-         1200, 1, 1.25, 4, false, 'manual')
+         '4128', 'complex', 1200, 1, 1.25, 4, false, 'manual')
        RETURNING id`,
       [dieCutting.process_id, dieCutting.machine_id]
     );
@@ -125,6 +126,8 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL guest/admin access inte
 
     expect(result.rows).toHaveLength(1);
     expect(result.rows[0]?.run).toHaveProperty('sheets', 1200);
+    expect(result.rows[0]?.run).toHaveProperty('die_number', '4128');
+    expect(result.rows[0]?.run).toHaveProperty('die_complexity', 'complex');
     expect(result.rows[0]?.run).not.toHaveProperty('order_number');
   });
 
@@ -143,14 +146,16 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL guest/admin access inte
     const result = await withDatabaseRole(
       'admin',
       (client) =>
-        client.query<{ order_number: string | null }>(
-          'SELECT order_number FROM public.admin_production_runs WHERE id = $1',
+          client.query<{ order_number: string | null; die_number: string | null; die_complexity: string | null }>(
+          'SELECT order_number, die_number, die_complexity FROM public.admin_production_runs WHERE id = $1',
           [productionRunId]
         ),
       pool!
     );
 
     expect(result.rows[0]?.order_number).toBe('ADMIN-ONLY-ORDER');
+    expect(result.rows[0]?.die_number).toBe('4128');
+    expect(result.rows[0]?.die_complexity).toBe('complex');
   });
 
   it('resets role state between transactions on a one-connection pool', async () => {

@@ -1,8 +1,7 @@
 import type { Pool, PoolClient } from 'pg';
-import type { ManualProductionRunInput, NormalizedProductionRecord, ValidationWarning } from '../../../src/types/production';
 import { getDatabasePool, withDatabaseRole } from '../db/withDatabaseRole.ts';
 import { mapProductionRunRow, type ProductionRunRow } from '../mappers/productionRunDto.ts';
-import type { ProductionRunFilters, ProductionRunListResult } from '../types/api.ts';
+import type { ManualProductionRunInput, NormalizedProductionRecord, ProductionRunFilters, ProductionRunListResult, ValidationWarning } from '../types/api.ts';
 
 export interface ParsedProductionRow {
   readonly record: NormalizedProductionRecord;
@@ -49,6 +48,7 @@ function buildFilterSql(filters: ProductionRunFilters, role: 'guest' | 'admin'):
     const orderSearch = role === 'admin' ? ` OR position(${term} in lower(coalesce(r.order_number, ''))) > 0` : '';
     conditions.push(`(
       position(${term} in lower(coalesce(r.run_number, ''))) > 0
+      OR position(${term} in lower(coalesce(r.die_number, ''))) > 0
       OR position(${term} in lower(coalesce(machine.name, ''))) > 0
       OR position(${term} in lower(coalesce(material.name, ''))) > 0
       OR position(${term} in lower(coalesce(process.name, ''))) > 0${orderSearch}
@@ -105,6 +105,8 @@ export async function listProductionRuns(
               process.name AS process_name,
               r.machine_id::text AS machine_id,
               r.material_id::text AS material_id,
+              r.die_number,
+              r.die_complexity,
               r.operator_id::text AS operator_id,
               ${role === 'admin' ? 'r.order_number' : 'NULL::text'} AS order_number,
               r.sheets,
@@ -285,16 +287,25 @@ export async function createManualProductionRun(
   poolOverride?: Pool
 ): Promise<{ readonly id: string }> {
   return withDatabaseRole('admin', async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock($1)', [1145324373]);
+    const derivedRunCount = !input.isSetupOnly && input.sheets !== null && input.sheets > 0 ? 1 : 0;
     const result = await client.query<{ id: string }>(
-      `INSERT INTO public.production_runs (
+      `WITH next_run_number AS MATERIALIZED (
+         SELECT (COALESCE(MAX(run_number::numeric), 0) + 1)::text AS value
+         FROM public.production_runs
+         WHERE run_number ~ '^[0-9]+$'
+       )
+       INSERT INTO public.production_runs (
          process_id, machine_id, operator_id, material_id, production_date, raw_date, run_number,
+         die_number, die_complexity,
          reported_run_count, order_number, sheets, run_duration_hours, reported_duration_hours,
          items_per_sheet, is_setup_only, is_new_die, has_pertinax, is_my_setup, has_waste,
          is_laminate, is_pallet_loading, shift_number, source_type, notes
-       ) VALUES (
-         $1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::date, $5, $6, $7, $8, $9, $10, $11,
-         $12, $13, $14, $15, $16, $17, $18, $19, $20, 'manual', $21
        )
+       SELECT
+         $1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::date, $5, next_run_number.value,
+         $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, 'manual', $22
+       FROM next_run_number
        RETURNING id::text AS id`,
       [
         input.processId,
@@ -302,8 +313,9 @@ export async function createManualProductionRun(
         input.operatorId,
         input.materialId,
         input.productionDate,
-        input.runNumber,
-        input.reportedRunCount,
+        input.dieNumber?.trim() || null,
+        input.dieComplexity ?? null,
+        derivedRunCount,
         input.orderNumber,
         input.sheets,
         input.runDurationHours,

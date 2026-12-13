@@ -1,8 +1,11 @@
 export type Locale = 'bg' | 'en';
 
-export type AppPage = 'analytics' | 'planning' | 'data';
+export type AppPage = 'analytics' | 'planning' | 'data' | 'entry';
 
 export type UserRole = 'guest' | 'admin';
+
+export const DIE_COMPLEXITY_OPTIONS = ['standard', 'complex'] as const;
+export type DieComplexity = (typeof DIE_COMPLEXITY_OPTIONS)[number];
 
 export interface AuthSession {
   readonly token: string;
@@ -67,6 +70,8 @@ export interface NormalizedProductionRecord {
   readonly materialId: string | null;
   readonly machine: string | null;
   readonly machineId: string | null;
+  readonly dieNumber: string | null;
+  readonly dieComplexity: DieComplexity | null;
   readonly processId: string | null;
   readonly processCode: string | null;
   readonly processName: string | null;
@@ -94,6 +99,7 @@ export interface PlanningInput {
   readonly jobName: string;
   readonly machine: string;
   readonly material: string;
+  readonly dieComplexity: DieComplexity;
   readonly sheets: number;
   readonly itemsPerSheet: number | null;
   readonly toolType: DieToolType;
@@ -211,16 +217,17 @@ export interface AggregatedMetrics {
 export interface ManualProductionRunInput {
   readonly processId: string;
   readonly machineId: string;
-  readonly materialId: string | null;
+  readonly materialId: string;
+  readonly dieNumber?: string | null;
+  readonly dieComplexity?: DieComplexity | null;
   readonly operatorId: string | null;
   readonly productionDate: string;
-  readonly runNumber: string | null;
   readonly orderNumber: string | null;
   readonly sheets: number | null;
   readonly runDurationHours: number | null;
   readonly reportedDurationHours: number | null;
   readonly itemsPerSheet: number | null;
-  readonly reportedRunCount: number | null;
+  readonly reportedRunCount: 0 | 1;
   readonly isSetupOnly: boolean;
   readonly isNewDie: boolean | null;
   readonly hasPertinax: boolean | null;
@@ -255,6 +262,14 @@ export interface MachineSetupPoint {
   readonly totalSetupHours: number;
   readonly averageSetupMinutes: number | null;
   readonly setupToRunRatioPercent: number | null;
+}
+
+export interface DieComplexityStats {
+  readonly complexity: DieComplexity;
+  readonly runCount: number;
+  readonly weightedSpeedSheetsPerHour: number | null;
+  readonly setupCount: number;
+  readonly averageSetupMinutes: number | null;
 }
 
 export type SpeedFactorKey = 'palletLoading' | 'laminate' | 'waste';

@@ -139,10 +139,11 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL production-run reposito
     const input: ManualProductionRunInput = {
       processId,
       machineId,
-      materialId: null,
+      materialId,
+      dieNumber: '  4128 ',
+      dieComplexity: 'complex',
       operatorId: null,
       productionDate: '2027-01-03',
-      runNumber: 'RUN-MANUAL-REPO-TEST',
       orderNumber: 'REPO-MANUAL-ORDER',
       sheets: 1200,
       runDurationHours: 1.5,
@@ -166,16 +167,24 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL production-run reposito
     }, pool!)).rejects.toThrow();
     const created = await createManualProductionRun(input, pool!);
     manualRunId = created.id;
-    const result = await listProductionRuns({ search: input.runNumber! }, 'admin', pool!);
+    const result = await listProductionRuns({ search: input.orderNumber! }, 'admin', pool!);
+    const generatedRun = await pool!.query<{ run_number: string; reported_run_count: number }>(
+      'SELECT run_number, reported_run_count FROM public.production_runs WHERE id = $1',
+      [created.id]
+    );
 
     expect(result.records).toHaveLength(1);
+    expect(generatedRun.rows[0]?.run_number).toMatch(/^\d+$/);
+    expect(Number(generatedRun.rows[0]?.reported_run_count)).toBe(1);
     expect(result.records[0]).toMatchObject({
       id: created.id,
       orderNumber: input.orderNumber,
       processId,
       machineId,
-      materialId: null,
+      materialId,
       operatorId: null,
+      dieNumber: '4128',
+      dieComplexity: 'complex',
       isNewDie: true,
       hasPertinax: false,
       shiftNumber: null,
@@ -186,12 +195,16 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL production-run reposito
   it('returns null order numbers to guests and excludes them from guest searches', async () => {
     const guest = await listProductionRuns({ search: 'run-alpha' }, 'guest', pool!);
     const admin = await listProductionRuns({ search: 'run-alpha' }, 'admin', pool!);
+    const guestDieSearch = await listProductionRuns({ search: '4128' }, 'guest', pool!);
+    const adminDieSearch = await listProductionRuns({ search: '4128' }, 'admin', pool!);
     const guestOrderSearch = await listProductionRuns({ search: 'REPO-ORDER-ALPHA' }, 'guest', pool!);
     const adminOrderSearch = await listProductionRuns({ search: 'REPO-ORDER-ALPHA' }, 'admin', pool!);
 
     expect(guest.records[0]).toHaveProperty('orderNumber', null);
     expect(JSON.stringify(guest.records)).not.toContain('REPO-ORDER-ALPHA');
     expect(admin.records[0]).toHaveProperty('orderNumber', 'REPO-ORDER-ALPHA');
+    expect(guestDieSearch.records.map((record) => record.dieNumber)).toContain('4128');
+    expect(adminDieSearch.records.map((record) => record.dieNumber)).toContain('4128');
     expect(guestOrderSearch.records).toHaveLength(0);
     expect(adminOrderSearch.records.map((record) => record.runNumberRaw)).toEqual(['RUN-ALPHA']);
   });
@@ -205,6 +218,7 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL production-run reposito
     ]));
     expect(catalogs.materials.map((material) => material.id)).toContain(materialId);
     expect(catalogs.operators.every((operator) => !('pin' in operator))).toBe(true);
+    expect(catalogs.operators.map((operator) => operator.displayName)).toEqual(['Г.И.', 'С.Г.']);
   });
 
   it('inserts parsed records while preserving nullable historical values', async () => {
@@ -290,6 +304,8 @@ function parsedRow(
     materialId: null,
     machine: 'SH-1060SE',
     machineId: null,
+    dieNumber: null,
+    dieComplexity: null,
     processId: null,
     processCode: null,
     processName: null,
