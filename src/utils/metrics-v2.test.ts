@@ -53,6 +53,8 @@ const allFilters: FilterState = {
   machine: '',
   material: '',
   processId: '',
+  operator: '',
+  shift: '',
   newDieOnly: false,
   pertinaxOnly: false,
   searchQuery: '',
@@ -77,6 +79,28 @@ describe('nullable 2027 technical indicators', () => {
     expect(filterRecords(records, { ...allFilters, processId: 'process-2' }).map((item) => item.id))
       .toEqual(['legacy-unknown']);
     expect(filterRecords(records, allFilters)).toHaveLength(records.length);
+  });
+
+  it('filters by operator and first or second shift, including when combined', () => {
+    const operatorShiftRecords = [
+      record('sg-shift-1', { operator: 'С.Г.', shiftNumber: 1 }),
+      record('sg-shift-2', { operator: 'С.Г.', shiftNumber: 2 }),
+      record('gi-shift-1', { operator: 'Г.И.', shiftNumber: 1 }),
+      record('gi-unknown-shift', { operator: 'Г.И.', shiftNumber: null }),
+    ];
+
+    expect(filterRecords(operatorShiftRecords, { ...allFilters, operator: 'С.Г.' }).map((item) => item.id))
+      .toEqual(['sg-shift-1', 'sg-shift-2']);
+    expect(filterRecords(operatorShiftRecords, { ...allFilters, shift: '1' }).map((item) => item.id))
+      .toEqual(['sg-shift-1', 'gi-shift-1']);
+    expect(filterRecords(operatorShiftRecords, { ...allFilters, shift: '2' }).map((item) => item.id))
+      .toEqual(['sg-shift-2']);
+    expect(filterRecords(operatorShiftRecords, {
+      ...allFilters,
+      operator: 'Г.И.',
+      shift: '1',
+    }).map((item) => item.id)).toEqual(['gi-shift-1']);
+    expect(filterRecords(operatorShiftRecords, allFilters)).toHaveLength(4);
   });
 
   it('searches by die number without changing guest order-number behavior', () => {

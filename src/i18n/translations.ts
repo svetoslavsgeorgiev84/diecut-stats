@@ -43,11 +43,17 @@ export interface TranslationDictionary {
   readonly filterMachine: string;
   readonly filterMaterial: string;
   readonly filterProcess: string;
+  readonly filterOperator: string;
+  readonly filterShift: string;
   readonly filterNewDie: string;
   readonly filterPertinax: string;
   readonly allMachines: string;
   readonly allMaterials: string;
   readonly allProcesses: string;
+  readonly allOperators: string;
+  readonly allShifts: string;
+  readonly shift1: string;
+  readonly shift2: string;
   readonly allNewDieStates: string;
   readonly allPertinaxStates: string;
   readonly indicatorTrue: string;
@@ -326,11 +332,17 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     filterMachine: 'Машина',
     filterMaterial: 'Материал',
     filterProcess: 'Процес',
+    filterOperator: 'Оператор',
+    filterShift: 'Смяна',
     filterNewDie: 'Нова щанца',
     filterPertinax: 'Пертинакс',
     allMachines: 'Всички машини',
     allMaterials: 'Всички материали',
     allProcesses: 'Всички процеси',
+    allOperators: 'Всички оператори',
+    allShifts: 'Всички смени',
+    shift1: '1-ва смяна',
+    shift2: '2-ра смяна',
     allNewDieStates: 'Всички щанци',
     allPertinaxStates: 'Всички стойности',
     indicatorTrue: 'Да',
@@ -644,11 +656,17 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     filterMachine: 'Machine',
     filterMaterial: 'Material',
     filterProcess: 'Process',
+    filterOperator: 'Operator',
+    filterShift: 'Shift',
     filterNewDie: 'New die',
     filterPertinax: 'Pertinax',
     allMachines: 'All machines',
     allMaterials: 'All materials',
     allProcesses: 'All processes',
+    allOperators: 'All operators',
+    allShifts: 'All shifts',
+    shift1: 'Shift 1',
+    shift2: 'Shift 2',
     allNewDieStates: 'All die states',
     allPertinaxStates: 'All values',
     indicatorTrue: 'Yes',

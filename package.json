@@ -13,6 +13,7 @@
     "test": "vitest run",
     "db:migrate": "node --experimental-strip-types server/src/db/migrate.ts",
     "db:import": "node --experimental-strip-types scripts/import-production.ts",
+    "db:backfill-shifts": "node --experimental-strip-types scripts/backfill-operator-shifts.ts",
     "start:api": "node --experimental-strip-types server/src/index.ts",
     "typecheck:server": "tsc --project server/tsconfig.json"
   },

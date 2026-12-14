@@ -1,4 +1,4 @@
-import type { FilterState, Locale } from '../types/production';
+import type { FilterState, Locale, NormalizedProductionRecord } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
 import { formatDate, formatInteger } from '../i18n/formatters';
 import { sortMaterialsByWeight } from '../utils/metrics';
@@ -23,6 +23,7 @@ interface FilterBarProps {
   readonly availableMachines: readonly string[];
   readonly availableMaterials: readonly string[];
   readonly availableProcesses: readonly { readonly id: string; readonly name: string }[];
+  readonly records: readonly NormalizedProductionRecord[];
   readonly minDateIso: string | null;
   readonly maxDateIso: string | null;
   readonly totalRows: number;
@@ -38,6 +39,7 @@ export function FilterBar({
   availableMachines,
   availableMaterials,
   availableProcesses,
+  records,
   minDateIso,
   maxDateIso,
   totalRows,
@@ -61,6 +63,8 @@ export function FilterBar({
     filters.machine !== '' ||
     filters.material !== '' ||
     filters.processId !== '' ||
+    filters.operator !== '' ||
+    filters.shift !== '' ||
     filters.newDieOnly ||
     filters.pertinaxOnly ||
     filters.searchQuery !== '';
@@ -68,6 +72,18 @@ export function FilterBar({
     ? ['SH-1060SE', ...availableMachines.filter((machine) => machine !== 'SH-1060SE')]
     : availableMachines;
   const orderedMaterials = sortMaterialsByWeight(availableMaterials);
+  const operatorPriority = (operator: string): number => {
+    if (operator === 'С.Г.') return 0;
+    if (operator === 'Г.И.') return 1;
+    return 2;
+  };
+  const availableOperators = [...new Set(
+    records
+      .map((record) => record.operator)
+      .filter((operator): operator is string => operator !== null && operator.trim() !== '')
+  )].sort((left, right) =>
+    operatorPriority(left) - operatorPriority(right) || left.localeCompare(right, 'bg')
+  );
   const formattedDateRange =
     minDateIso !== null && maxDateIso !== null
       ? `${formatDate(new Date(`${minDateIso}T00:00:00`), locale)} – ${formatDate(
@@ -213,6 +229,35 @@ export function FilterBar({
                 {material}
               </option>
             ))}
+          </select>
+        </label>
+
+        <label className="filter-field">
+          <span className="filter-label">{t.filterOperator}</span>
+          <select
+            className="filter-input"
+            value={filters.operator}
+            onChange={(event) => onChange({ ...filters, operator: event.target.value })}
+          >
+            <option value="">{t.allOperators}</option>
+            {availableOperators.map((operator) => (
+              <option key={operator} value={operator}>
+                {operator}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="filter-field">
+          <span className="filter-label">{t.filterShift}</span>
+          <select
+            className="filter-input"
+            value={filters.shift}
+            onChange={(event) => onChange({ ...filters, shift: event.target.value as FilterState['shift'] })}
+          >
+            <option value="">{t.allShifts}</option>
+            <option value="1">{t.shift1}</option>
+            <option value="2">{t.shift2}</option>
           </select>
         </label>
 

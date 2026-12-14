@@ -485,6 +485,7 @@ export default function App() {
                 availableMachines={loadState.dataset.availableMachines}
                 availableMaterials={loadState.dataset.availableMaterials}
                 availableProcesses={loadState.dataset.availableProcesses}
+                records={loadState.dataset.records}
                 minDateIso={loadState.dataset.minDateIso}
                 maxDateIso={loadState.dataset.maxDateIso}
                 totalRows={loadState.dataset.totalDataRows}
@@ -520,6 +521,7 @@ export default function App() {
                 availableMachines={loadState.dataset.availableMachines}
                 availableMaterials={loadState.dataset.availableMaterials}
                 availableProcesses={loadState.dataset.availableProcesses}
+                records={loadState.dataset.records}
                 minDateIso={loadState.dataset.minDateIso}
                 maxDateIso={loadState.dataset.maxDateIso}
                 totalRows={loadState.dataset.totalDataRows}

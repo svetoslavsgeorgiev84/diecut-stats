@@ -7,6 +7,8 @@ export function createDefaultFilters(minDateIso: string | null, maxDateIso: stri
     machine: '',
     material: '',
     processId: '',
+    operator: '',
+    shift: '',
     newDieOnly: false,
     pertinaxOnly: false,
     searchQuery: '',

@@ -181,6 +181,8 @@ export interface FilterState {
   readonly machine: string;
   readonly material: string;
   readonly processId: string;
+  readonly operator: string;
+  readonly shift: '' | '1' | '2';
   readonly newDieOnly: boolean;
   readonly pertinaxOnly: boolean;
   readonly searchQuery: string;

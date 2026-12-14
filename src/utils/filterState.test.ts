@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FilterState } from '../types/production';
-import { filtersAfterApiLoad } from './filterState';
+import { createDefaultFilters, filtersAfterApiLoad } from './filterState';
 
 const selectedFilters: FilterState = {
   startDate: '2027-01-03',
@@ -8,6 +8,8 @@ const selectedFilters: FilterState = {
   machine: 'SH-1060SE',
   material: 'Board',
   processId: 'process-1',
+  operator: 'С.Г.',
+  shift: '2',
   newDieOnly: true,
   pertinaxOnly: true,
   searchQuery: 'RUN-42',
@@ -25,9 +27,15 @@ describe('filters after API dataset loading', () => {
       machine: '',
       material: '',
       processId: '',
+      operator: '',
+      shift: '',
       newDieOnly: false,
       pertinaxOnly: false,
       searchQuery: '',
     });
+  });
+
+  it('resets the operator and shift filters to all values by default', () => {
+    expect(createDefaultFilters(null, null)).toMatchObject({ operator: '', shift: '' });
   });
 });

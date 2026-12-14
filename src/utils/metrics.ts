@@ -268,6 +268,8 @@ export function filterRecords(
     }
 
     if (filters.processId && rec.processId !== filters.processId) return false;
+    if (filters.operator !== '' && rec.operator !== filters.operator) return false;
+    if (filters.shift !== '' && rec.shiftNumber !== Number(filters.shift)) return false;
     if (filters.newDieOnly && rec.isNewDie !== true) return false;
     if (filters.pertinaxOnly && rec.hasPertinax !== true) return false;
 
