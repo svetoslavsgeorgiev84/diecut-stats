@@ -1,10 +1,12 @@
-# DieCut Stats v2.3.0
+# DieCut Stats v2.4
 
 An internal application for analyzing die-cutting production and planning work. The stack includes a React 19 client, a Fastify API, and PostgreSQL 17.
 
-## DieCut Stats v2.3 highlights
+## Key Features (v2.4)
 
-- **Admin entry and CSV import:** The separate admin module at `#/entry` supports manual production entry and CSV imports. Duration fields use `HH:MM` clock inputs, run numbers are assigned automatically when a record is saved, and the active operator catalog contains `С.Г.` and `Г.И.`.
+- **Redesigned Admin Entry Module (`#/entry`):** The form is organized into Basic Details, Quantities & Times, and Technical Parameters & Setup. Its date picker uses the localized format (`DD.MM.YYYY` in Bulgarian) while retaining the ISO `YYYY-MM-DD` value. A live header preview shows total pieces and weighted speed in sheets per hour, and all seven indicators use interactive chip toggles. `Order #` now follows Date, with `С.Г.` ordered before `Г.И.`. Hour input accepts two digits before moving focus and pads a single digit on blur; minutes clamp to `00–59`. Non-empty Sheets and Items per Sheet values must be positive integers. CSV import remains available to admins, and run numbers are assigned automatically when records are saved.
+- **Unified Checkbox Filters & Data Table (`#/data`):** `New Die` and `Pertinax` are boolean checkbox filters placed after the dropdown selects. Table indicators show `✓` / `—` while preserving nullable historical records. The empty-state notice is left-aligned outside the horizontally scrollable table. Materials are weight-ordered from Paper through Laminated Chipboard, including Kraft Board and corrugated board types, across dropdowns and server catalogs.
+- **Analytics & Planning Refinements (`#/analytics`, `#/planning`):** The SH-1060SE Factor Impact on Speed chart requires at least 10 production runs in each group. Die-Cut Sheets by Material sorts by sheet count descending. Indicator KPI cards use middle-dot (`·`) separators, and Planning uses a 70% / 30% desktop split.
 - **Die tool parameters:** `Die #` and an extensible `Complexity` level (`Standard` / `Complex`) are stored in the database, shown in the data table, included in SH-1060SE complexity analysis, and used by the planning engine.
 - **Node.js native ESM:** Server API types are isolated under `server/src`, so the backend does not need runtime imports from client-side type modules.
 

@@ -4,7 +4,7 @@ import { TRANSLATIONS } from '../i18n/translations';
 import {
   ClockTimeInput,
   formatClockSegmentOnBlur,
-  normalizeClockHours,
+  normalizeClockHoursInput,
   normalizeClockMinutes,
   parseClockDuration,
 } from './ClockTimeInput';
@@ -40,10 +40,16 @@ describe('ClockTimeInput', () => {
     expect(parseClockDuration('1:60')).toBeUndefined();
   });
 
-  it('keeps hours unpadded while typing and pads them only on blur', () => {
-    expect(normalizeClockHours('11')).toBe('11');
-    expect(normalizeClockHours('1')).toBe('1');
-    expect(formatClockSegmentOnBlur('1')).toBe('01');
+  it('keeps sequentially typed hour digits and pads a single digit only on blur', () => {
+    const firstDigit = normalizeClockHoursInput('1');
+
+    expect(firstDigit).toEqual({ digits: '1', shouldFocusMinutes: false });
+    expect(normalizeClockHoursInput(`${firstDigit.digits}0`)).toEqual({
+      digits: '10',
+      shouldFocusMinutes: true,
+    });
+    expect(normalizeClockHoursInput(`${firstDigit.digits}1`).digits).toBe('11');
+    expect(formatClockSegmentOnBlur(firstDigit.digits)).toBe('01');
     expect(formatClockSegmentOnBlur('11')).toBe('11');
     expect(formatClockSegmentOnBlur('')).toBe('');
   });

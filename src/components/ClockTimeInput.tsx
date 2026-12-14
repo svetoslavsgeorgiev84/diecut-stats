@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 
 interface ClockTimeInputProps {
@@ -28,6 +28,14 @@ function joinClockValue(hours: string, minutes: string): string {
 
 export function normalizeClockHours(value: string): string {
   return value.replace(/\D/g, '').slice(0, 2);
+}
+
+export function normalizeClockHoursInput(value: string): {
+  readonly digits: string;
+  readonly shouldFocusMinutes: boolean;
+} {
+  const digits = normalizeClockHours(value);
+  return { digits, shouldFocusMinutes: digits.length === 2 };
 }
 
 export function normalizeClockMinutes(value: string): string {
@@ -64,8 +72,15 @@ export function ClockTimeInput({
 }: ClockTimeInputProps) {
   const hoursInput = useRef<HTMLInputElement>(null);
   const minutesInput = useRef<HTMLInputElement>(null);
+  const focusMinutesAfterHoursChange = useRef(false);
   const { hours, minutes } = splitClockValue(value);
   const minutesAreValid = minutes === '' || (/^\d{1,2}$/.test(minutes) && Number(minutes) <= 59);
+
+  useEffect(() => {
+    if (!focusMinutesAfterHoursChange.current) return;
+    focusMinutesAfterHoursChange.current = false;
+    minutesInput.current?.focus();
+  }, [hours]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>, field: 'hours' | 'minutes') => {
     if ((event.key === ':' || event.key === 'ArrowRight') && field === 'hours') {
@@ -80,16 +95,20 @@ export function ClockTimeInput({
     }
   };
 
-  const handleBlur = () => {
+  const handleHoursBlur = () => {
     const paddedHours = formatClockSegmentOnBlur(hours);
+    onChange(joinClockValue(paddedHours, minutes));
+  };
+
+  const handleMinutesBlur = () => {
     const paddedMinutes = formatClockSegmentOnBlur(normalizeClockMinutes(minutes));
-    onChange(joinClockValue(paddedHours, paddedMinutes));
+    onChange(joinClockValue(hours, paddedMinutes));
   };
 
   const handleHoursChange = (nextValue: string) => {
-    const digits = normalizeClockHours(nextValue);
+    const { digits, shouldFocusMinutes } = normalizeClockHoursInput(nextValue);
+    focusMinutesAfterHoursChange.current = shouldFocusMinutes && digits !== hours;
     onChange(joinClockValue(digits, minutes));
-    if (digits.length === 2) minutesInput.current?.focus();
   };
 
   const handleMinutesChange = (nextValue: string) => {
@@ -112,7 +131,7 @@ export function ClockTimeInput({
         value={hours}
         onChange={(event) => handleHoursChange(event.target.value)}
         onKeyDown={(event) => handleKeyDown(event, 'hours')}
-        onBlur={handleBlur}
+        onBlur={handleHoursBlur}
       />
       <span className="clock-time-separator" aria-hidden="true">:</span>
       <input
@@ -129,7 +148,7 @@ export function ClockTimeInput({
         value={minutes}
         onChange={(event) => handleMinutesChange(event.target.value)}
         onKeyDown={(event) => handleKeyDown(event, 'minutes')}
-        onBlur={handleBlur}
+        onBlur={handleMinutesBlur}
       />
     </div>
   );

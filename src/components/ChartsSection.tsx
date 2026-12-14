@@ -424,6 +424,13 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
     () => sortMaterialBucketsForChart(materialBuckets),
     [materialBuckets]
   );
+  const materialsBySheetCount = useMemo(
+    () =>
+      [...activeMaterials].sort(
+        (a, b) => b.sheets - a.sheets || a.label.localeCompare(b.label, 'bg')
+      ),
+    [activeMaterials]
+  );
   const setupMonthlyPoints: readonly MonthlySetupPoint[] =
     aggregatedMetrics.monthlySetupPoints;
   const setupMachinePoints: readonly MachineSetupPoint[] =
@@ -732,11 +739,11 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
 
   const sheetsByMaterialData: ChartData<'bar', number[], string> = useMemo(
     () => ({
-      labels: activeMaterials.map((m) => m.label),
+      labels: materialsBySheetCount.map((m) => m.label),
       datasets: [
         {
           label: t.axisSheets,
-          data: activeMaterials.map((m) => m.sheets),
+          data: materialsBySheetCount.map((m) => m.sheets),
           backgroundColor: 'rgba(30, 58, 95, 0.88)',
           borderColor: '#1E3A5F',
           borderWidth: 1,
@@ -744,7 +751,7 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
         },
       ],
     }),
-    [activeMaterials, t.axisSheets]
+    [materialsBySheetCount, t.axisSheets]
   );
 
   const sheetsByMaterialOptions: ChartOptions<'bar'> = useMemo(

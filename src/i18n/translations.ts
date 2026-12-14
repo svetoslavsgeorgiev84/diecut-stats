@@ -218,6 +218,7 @@ export interface TranslationDictionary {
   readonly importDuplicate: string;
   readonly importUploadError: string;
   readonly manualRunTitle: string;
+  readonly manualRunDate: string;
   readonly manualRunSubmit: string;
   readonly manualRunSaving: string;
   readonly manualRunSaved: string;
@@ -229,6 +230,12 @@ export interface TranslationDictionary {
   readonly manualRunNotSpecified: string;
   readonly manualRunReset: string;
   readonly manualRunNotesPlaceholder: string;
+  readonly entrySectionBasic: string;
+  readonly entrySectionQuantities: string;
+  readonly entrySectionTechnical: string;
+  readonly entryPreviewTotal: string;
+  readonly entryPreviewItemsUnit: string;
+  readonly entryPreviewSpeedUnit: string;
   readonly clockHoursPlaceholder: string;
   readonly clockMinutesPlaceholder: string;
   readonly clockHoursLabel: string;
@@ -477,6 +484,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     importDuplicate: 'Този файл вече е импортиран.',
     importUploadError: 'CSV файлът не можа да бъде импортиран. Проверете формата и опитайте отново.',
     manualRunTitle: 'Ръчно въвеждане на тираж',
+    manualRunDate: 'Дата',
     manualRunSubmit: 'Запиши тиража',
     manualRunSaving: 'Записване…',
     manualRunSaved: 'Тиражът е записан.',
@@ -488,6 +496,12 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     manualRunNotSpecified: '— Не е посочено —',
     manualRunReset: 'Изчисти формата',
     manualRunNotesPlaceholder: 'Опционално: особености по тиража или причини за забавяне',
+    entrySectionBasic: 'Основни данни',
+    entrySectionQuantities: 'Количества и времена',
+    entrySectionTechnical: 'Технологични параметри и настройка',
+    entryPreviewTotal: 'Общо',
+    entryPreviewItemsUnit: 'изд.',
+    entryPreviewSpeedUnit: 'л/ч',
     clockHoursPlaceholder: 'ЧЧ',
     clockMinutesPlaceholder: 'ММ',
     clockHoursLabel: 'Часове',
@@ -508,7 +522,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Непосочено)',
     timeDisclaimerNote:
       'Забележка: „Тиражно време“ и „Отчетно време“ са отделни показатели в отчета; разликата между тях не се тълкува автоматично като престой.',
-    footerNoticePrefix: 'DieCut Stats v2.3 — Разработено от ',
+    footerNoticePrefix: 'DieCut Stats v2.4 — Разработено от ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Тиражи №',
@@ -771,6 +785,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     importDuplicate: 'This file was already imported.',
     importUploadError: 'The CSV file could not be imported. Check the file format and try again.',
     manualRunTitle: 'Enter a production run',
+    manualRunDate: 'Date',
     manualRunSubmit: 'Save run',
     manualRunSaving: 'Saving…',
     manualRunSaved: 'Production run saved.',
@@ -782,6 +797,12 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     manualRunNotSpecified: '— Not specified —',
     manualRunReset: 'Clear form',
     manualRunNotesPlaceholder: 'Optional: run specifics or delay reasons',
+    entrySectionBasic: 'Basic Details',
+    entrySectionQuantities: 'Quantities & Times',
+    entrySectionTechnical: 'Technical Parameters & Setup',
+    entryPreviewTotal: 'Total',
+    entryPreviewItemsUnit: 'pcs',
+    entryPreviewSpeedUnit: 'sheets/h',
     clockHoursPlaceholder: 'HH',
     clockMinutesPlaceholder: 'MM',
     clockHoursLabel: 'Hours',
@@ -802,7 +823,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Unspecified)',
     timeDisclaimerNote:
       'Note: “Run time” and “Reported time” are distinct indicators; their difference is not automatically interpreted as downtime.',
-    footerNoticePrefix: 'DieCut Stats v2.3 — Built by ',
+    footerNoticePrefix: 'DieCut Stats v2.4 — Built by ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Run # (Тиражи №)',

@@ -48,21 +48,45 @@ describe('v1.6 planning UI access and labels', () => {
   it('orders material options from light to heavy and puts additional materials last', () => {
     const markup = renderPlanning('guest', [
       'Мукава каширана',
-      'Велпапе',
+      'Велпапе 2х каширано',
+      'Микровелпапе 2х каширано',
       'Картон крафт',
+      'Друг материал',
+      'Велпапе',
+      'Мукава',
+      'Микровелпапе каширано',
+      'Картон с тиксо',
       'Хартия',
       'Картон',
+      'Велпапе каширано',
+      'Микровелпапе',
     ]);
 
-    expect(markup.indexOf('>Хартия</option>')).toBeLessThan(markup.indexOf('>Картон</option>'));
-    expect(markup.indexOf('>Картон</option>')).toBeLessThan(
-      markup.indexOf('>Картон крафт</option>')
+    const optionPosition = (material: string) => {
+      const position = markup.indexOf(`>${material}</option>`);
+      expect(position).toBeGreaterThanOrEqual(0);
+      return position;
+    };
+
+    expect(optionPosition('Хартия')).toBeLessThan(optionPosition('Картон'));
+    expect(optionPosition('Картон')).toBeLessThan(optionPosition('Картон крафт'));
+    expect(optionPosition('Картон крафт')).toBeLessThan(optionPosition('Картон с тиксо'));
+    expect(optionPosition('Картон с тиксо')).toBeLessThan(optionPosition('Микровелпапе'));
+    expect(optionPosition('Микровелпапе')).toBeLessThan(
+      optionPosition('Микровелпапе каширано')
     );
-    expect(markup.indexOf('>Картон крафт</option>')).toBeLessThan(
-      markup.indexOf('>Мукава каширана</option>')
+    expect(optionPosition('Микровелпапе каширано')).toBeLessThan(
+      optionPosition('Микровелпапе 2х каширано')
     );
-    expect(markup.indexOf('>Мукава каширана</option>')).toBeLessThan(
-      markup.indexOf('>Велпапе</option>')
+    expect(optionPosition('Микровелпапе 2х каширано')).toBeLessThan(
+      optionPosition('Велпапе')
     );
+    expect(optionPosition('Велпапе')).toBeLessThan(optionPosition('Велпапе каширано'));
+    expect(optionPosition('Велпапе каширано')).toBeLessThan(
+      optionPosition('Велпапе 2х каширано')
+    );
+    expect(optionPosition('Велпапе 2х каширано')).toBeLessThan(optionPosition('Мукава'));
+    expect(optionPosition('Мукава')).toBeLessThan(optionPosition('Мукава каширана'));
+    expect(optionPosition('Мукава каширана')).toBeLessThan(optionPosition('Друг материал'));
   });
 });

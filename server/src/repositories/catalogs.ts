@@ -10,6 +10,9 @@ const MATERIAL_WEIGHT_ORDER = [
   'Микровелпапе',
   'Микровелпапе каширано',
   'Микровелпапе 2х каширано',
+  'Велпапе',
+  'Велпапе каширано',
+  'Велпапе 2х каширано',
   'Мукава',
   'Мукава каширана',
 ] as const;
@@ -35,6 +38,21 @@ function sortCatalogMaterials<T extends { readonly name: string }>(materials: re
   });
 }
 
+type CatalogOperator = CatalogsDto['operators'][number];
+
+function getOperatorOrder(operator: CatalogOperator): number {
+  if (operator.code === 'С.Г.' || operator.displayName === 'С.Г.') return 0;
+  if (operator.code === 'Г.И.' || operator.displayName === 'Г.И.') return 1;
+  return 2;
+}
+
+function sortCatalogOperators<T extends CatalogOperator>(operators: readonly T[]): T[] {
+  return [...operators].sort((left, right) => {
+    const priorityDifference = getOperatorOrder(left) - getOperatorOrder(right);
+    return priorityDifference || left.displayName.localeCompare(right.displayName, 'bg');
+  });
+}
+
 export async function listCatalogs(role: 'guest' | 'admin', poolOverride?: Pool): Promise<CatalogsDto> {
   return withDatabaseRole(role, async (client) => {
     const processes = await client.query<CatalogsDto['processes'][number]>(
@@ -57,7 +75,7 @@ export async function listCatalogs(role: 'guest' | 'admin', poolOverride?: Pool)
       processes: processes.rows,
       machines: machines.rows,
       materials: sortCatalogMaterials(materials.rows),
-      operators: operators.rows,
+      operators: sortCatalogOperators(operators.rows),
     };
   }, poolOverride ?? getDatabasePool());
 }

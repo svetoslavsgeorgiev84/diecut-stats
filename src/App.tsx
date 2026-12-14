@@ -333,6 +333,7 @@ export default function App() {
           {activePage === 'entry' && role === 'admin' && catalogs && (
             <ProductionRunForm
               catalogs={catalogs}
+              locale={locale}
               t={t}
               isSaving={isSavingManualRun}
               message={manualRunMessage}

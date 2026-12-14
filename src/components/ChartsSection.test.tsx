@@ -1,8 +1,27 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { NormalizedProductionRecord } from '../types/production';
 import { ChartsSection } from './ChartsSection';
+
+vi.mock('react-chartjs-2', () => ({
+  Bar: ({
+    data,
+  }: {
+    data: {
+      labels?: readonly string[];
+      datasets: readonly { data: readonly number[] }[];
+    };
+  }) => (
+    <div
+      data-chart-labels={data.labels?.join('|') ?? ''}
+      data-chart-values={data.datasets[0]?.data.join('|') ?? ''}
+    />
+  ),
+  Chart: () => null,
+  Doughnut: () => null,
+  Line: () => null,
+}));
 
 function makeRecord(id: string, isLaminate: boolean): NormalizedProductionRecord {
   return {
@@ -74,5 +93,35 @@ describe('speed factor chart minimum sample size', () => {
     const markup = renderCharts(records);
 
     expect(markup).toContain(TRANSLATIONS.bg.chartFactorImpactTitle);
+  });
+});
+
+describe('material sheets chart order', () => {
+  it('sorts active materials by sheets descending, with Bulgarian alphabetical ties', () => {
+    const records = [
+      ['Мукава', 400],
+      ['Велпапе каширано', 300],
+      ['Картон', 700],
+      ['Велпапе', 700],
+      ['Хартия', 900],
+      ['Мукава каширана', 100],
+      ['Картон крафт', 0],
+      ['Велпапе 2х каширано', 200],
+      ['Микровелпапе', 500],
+    ] as const;
+    const markup = renderCharts(
+      records.map(([material, sheets], index) => ({
+        ...makeRecord(`material-${index}`, false),
+        material,
+        sheets,
+      }))
+    );
+
+    expect(markup).toContain(
+      'data-chart-labels="Хартия|Велпапе|Картон|Микровелпапе|Мукава|Велпапе каширано|Велпапе 2х каширано|Мукава каширана"'
+    );
+    expect(markup).toContain('data-chart-values="900|700|700|500|400|300|200|100"');
+    expect(markup).toContain('style="height:332px"');
+    expect(markup).not.toContain('Картон крафт');
   });
 });

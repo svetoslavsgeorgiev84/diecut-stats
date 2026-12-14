@@ -218,7 +218,7 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL production-run reposito
     ]));
     expect(catalogs.materials.map((material) => material.id)).toContain(materialId);
     expect(catalogs.operators.every((operator) => !('pin' in operator))).toBe(true);
-    expect(catalogs.operators.map((operator) => operator.displayName)).toEqual(['Г.И.', 'С.Г.']);
+    expect(catalogs.operators.map((operator) => operator.displayName)).toEqual(['С.Г.', 'Г.И.']);
   });
 
   it('inserts parsed records while preserving nullable historical values', async () => {

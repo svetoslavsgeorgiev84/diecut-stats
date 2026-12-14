@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { ApiCatalogs } from '../api/client';
+import { formatInteger } from '../i18n/formatters';
 import { DIE_COMPLEXITY_OPTIONS } from '../types/production';
-import type { DieComplexity, ManualProductionRunInput } from '../types/production';
+import type { DieComplexity, Locale, ManualProductionRunInput } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
 import { sortMaterialsByWeight } from '../utils/metrics';
 import { ClockTimeInput, parseClockDuration } from './ClockTimeInput';
+import { LocalizedDateInput } from './LocalizedDateInput';
 
 interface ProductionRunFormProps {
   readonly catalogs: ApiCatalogs;
+  readonly locale: Locale;
   readonly t: TranslationDictionary;
   readonly isSaving: boolean;
   readonly message: string;
@@ -22,24 +25,18 @@ function localDateValue(): string {
   return now.toISOString().slice(0, 10);
 }
 
-function nullableNumber(value: string): number | null | undefined {
-  if (value.trim() === '') return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
-}
-
-export function normalizeItemsPerSheetInput(value: string): string | null {
+export function normalizePositiveIntegerInput(value: string): string | null {
   return value === '' || /^\d+$/.test(value) ? value : null;
 }
 
-export function parseItemsPerSheet(value: string): number | null | undefined {
+export function parsePositiveIntegerInput(value: string): number | null | undefined {
   if (value.trim() === '') return null;
   if (!/^\d+$/.test(value)) return undefined;
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : undefined;
 }
 
-export function isBlockedItemsPerSheetKey(key: string): boolean {
+export function isBlockedPositiveIntegerKey(key: string): boolean {
   return ['-', '+', '.', ',', 'e', 'E'].includes(key);
 }
 
@@ -58,6 +55,19 @@ function defaultOperatorId(catalogs: ApiCatalogs): string {
   )?.id ?? '';
 }
 
+type CatalogOperator = ApiCatalogs['operators'][number];
+
+function getOperatorOrder(operator: CatalogOperator): number {
+  if (operator.code === 'С.Г.' || operator.displayName === 'С.Г.') return 0;
+  if (operator.code === 'Г.И.' || operator.displayName === 'Г.И.') return 1;
+  return 2;
+}
+
+function compareOperators(left: CatalogOperator, right: CatalogOperator): number {
+  const priorityDifference = getOperatorOrder(left) - getOperatorOrder(right);
+  return priorityDifference || left.displayName.localeCompare(right.displayName, 'bg');
+}
+
 function isDieComplexity(value: string): value is DieComplexity {
   return DIE_COMPLEXITY_OPTIONS.some((option) => option === value);
 }
@@ -66,7 +76,46 @@ export function deriveReportedRunCount(sheets: number | null, isSetupOnly: boole
   return !isSetupOnly && sheets !== null && sheets > 0 ? 1 : 0;
 }
 
-export function ProductionRunForm({ catalogs, t, isSaving, message, error, onSubmit }: ProductionRunFormProps) {
+function parsePreviewQuantity(value: string): number | null {
+  if (!/^\d+$/.test(value)) return null;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
+export function calculateManualRunLivePreview(
+  sheets: string,
+  itemsPerSheet: string,
+  runDuration: string
+): { readonly totalItems: number | null; readonly sheetsPerHour: number | null } {
+  const sheetCount = parsePreviewQuantity(sheets);
+  const itemCount = parsePreviewQuantity(itemsPerSheet);
+  const totalItems = sheetCount !== null && itemCount !== null ? sheetCount * itemCount : null;
+  const parsedRunDuration = parseClockDuration(runDuration);
+  const runMinutes =
+    parsedRunDuration !== null && parsedRunDuration !== undefined
+      ? parsedRunDuration * 60
+      : null;
+  const sheetsPerHour =
+    sheetCount !== null && sheetCount > 0 && runMinutes !== null && runMinutes > 0
+      ? Math.round(sheetCount / (runMinutes / 60))
+      : null;
+
+  return {
+    totalItems: totalItems !== null && Number.isSafeInteger(totalItems) ? totalItems : null,
+    sheetsPerHour:
+      sheetsPerHour !== null && Number.isSafeInteger(sheetsPerHour) ? sheetsPerHour : null,
+  };
+}
+
+export function ProductionRunForm({
+  catalogs,
+  locale,
+  t,
+  isSaving,
+  message,
+  error,
+  onSubmit,
+}: ProductionRunFormProps) {
   const [productionDate, setProductionDate] = useState(localDateValue);
   const [processId, setProcessId] = useState(() => defaultProcessId(catalogs));
   const [machineId, setMachineId] = useState(() => defaultMachineId(catalogs));
@@ -95,7 +144,7 @@ export function ProductionRunForm({ catalogs, t, isSaving, message, error, onSub
     [catalogs.machines, processId]
   );
   const operators = useMemo(
-    () => catalogs.operators.filter((operator) => ['С.Г.', 'Г.И.'].includes(operator.displayName)),
+    () => [...catalogs.operators].sort(compareOperators),
     [catalogs.operators]
   );
   const orderedMaterials = useMemo(
@@ -136,10 +185,10 @@ export function ProductionRunForm({ catalogs, t, isSaving, message, error, onSub
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const parsedSheets = nullableNumber(sheets);
+    const parsedSheets = parsePositiveIntegerInput(sheets);
     const parsedRunDuration = parseClockDuration(runDuration);
     const parsedReportedDuration = parseClockDuration(reportedDuration);
-    const parsedItemsPerSheet = parseItemsPerSheet(itemsPerSheet);
+    const parsedItemsPerSheet = parsePositiveIntegerInput(itemsPerSheet);
     if ([parsedSheets, parsedRunDuration, parsedReportedDuration, parsedItemsPerSheet]
       .some((value) => value === undefined)) {
       setFormError(t.manualRunError);
@@ -176,195 +225,249 @@ export function ProductionRunForm({ catalogs, t, isSaving, message, error, onSub
     });
   };
 
+  const livePreview = calculateManualRunLivePreview(
+    isSetupOnly ? '' : sheets,
+    itemsPerSheet,
+    runDuration
+  );
+
   return (
     <section className="filter-card manual-run-card" aria-label={t.manualRunTitle}>
-      <h2 className="section-title">{t.manualRunTitle}</h2>
-      <form className="manual-run-form" onSubmit={handleSubmit} onReset={(event) => {
-        event.preventDefault();
-        resetForm();
-      }}>
-        <label className="filter-field">
-          <span className="filter-label">{t.filterStartDate}</span>
-          <input className="filter-input" type="date" required value={productionDate} onChange={(event) => setProductionDate(event.target.value)} />
-        </label>
+      <div className="entry-card-header">
+        <h2 className="section-title">{t.manualRunTitle}</h2>
+        <p className="entry-live-preview" aria-live="polite">
+          {t.entryPreviewTotal}: {formatInteger(livePreview.totalItems, locale)} {t.entryPreviewItemsUnit}
+          {' · '}
+          {formatInteger(livePreview.sheetsPerHour, locale)} {t.entryPreviewSpeedUnit}
+        </p>
+      </div>
+      <form
+        className="manual-run-form"
+        onSubmit={handleSubmit}
+        onReset={(event) => {
+          event.preventDefault();
+          resetForm();
+        }}
+      >
+        <section className="entry-section">
+          <h3 className="entry-section-heading">{t.entrySectionBasic}</h3>
+          <div className="entry-section-grid entry-grid-four">
+            <div className="filter-field">
+              <label className="filter-label" htmlFor="manual-run-date">{t.manualRunDate}</label>
+              <LocalizedDateInput
+                id="manual-run-date"
+                value={productionDate}
+                fallbackValue={productionDate}
+                locale={locale}
+                calendarButtonLabel={t.openCalendarButtonLabel}
+                onChange={setProductionDate}
+              />
+            </div>
 
-        <label className="filter-field">
-          <span className="filter-label">{t.columns.orderNumber}</span>
-          <input className="filter-input" value={orderNumber} onChange={(event) => setOrderNumber(event.target.value)} />
-        </label>
+            <label className="filter-field">
+              <span className="filter-label">{t.columns.orderNumber}</span>
+              <input className="filter-input" value={orderNumber} onChange={(event) => setOrderNumber(event.target.value)} />
+            </label>
 
-        <label className="filter-field">
-          <span className="filter-label">{t.filterProcess}</span>
-          <select className="filter-input" required value={processId} onChange={(event) => {
-            const nextProcessId = event.target.value;
-            setProcessId(nextProcessId);
-            setMachineId(catalogs.machines.find((machine) => machine.processId === nextProcessId)?.id ?? '');
-          }}>
-            <option value="">{t.manualRunSelect}</option>
-            {catalogs.processes.map((process) => <option key={process.id} value={process.id}>{process.name}</option>)}
-          </select>
-        </label>
+            <label className="filter-field">
+              <span className="filter-label">{t.manualRunOperator}</span>
+              <select className="filter-input" value={operatorId} onChange={(event) => setOperatorId(event.target.value)}>
+                <option value="">{t.manualRunNotSpecified}</option>
+                {operators.map((operator) => <option key={operator.id} value={operator.id}>{operator.displayName}</option>)}
+              </select>
+            </label>
 
-        <label className="filter-field">
-          <span className="filter-label">{t.planningMachine}</span>
-          <select className="filter-input" required value={machineId} onChange={(event) => setMachineId(event.target.value)}>
-            <option value="">{t.manualRunSelect}</option>
-            {availableMachines.map((machine) => <option key={machine.id} value={machine.id}>{machine.name}</option>)}
-          </select>
-        </label>
+            <label className="filter-field">
+              <span className="filter-label">{t.manualRunShift}</span>
+              <select className="filter-input" value={shiftNumber} onChange={(event) => setShiftNumber(event.target.value as '' | '1' | '2')}>
+                <option value="">{t.manualRunNotSpecified}</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+              </select>
+            </label>
+          </div>
 
-        <label className="filter-field">
-          <span className="filter-label">{t.planningMaterial}</span>
-          <select className="filter-input" required value={materialId} onChange={(event) => setMaterialId(event.target.value)}>
-            <option value="">{t.manualRunSelect}</option>
-            {orderedMaterials.map((material) => <option key={material.id} value={material.id}>{material.name}</option>)}
-          </select>
-        </label>
+          <div className="entry-section-grid entry-grid-five">
+            <label className="filter-field">
+              <span className="filter-label">{t.planningMachine}</span>
+              <select className="filter-input" required value={machineId} onChange={(event) => setMachineId(event.target.value)}>
+                <option value="">{t.manualRunSelect}</option>
+                {availableMachines.map((machine) => <option key={machine.id} value={machine.id}>{machine.name}</option>)}
+              </select>
+            </label>
 
-        <label className="filter-field">
-          <span className="filter-label">{t.dieNumberLabel}</span>
-          <input
-            className="filter-input"
-            type="text"
-            placeholder={t.dieNumberPlaceholder}
-            value={dieNumber}
-            onChange={(event) => setDieNumber(event.target.value)}
-          />
-        </label>
+            <label className="filter-field">
+              <span className="filter-label">{t.filterProcess}</span>
+              <select className="filter-input" required value={processId} onChange={(event) => {
+                const nextProcessId = event.target.value;
+                setProcessId(nextProcessId);
+                setMachineId(catalogs.machines.find((machine) => machine.processId === nextProcessId)?.id ?? '');
+              }}>
+                <option value="">{t.manualRunSelect}</option>
+                {catalogs.processes.map((process) => <option key={process.id} value={process.id}>{process.name}</option>)}
+              </select>
+            </label>
 
-        <label className="filter-field">
-          <span className="filter-label">{t.dieComplexityLabel}</span>
-          <select
-            className="filter-input"
-            value={dieComplexity}
-            onChange={(event) => {
-              const nextComplexity = event.target.value;
-              if (isDieComplexity(nextComplexity)) setDieComplexity(nextComplexity);
-            }}
-          >
-            {DIE_COMPLEXITY_OPTIONS.map((complexity) => (
-              <option key={complexity} value={complexity}>
-                {t.dieComplexityLabels[complexity]}
-              </option>
-            ))}
-          </select>
-        </label>
+            <label className="filter-field">
+              <span className="filter-label">{t.planningMaterial}</span>
+              <select className="filter-input" required value={materialId} onChange={(event) => setMaterialId(event.target.value)}>
+                <option value="">{t.manualRunSelect}</option>
+                {orderedMaterials.map((material) => <option key={material.id} value={material.id}>{material.name}</option>)}
+              </select>
+            </label>
 
-        <label className="filter-field">
-          <span className="filter-label">{t.manualRunOperator}</span>
-          <select className="filter-input" value={operatorId} onChange={(event) => setOperatorId(event.target.value)}>
-            <option value="">{t.manualRunNotSpecified}</option>
-            {operators.map((operator) => <option key={operator.id} value={operator.id}>{operator.displayName}</option>)}
-          </select>
-        </label>
+            <label className="filter-field">
+              <span className="filter-label">{t.dieNumberLabel}</span>
+              <input
+                className="filter-input"
+                type="text"
+                placeholder={t.dieNumberPlaceholder}
+                value={dieNumber}
+                onChange={(event) => setDieNumber(event.target.value)}
+              />
+            </label>
 
-        <label className="filter-field">
-          <span className="filter-label">{t.manualRunShift}</span>
-          <select className="filter-input" value={shiftNumber} onChange={(event) => setShiftNumber(event.target.value as '' | '1' | '2')}>
-            <option value="">{t.manualRunNotSpecified}</option>
-            <option value="1">1</option>
-            <option value="2">2</option>
-          </select>
-        </label>
+            <label className="filter-field">
+              <span className="filter-label">{t.dieComplexityLabel}</span>
+              <select
+                className="filter-input"
+                value={dieComplexity}
+                onChange={(event) => {
+                  const nextComplexity = event.target.value;
+                  if (isDieComplexity(nextComplexity)) setDieComplexity(nextComplexity);
+                }}
+              >
+                {DIE_COMPLEXITY_OPTIONS.map((complexity) => (
+                  <option key={complexity} value={complexity}>
+                    {t.dieComplexityLabels[complexity]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </section>
 
-        <label className="filter-field">
-          <span className="filter-label">{t.columns.sheets}</span>
-          <input className="filter-input" type="number" min="0" step="any" disabled={isSetupOnly} value={isSetupOnly ? '' : sheets} onChange={(event) => setSheets(event.target.value)} />
-        </label>
+        <section className="entry-section">
+          <h3 className="entry-section-heading">{t.entrySectionQuantities}</h3>
+          <div className="entry-section-grid entry-grid-four entry-quantities-grid">
+            <label className="filter-field">
+              <span className="filter-label">{t.columns.sheets}</span>
+              <input
+                className="filter-input"
+                type="number"
+                min={1}
+                step={1}
+                disabled={isSetupOnly}
+                value={isSetupOnly ? '' : sheets}
+                onKeyDown={(event) => {
+                  if (isBlockedPositiveIntegerKey(event.key)) event.preventDefault();
+                }}
+                onChange={(event) => {
+                  const nextValue = normalizePositiveIntegerInput(event.target.value);
+                  if (nextValue !== null) setSheets(nextValue);
+                }}
+              />
+            </label>
 
-        <label className="filter-field">
-          <span className="filter-label">{t.columns.runDuration}</span>
-          <ClockTimeInput
-            label={t.columns.runDuration}
-            value={runDuration}
-            hoursPlaceholder={t.clockHoursPlaceholder}
-            minutesPlaceholder={t.clockMinutesPlaceholder}
-            hoursLabel={t.clockHoursLabel}
-            minutesLabel={t.clockMinutesLabel}
-            onChange={setRunDuration}
-          />
-        </label>
+            <label className="filter-field">
+              <span className="filter-label">{t.columns.itemsPerSheet}</span>
+              <input
+                className="filter-input"
+                type="number"
+                min={1}
+                step={1}
+                value={itemsPerSheet}
+                onKeyDown={(event) => {
+                  if (isBlockedPositiveIntegerKey(event.key)) event.preventDefault();
+                }}
+                onChange={(event) => {
+                  const nextValue = normalizePositiveIntegerInput(event.target.value);
+                  if (nextValue !== null) setItemsPerSheet(nextValue);
+                }}
+              />
+            </label>
 
-        <label className="filter-field">
-          <span className="filter-label">{t.columns.reportedDuration}</span>
-          <ClockTimeInput
-            label={t.columns.reportedDuration}
-            value={reportedDuration}
-            hoursPlaceholder={t.clockHoursPlaceholder}
-            minutesPlaceholder={t.clockMinutesPlaceholder}
-            hoursLabel={t.clockHoursLabel}
-            minutesLabel={t.clockMinutesLabel}
-            onChange={setReportedDuration}
-          />
-        </label>
+            <label className="filter-field">
+              <span className="filter-label">{t.columns.runDuration}</span>
+              <ClockTimeInput
+                label={t.columns.runDuration}
+                value={runDuration}
+                hoursPlaceholder={t.clockHoursPlaceholder}
+                minutesPlaceholder={t.clockMinutesPlaceholder}
+                hoursLabel={t.clockHoursLabel}
+                minutesLabel={t.clockMinutesLabel}
+                onChange={setRunDuration}
+              />
+            </label>
 
-        <label className="filter-field">
-          <span className="filter-label">{t.columns.itemsPerSheet}</span>
-          <input
-            className="filter-input"
-            type="number"
-            min={1}
-            step={1}
-            value={itemsPerSheet}
-            onKeyDown={(event) => {
-              if (isBlockedItemsPerSheetKey(event.key)) event.preventDefault();
-            }}
-            onChange={(event) => {
-              const nextValue = normalizeItemsPerSheetInput(event.target.value);
-              if (nextValue !== null) setItemsPerSheet(nextValue);
-            }}
-          />
-        </label>
+            <label className="filter-field">
+              <span className="filter-label">{t.columns.reportedDuration}</span>
+              <ClockTimeInput
+                label={t.columns.reportedDuration}
+                value={reportedDuration}
+                hoursPlaceholder={t.clockHoursPlaceholder}
+                minutesPlaceholder={t.clockMinutesPlaceholder}
+                hoursLabel={t.clockHoursLabel}
+                minutesLabel={t.clockMinutesLabel}
+                onChange={setReportedDuration}
+              />
+            </label>
+          </div>
+        </section>
 
-        <label className="manual-run-check">
-          <input
-            type="checkbox"
-            checked={isNewDie}
-            aria-label={t.filterNewDie}
-            onChange={(event) => setIsNewDie(event.target.checked)}
-          />
-          <span>{t.filterNewDie}</span>
-        </label>
+        <section className="entry-section">
+          <h3 className="entry-section-heading">{t.entrySectionTechnical}</h3>
+          <div className="entry-chip-row">
+            <label className="entry-chip">
+              <input
+                type="checkbox"
+                checked={isNewDie}
+                aria-label={t.filterNewDie}
+                onChange={(event) => setIsNewDie(event.target.checked)}
+              />
+              <span>{t.filterNewDie}</span>
+            </label>
+            <label className="entry-chip">
+              <input
+                type="checkbox"
+                checked={hasPertinax}
+                aria-label={t.filterPertinax}
+                onChange={(event) => setHasPertinax(event.target.checked)}
+              />
+              <span>{t.filterPertinax}</span>
+            </label>
+            <label className="entry-chip">
+              <input type="checkbox" checked={isLaminate} onChange={(event) => setIsLaminate(event.target.checked)} />
+              <span>{t.columns.laminate}</span>
+            </label>
+            <label className="entry-chip">
+              <input type="checkbox" checked={isWaste} onChange={(event) => setIsWaste(event.target.checked)} />
+              <span>{t.columns.waste}</span>
+            </label>
+            <label className="entry-chip">
+              <input type="checkbox" checked={isPalletLoading} onChange={(event) => setIsPalletLoading(event.target.checked)} />
+              <span>{t.columns.palletLoading}</span>
+            </label>
+            <span className="entry-chip-divider" aria-hidden="true" />
+            <label className="entry-chip">
+              <input type="checkbox" checked={isMySetup} onChange={(event) => setIsMySetup(event.target.checked)} />
+              <span>{t.columns.mySetup}</span>
+            </label>
+            <label className="entry-chip">
+              <input type="checkbox" checked={isSetupOnly} onChange={(event) => setIsSetupOnly(event.target.checked)} />
+              <span>{t.badgeSetupOnly}</span>
+            </label>
+          </div>
+        </section>
 
-        <label className="manual-run-check">
-          <input
-            type="checkbox"
-            checked={hasPertinax}
-            aria-label={t.filterPertinax}
-            onChange={(event) => setHasPertinax(event.target.checked)}
-          />
-          <span>{t.filterPertinax}</span>
-        </label>
-
-        <label className="manual-run-check">
-          <input type="checkbox" checked={isSetupOnly} onChange={(event) => setIsSetupOnly(event.target.checked)} />
-          <span>{t.badgeSetupOnly}</span>
-        </label>
-        <label className="manual-run-check">
-          <input type="checkbox" checked={isMySetup} onChange={(event) => setIsMySetup(event.target.checked)} />
-          <span>{t.columns.mySetup}</span>
-        </label>
-        <label className="manual-run-check">
-          <input type="checkbox" checked={isWaste} onChange={(event) => setIsWaste(event.target.checked)} />
-          <span>{t.columns.waste}</span>
-        </label>
-        <label className="manual-run-check">
-          <input type="checkbox" checked={isLaminate} onChange={(event) => setIsLaminate(event.target.checked)} />
-          <span>{t.columns.laminate}</span>
-        </label>
-        <label className="manual-run-check">
-          <input type="checkbox" checked={isPalletLoading} onChange={(event) => setIsPalletLoading(event.target.checked)} />
-          <span>{t.columns.palletLoading}</span>
-        </label>
-
-        <label className="filter-field manual-run-notes">
+        <label className="filter-field entry-notes">
           <span className="filter-label">{t.manualRunNotes}</span>
           <input className="filter-input" type="text" maxLength={2000} placeholder={t.manualRunNotesPlaceholder} value={notes} onChange={(event) => setNotes(event.target.value)} />
         </label>
 
         {(formError || error) && <p className="pin-gate-error" role="alert">{formError || error}</p>}
         {message && <p className="manual-run-success" role="status">{message}</p>}
-        <div className="manual-run-actions">
+        <div className="entry-footer">
           <button type="reset" className="secondary-btn" disabled={isSaving}>{t.manualRunReset}</button>
           <button type="submit" className="primary-btn" disabled={isSaving || availableMachines.length === 0 || catalogs.processes.length === 0 || catalogs.materials.length === 0}>
             {isSaving ? t.manualRunSaving : t.manualRunSubmit}
