@@ -1,7 +1,7 @@
 import type { Pool, PoolClient } from 'pg';
 import { getDatabasePool, withDatabaseRole } from '../db/withDatabaseRole.ts';
 import { mapProductionRunRow, type ProductionRunRow } from '../mappers/productionRunDto.ts';
-import type { ManualProductionRunInput, NormalizedProductionRecord, ProductionRunFilters, ProductionRunListResult, ValidationWarning } from '../types/api.ts';
+import type { AdminProductionRunDto, ManualProductionRunInput, NormalizedProductionRecord, ProductionRunFilters, ProductionRunListResult, UpdateProductionRunInput, ValidationWarning } from '../types/api.ts';
 
 export interface ParsedProductionRow {
   readonly record: NormalizedProductionRecord;
@@ -335,6 +335,119 @@ export async function createManualProductionRun(
     const id = result.rows[0]?.id;
     if (!id) throw new Error('Manual production run insert returned no id.');
     return { id };
+  }, poolOverride ?? getDatabasePool());
+}
+
+export async function updateProductionRun(
+  id: string,
+  input: UpdateProductionRunInput,
+  poolOverride?: Pool
+): Promise<AdminProductionRunDto | null> {
+  return withDatabaseRole('admin', async (client) => {
+    const result = await client.query<ProductionRunRow>(
+      `WITH updated AS (
+         UPDATE public.production_runs
+         SET machine_id = $2::uuid,
+             material_id = $3::uuid,
+             die_number = $4,
+             die_complexity = $5,
+             operator_id = $6::uuid,
+             production_date = $7::date,
+             raw_date = $7,
+             order_number = $8,
+             sheets = $9::numeric,
+             run_duration_hours = $10::numeric,
+             reported_duration_hours = $11::numeric,
+             items_per_sheet = $12::numeric,
+             is_setup_only = $13::boolean,
+             is_new_die = $14::boolean,
+             has_pertinax = $15::boolean,
+             is_my_setup = $16::boolean,
+             has_waste = $17::boolean,
+             is_laminate = $18::boolean,
+             is_pallet_loading = $19::boolean,
+             shift_number = $20::smallint,
+             notes = $21,
+             reported_run_count = CASE WHEN $9::numeric > 0 AND NOT $13::boolean THEN 1 ELSE 0 END,
+             updated_at = now()
+         WHERE id = $1::uuid
+         RETURNING *
+       )
+       SELECT r.id::text AS id,
+              r.source_row_number,
+              r.run_number,
+              r.raw_date,
+              r.production_date::text AS production_date,
+              r.process_id::text AS process_id,
+              process.code AS process_code,
+              process.name AS process_name,
+              r.machine_id::text AS machine_id,
+              r.material_id::text AS material_id,
+              r.die_number,
+              r.die_complexity,
+              r.operator_id::text AS operator_id,
+              r.order_number,
+              r.sheets,
+              r.run_duration_hours,
+              r.reported_duration_hours,
+              r.items_per_sheet,
+              r.is_setup_only,
+              r.is_new_die,
+              r.has_pertinax,
+              r.source_type,
+              r.ocr_confidence,
+              r.is_my_setup,
+              r.has_waste,
+              r.is_laminate,
+              r.is_pallet_loading,
+              r.shift_number,
+              operator.display_name AS operator_name,
+              machine.name AS machine_name,
+              material.name AS material_name,
+              r.reported_run_count,
+              r.notes,
+              r.import_batch_id::text AS import_batch_id
+       FROM updated AS r
+       JOIN public.processes AS process ON process.id = r.process_id
+       JOIN public.machines AS machine ON machine.id = r.machine_id
+       LEFT JOIN public.materials AS material ON material.id = r.material_id
+       LEFT JOIN public.operators AS operator ON operator.id = r.operator_id`,
+      [
+        id,
+        input.machineId,
+        input.materialId,
+        input.dieNumber?.trim() || null,
+        input.dieComplexity ?? null,
+        input.operatorId,
+        input.productionDate,
+        input.orderNumber,
+        input.sheets,
+        input.runDurationHours,
+        input.reportedDurationHours,
+        input.itemsPerSheet,
+        input.isSetupOnly,
+        input.isNewDie,
+        input.hasPertinax,
+        input.isMySetup,
+        input.isWaste,
+        input.isLaminate,
+        input.isPalletLoading,
+        input.shiftNumber,
+        input.notes,
+      ]
+    );
+    const row = result.rows[0];
+    return row ? mapProductionRunRow(row, 'admin') : null;
+  }, poolOverride ?? getDatabasePool());
+}
+
+export async function deleteProductionRun(id: string, poolOverride?: Pool): Promise<boolean> {
+  return withDatabaseRole('admin', async (client) => {
+    const result = await client.query(
+      'DELETE FROM public.production_runs WHERE id = $1::uuid',
+      [id]
+    );
+    return (result.rowCount ?? result.rows.length) > 0;
   }, poolOverride ?? getDatabasePool());
 }
 

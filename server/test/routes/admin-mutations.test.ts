@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../src/app';
 import type { ManualProductionRunInput } from '../../../src/types/production';
+import type { AdminProductionRunDto, UpdateProductionRunInput } from '../../src/types/api';
 import { makeApiConfig, makeDependencies, login } from '../helpers';
 
 const apps: Array<{ close: () => Promise<void> }> = [];
@@ -37,7 +38,204 @@ function manualRun(overrides: Partial<ManualProductionRunInput> = {}): ManualPro
   };
 }
 
+function productionRunEdit(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    machineId: '22222222-2222-4222-8222-222222222222',
+    materialId: '33333333-3333-4333-8333-333333333333',
+    dieNumber: null,
+    dieComplexity: null,
+    operatorId: null,
+    productionDate: '2027-01-03',
+    orderNumber: null,
+    sheets: 1200,
+    runDurationHours: 1.5,
+    reportedDurationHours: 2,
+    itemsPerSheet: 4,
+    isSetupOnly: false,
+    isNewDie: true,
+    hasPertinax: false,
+    isMySetup: false,
+    isWaste: false,
+    isLaminate: false,
+    isPalletLoading: false,
+    shiftNumber: null,
+    notes: null,
+    ...overrides,
+  };
+}
+
+function updatedAdminRun(): AdminProductionRunDto {
+  return {
+    id: 'updated-run',
+    rowNumber: null,
+    runNumberRaw: '17',
+    rawDate: '2027-01-03',
+    dateIso: '2027-01-03',
+    monthKey: '2027-01',
+    processId: '11111111-1111-4111-8111-111111111111',
+    processCode: 'die_cutting',
+    processName: 'Щанцоване',
+    machineId: '22222222-2222-4222-8222-222222222222',
+    materialId: '33333333-3333-4333-8333-333333333333',
+    dieNumber: null,
+    dieComplexity: null,
+    operatorId: null,
+    sheets: 1200,
+    runDurationHours: 1.5,
+    reportedDurationHours: 2,
+    itemsPerSheet: 4,
+    computedItems: 4800,
+    rowSpeedSheetsPerHour: 800,
+    material: 'Board',
+    machine: 'SH-1060SE',
+    nRunValue: 1,
+    isMySetup: false,
+    isWaste: false,
+    isLaminate: false,
+    isPalletLoading: false,
+    isSetupOnly: false,
+    isNewDie: null,
+    hasPertinax: null,
+    sourceType: 'manual',
+    ocrConfidence: null,
+    shiftNumber: null,
+    operator: null,
+    notes: null,
+    orderNumber: null,
+  };
+}
+
 describe('admin production mutations', () => {
+  it('requires an authenticated administrator for edit and delete routes', async () => {
+    const app = await buildApp({ config: makeApiConfig(), dependencies: makeDependencies() });
+    apps.push(app);
+
+    const patch = await app.inject({ method: 'PATCH', url: '/api/production-runs/11111111-1111-4111-8111-111111111111', payload: productionRunEdit() });
+    const remove = await app.inject({ method: 'DELETE', url: '/api/production-runs/11111111-1111-4111-8111-111111111111' });
+
+    expect(patch.statusCode).toBe(401);
+    expect(remove.statusCode).toBe(401);
+  });
+
+  it('rejects guest edits and deletes without invoking the repository', async () => {
+    const updateProductionRun = vi.fn(async () => null);
+    const deleteProductionRun = vi.fn(async () => true);
+    const dependencies = Object.assign(makeDependencies(), { updateProductionRun, deleteProductionRun });
+    const app = await buildApp({ config: makeApiConfig(), dependencies });
+    apps.push(app);
+    const guest = await login(app, 'guest-pin');
+
+    const patch = await app.inject({
+      method: 'PATCH',
+      url: '/api/production-runs/11111111-1111-4111-8111-111111111111',
+      headers: { authorization: `Bearer ${guest.body.token}` },
+      payload: productionRunEdit(),
+    });
+    const remove = await app.inject({
+      method: 'DELETE',
+      url: '/api/production-runs/11111111-1111-4111-8111-111111111111',
+      headers: { authorization: `Bearer ${guest.body.token}` },
+    });
+
+    expect(patch.statusCode).toBe(403);
+    expect(remove.statusCode).toBe(403);
+    expect(updateProductionRun).not.toHaveBeenCalled();
+    expect(deleteProductionRun).not.toHaveBeenCalled();
+  });
+
+  it('validates administrator edits and reports a missing run', async () => {
+    const updateProductionRun = vi.fn(async () => null);
+    const deleteProductionRun = vi.fn(async () => false);
+    const dependencies = Object.assign(makeDependencies(), { updateProductionRun, deleteProductionRun });
+    const app = await buildApp({ config: makeApiConfig(), dependencies });
+    apps.push(app);
+    const admin = await login(app, 'admin-pin');
+    const headers = { authorization: `Bearer ${admin.body.token}` };
+
+    const invalidId = await app.inject({
+      method: 'PATCH',
+      url: '/api/production-runs/not-a-uuid',
+      headers,
+      payload: productionRunEdit(),
+    });
+    const invalidComplexity = await app.inject({
+      method: 'PATCH',
+      url: '/api/production-runs/11111111-1111-4111-8111-111111111111',
+      headers,
+      payload: productionRunEdit({ dieComplexity: 'blanker' }),
+    });
+    const invalidShift = await app.inject({
+      method: 'PATCH',
+      url: '/api/production-runs/11111111-1111-4111-8111-111111111111',
+      headers,
+      payload: productionRunEdit({ shiftNumber: 3 }),
+    });
+    const invalidSheets = await app.inject({
+      method: 'PATCH',
+      url: '/api/production-runs/11111111-1111-4111-8111-111111111111',
+      headers,
+      payload: productionRunEdit({ sheets: 1.5 }),
+    });
+    const missing = await app.inject({
+      method: 'PATCH',
+      url: '/api/production-runs/11111111-1111-4111-8111-111111111111',
+      headers,
+      payload: productionRunEdit(),
+    });
+    const invalidDeleteId = await app.inject({
+      method: 'DELETE',
+      url: '/api/production-runs/not-a-uuid',
+      headers,
+    });
+    const missingDelete = await app.inject({
+      method: 'DELETE',
+      url: '/api/production-runs/11111111-1111-4111-8111-111111111111',
+      headers,
+    });
+
+    expect(invalidId.statusCode).toBe(400);
+    expect(invalidComplexity.statusCode).toBe(400);
+    expect(invalidShift.statusCode).toBe(400);
+    expect(invalidSheets.statusCode).toBe(400);
+    expect(missing.statusCode).toBe(404);
+    expect(invalidDeleteId.statusCode).toBe(400);
+    expect(missingDelete.statusCode).toBe(404);
+    expect(updateProductionRun).toHaveBeenCalledOnce();
+    expect(deleteProductionRun).toHaveBeenCalledOnce();
+  });
+
+  it('accepts a valid administrator edit and delete', async () => {
+    const updatedRun = updatedAdminRun();
+    const updateProductionRun = vi.fn(async (_id: string, _input: UpdateProductionRunInput) => updatedRun);
+    const deleteProductionRun = vi.fn(async () => true);
+    const dependencies = Object.assign(makeDependencies(), { updateProductionRun, deleteProductionRun });
+    const app = await buildApp({ config: makeApiConfig(), dependencies });
+    apps.push(app);
+    const admin = await login(app, 'admin-pin');
+    const headers = { authorization: `Bearer ${admin.body.token}` };
+
+    const patch = await app.inject({
+      method: 'PATCH',
+      url: '/api/production-runs/11111111-1111-4111-8111-111111111111',
+      headers,
+      payload: productionRunEdit({ operatorId: null, shiftNumber: null, isNewDie: null, hasPertinax: null }),
+    });
+    const remove = await app.inject({
+      method: 'DELETE',
+      url: '/api/production-runs/11111111-1111-4111-8111-111111111111',
+      headers,
+    });
+
+    expect(patch.statusCode).toBe(200);
+    expect(patch.json()).toEqual(updatedRun);
+    expect(updateProductionRun).toHaveBeenCalledWith(
+      '11111111-1111-4111-8111-111111111111',
+      productionRunEdit({ operatorId: null, shiftNumber: null, isNewDie: null, hasPertinax: null }),
+    );
+    expect(remove.statusCode).toBe(200);
+    expect(deleteProductionRun).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111');
+  });
+
   it('rejects guest manual writes without invoking the repository', async () => {
     const createProductionRun = vi.fn(async () => ({ id: 'manual-1' }));
     const app = await buildApp({

@@ -5,7 +5,7 @@ import { buildApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { loadProjectEnvFiles } from './config/loadEnv.ts';
 import { listCatalogs } from './repositories/catalogs.ts';
-import { createManualProductionRun, listProductionRuns } from './repositories/productionRuns.ts';
+import { createManualProductionRun, deleteProductionRun, listProductionRuns, updateProductionRun } from './repositories/productionRuns.ts';
 import { createPostgresSessionRevocationStore } from './repositories/sessionRevocations.ts';
 import { closeDatabasePool } from './db/withDatabaseRole.ts';
 import { importProductionCsvText } from '../../scripts/import-production.ts';
@@ -30,6 +30,8 @@ export async function startServer(): Promise<void> {
         listProductionRuns,
         listCatalogs,
         createProductionRun: createManualProductionRun,
+        updateProductionRun,
+        deleteProductionRun,
         importCsv: (fileName, csvText) => importProductionCsvText(fileName, csvText, { dryRun: false }),
       },
     });

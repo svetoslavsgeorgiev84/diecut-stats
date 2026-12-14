@@ -1,8 +1,10 @@
-# DieCut Stats v2.4
+# DieCut Stats v2.5
 
 An internal application for analyzing die-cutting production and planning work. The stack includes a React 19 client, a Fastify API, and PostgreSQL 17.
 
-## Key Features (v2.4)
+## Key Features (v2.5)
+
+- **Admin record editing and deletion (#/data):** Administrators can edit existing production runs in a prefilled modal and permanently delete a run only after reviewing its key details and confirming the action.
 
 - **Redesigned Admin Entry Module (`#/entry`):** The form is organized into Basic Details, Quantities & Times, and Technical Parameters & Setup. Its date picker uses the localized format (`DD.MM.YYYY` in Bulgarian) while retaining the ISO `YYYY-MM-DD` value. A live header preview shows total pieces and weighted speed in sheets per hour, and all seven indicators use interactive chip toggles. `Order #` now follows Date, with `С.Г.` ordered before `Г.И.`. Hour input accepts two digits before moving focus and pads a single digit on blur; minutes clamp to `00–59`. Non-empty Sheets and Items per Sheet values must be positive integers. CSV import remains available to admins, and run numbers are assigned automatically when records are saved.
 - **Unified Checkbox Filters & Data Table (`#/data`):** `New Die` and `Pertinax` are boolean checkbox filters placed after the dropdown selects. Table indicators show `✓` / `—` while preserving nullable historical records. The empty-state notice is left-aligned outside the horizontally scrollable table. Materials are weight-ordered from Paper through Laminated Chipboard, including Kraft Board and corrugated board types, across dropdowns and server catalogs.

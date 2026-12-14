@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Pool } from 'pg';
-import { createManualProductionRun, createProductionRuns, listProductionRuns, type ParsedProductionRow } from '../../src/repositories/productionRuns';
+import { createManualProductionRun, createProductionRuns, deleteProductionRun, listProductionRuns, updateProductionRun, type ParsedProductionRow } from '../../src/repositories/productionRuns';
 import { listCatalogs } from '../../src/repositories/catalogs';
 import type { ManualProductionRunInput, NormalizedProductionRecord } from '../../../src/types/production';
+import type { UpdateProductionRunInput } from '../../src/types/api';
 
 const databaseIntegrationEnabled = Boolean(process.env.TEST_DATABASE_URL);
 
@@ -101,9 +102,9 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL production-run reposito
   });
 
   it('filters known indicator values without treating null as false', async () => {
-    const newDie = await listProductionRuns({ isNewDie: true }, 'admin', pool!);
-    const existingDie = await listProductionRuns({ isNewDie: false }, 'admin', pool!);
-    const pertinax = await listProductionRuns({ hasPertinax: true }, 'admin', pool!);
+    const newDie = await listProductionRuns({ isNewDie: true, search: 'RUN-ALPHA' }, 'admin', pool!);
+    const existingDie = await listProductionRuns({ isNewDie: false, search: 'RUN-BETA' }, 'admin', pool!);
+    const pertinax = await listProductionRuns({ hasPertinax: true, search: 'RUN-BETA' }, 'admin', pool!);
 
     expect(newDie.records.map((record) => record.runNumberRaw)).toEqual(['RUN-ALPHA']);
     expect(existingDie.records.map((record) => record.runNumberRaw)).toEqual(['RUN-BETA']);
@@ -190,6 +191,85 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL production-run reposito
       shiftNumber: null,
       sourceType: 'manual',
     });
+  });
+
+  it('updates and deletes a run without renumbering it and recalculates its run count', async () => {
+    const created = await createManualProductionRun({
+      processId,
+      machineId,
+      materialId,
+      dieNumber: 'EDIT-4128',
+      dieComplexity: 'complex',
+      operatorId: null,
+      productionDate: '2027-01-03',
+      orderNumber: `REPO-MUTATION-${randomUUID()}`,
+      sheets: 1200,
+      runDurationHours: 1.5,
+      reportedDurationHours: 2,
+      itemsPerSheet: 4,
+      reportedRunCount: 1,
+      isSetupOnly: false,
+      isNewDie: true,
+      hasPertinax: false,
+      isMySetup: false,
+      isWaste: false,
+      isLaminate: false,
+      isPalletLoading: false,
+      shiftNumber: null,
+      notes: 'before edit',
+    }, pool!);
+    const mutationRunId = created.id;
+    try {
+      const original = await pool!.query<{ run_number: string | null }>(
+        'SELECT run_number FROM public.production_runs WHERE id = $1',
+        [mutationRunId]
+      );
+      const originalRunNumber = original.rows[0]?.run_number;
+      const setupOnly = await updateProductionRun(mutationRunId, editInput(machineId, materialId, {
+        isSetupOnly: true,
+        sheets: null,
+        orderNumber: null,
+        operatorId: null,
+        shiftNumber: null,
+        dieNumber: null,
+        dieComplexity: null,
+        isNewDie: null,
+        hasPertinax: null,
+        notes: null,
+      }), pool!);
+
+      expect(setupOnly).toMatchObject({
+        id: mutationRunId,
+        runNumberRaw: originalRunNumber,
+        nRunValue: 0,
+        isSetupOnly: true,
+        sheets: null,
+        orderNumber: null,
+        operatorId: null,
+        shiftNumber: null,
+        dieNumber: null,
+        dieComplexity: null,
+        isNewDie: null,
+        hasPertinax: null,
+        notes: null,
+      });
+
+      const production = await updateProductionRun(mutationRunId, editInput(machineId, materialId, {
+        isSetupOnly: false,
+        sheets: 500,
+      }), pool!);
+      expect(production).toMatchObject({
+        runNumberRaw: originalRunNumber,
+        nRunValue: 1,
+        isSetupOnly: false,
+        sheets: 500,
+      });
+      expect(await deleteProductionRun(mutationRunId, pool!)).toBe(true);
+      expect(await updateProductionRun(mutationRunId, editInput(machineId, materialId), pool!)).toBeNull();
+      expect(await deleteProductionRun(mutationRunId, pool!)).toBe(false);
+    } finally {
+      await pool!.query('DELETE FROM public.production_runs WHERE id = $1', [mutationRunId]);
+    }
   });
 
   it('returns null order numbers to guests and excludes them from guest searches', async () => {
@@ -280,6 +360,36 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL production-run reposito
     expect(remaining.rows[0]?.count).toBe('0');
   });
 });
+
+function editInput(
+  machineId: string,
+  materialId: string,
+  overrides: Partial<UpdateProductionRunInput> = {},
+): UpdateProductionRunInput {
+  return {
+    machineId,
+    materialId,
+    dieNumber: '4128',
+    dieComplexity: 'complex',
+    operatorId: null,
+    productionDate: '2027-01-03',
+    orderNumber: 'REPO-MANUAL-ORDER-UPDATED',
+    sheets: 1200,
+    runDurationHours: 1.5,
+    reportedDurationHours: 2,
+    itemsPerSheet: 4,
+    isSetupOnly: false,
+    isNewDie: true,
+    hasPertinax: false,
+    isMySetup: false,
+    isWaste: false,
+    isLaminate: false,
+    isPalletLoading: false,
+    shiftNumber: null,
+    notes: 'updated manual run',
+    ...overrides,
+  };
+}
 
 function parsedRow(
   rowNumber: number,

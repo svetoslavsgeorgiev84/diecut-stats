@@ -17,6 +17,8 @@ export interface ApiProductionFilters {
   readonly search?: string;
 }
 
+export type UpdateProductionRunInput = Omit<ManualProductionRunInput, 'processId' | 'reportedRunCount'>;
+
 export interface ApiProductionRunDto {
   readonly id: string;
   readonly rowNumber: number | null;
@@ -115,7 +117,7 @@ export class ApiError extends Error {
 async function requestJson<T>(
   path: string,
   options: {
-    readonly method?: 'GET' | 'POST';
+    readonly method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
     readonly session?: AuthSession;
     readonly body?: string;
     readonly headers?: Readonly<Record<string, string>>;
@@ -238,6 +240,25 @@ export async function createManualRun(
   session: AuthSession
 ): Promise<{ readonly id: string }> {
   return requestJson('/api/runs', { method: 'POST', session, body: JSON.stringify(input) });
+}
+
+export async function updateProductionRun(
+  id: string,
+  payload: UpdateProductionRunInput,
+  session: AuthSession
+): Promise<void> {
+  await requestJson<void>(`/api/production-runs/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    session,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteProductionRun(id: string, session: AuthSession): Promise<void> {
+  await requestJson<void>(`/api/production-runs/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    session,
+  });
 }
 
 export async function importCsv(file: File, session: AuthSession): Promise<ApiImportSummary> {

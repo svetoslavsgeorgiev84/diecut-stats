@@ -1,13 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createSession,
+  deleteProductionRun,
   fetchCatalogs,
   fetchProductionRuns,
   getCurrentSession,
   loadSessionFromStorage,
   logout,
   saveSessionToStorage,
+  updateProductionRun,
   type ApiProductionRunDto,
+  type UpdateProductionRunInput,
 } from './client';
 import type { AuthSession } from '../types/production';
 
@@ -16,6 +19,7 @@ const session: AuthSession = {
   role: 'guest',
   expiresAt: '2027-01-01T00:00:00.000Z',
 };
+const adminSession: AuthSession = { ...session, role: 'admin' };
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -153,6 +157,58 @@ describe('browser API client', () => {
       method: 'POST',
       headers: expect.objectContaining({ Authorization: `Bearer ${session.token}` }),
     })]);
+  });
+
+  it('updates a production run with PATCH and the admin bearer token', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: 'run-1' }));
+    vi.stubGlobal('fetch', fetchMock);
+    const payload: UpdateProductionRunInput = {
+      machineId: 'machine-1',
+      materialId: 'material-1',
+      dieNumber: null,
+      dieComplexity: null,
+      operatorId: null,
+      productionDate: '2027-01-03',
+      orderNumber: null,
+      sheets: 100,
+      runDurationHours: 1,
+      reportedDurationHours: 1.25,
+      itemsPerSheet: 2,
+      isSetupOnly: false,
+      isNewDie: null,
+      hasPertinax: null,
+      isMySetup: false,
+      isWaste: false,
+      isLaminate: false,
+      isPalletLoading: false,
+      shiftNumber: null,
+      notes: null,
+    };
+
+    await expect(updateProductionRun('run-1', payload, adminSession)).resolves.toBeUndefined();
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/production-runs/run-1', expect.objectContaining({
+      method: 'PATCH',
+      headers: expect.objectContaining({ Authorization: 'Bearer ' + adminSession.token }),
+      body: JSON.stringify(payload),
+    }));
+  });
+
+  it('deletes a production run with DELETE and preserves standard API errors', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ deleted: true }))
+      .mockResolvedValueOnce(jsonResponse({ error: 'Forbidden internals' }, 403));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(deleteProductionRun('run-1', adminSession)).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith('/api/production-runs/run-1', expect.objectContaining({
+      method: 'DELETE',
+      headers: expect.objectContaining({ Authorization: 'Bearer ' + adminSession.token }),
+    }));
+    await expect(deleteProductionRun('run-2', adminSession)).rejects.toMatchObject({
+      status: 403,
+      message: 'Request failed.',
+    });
   });
 
   it('returns a generic error for unauthorized requests', async () => {

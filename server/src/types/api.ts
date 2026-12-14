@@ -164,6 +164,8 @@ export interface ProductionRunFilters {
 
 export type CreateManualProductionRunInput = ManualProductionRunInput;
 
+export type UpdateProductionRunInput = Omit<ManualProductionRunInput, 'processId' | 'reportedRunCount'>;
+
 export interface ProductionRunListResult {
   readonly records: readonly ProductionRunDto[];
   readonly totalRows: number;

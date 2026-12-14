@@ -12,6 +12,9 @@ import {
 interface RecordsTableProps {
   readonly records: readonly NormalizedProductionRecord[];
   readonly role: UserRole | null;
+  readonly pageResetKey?: number;
+  readonly onEditRecord?: (record: NormalizedProductionRecord) => void;
+  readonly onDeleteRecord?: (record: NormalizedProductionRecord) => void;
   readonly machineColorMap: ReadonlyMap<string, MachineColorEntry>;
   readonly searchQuery: string;
   readonly onSearchChange: (query: string) => void;
@@ -21,6 +24,11 @@ interface RecordsTableProps {
 }
 
 const PAGE_SIZE = 50;
+
+export function getSafeRecordsPage(page: number, recordCount: number): number {
+  const totalPages = Math.max(1, Math.ceil(recordCount / PAGE_SIZE));
+  return Math.min(Math.max(1, page), totalPages);
+}
 
 function getMachineRowStyle(
   machine: string | null,
@@ -40,6 +48,9 @@ function getMachineRowStyle(
 export function RecordsTable({
   records,
   role,
+  pageResetKey = 0,
+  onEditRecord,
+  onDeleteRecord,
   machineColorMap,
   searchQuery,
   onSearchChange,
@@ -54,10 +65,14 @@ export function RecordsTable({
 
   useEffect(() => {
     setPage(1);
-  }, [records, searchQuery]);
+  }, [pageResetKey]);
 
+  useEffect(() => {
+    setPage((current) => getSafeRecordsPage(current, records.length));
+  }, [records.length]);
+
+  const safePage = getSafeRecordsPage(page, records.length);
   const totalPages = Math.max(1, Math.ceil(records.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
   const startIndex = (safePage - 1) * PAGE_SIZE;
   const endIndex = Math.min(startIndex + PAGE_SIZE, records.length);
   const pageRecords = records.slice(startIndex, endIndex);
@@ -122,10 +137,14 @@ export function RecordsTable({
                   {/* <th className="center-col">{t.columns.waste}</th> */}
                   <th className="center-col">{t.columns.laminate}</th>
                   <th className="center-col">{t.columns.palletLoading}</th>
+                  {isAdmin && <th>{t.tableActions}</th>}
                 </tr>
               </thead>
               <tbody>
-                {pageRecords.map((rec) => (
+                {pageRecords.map((rec) => {
+                  const editLabel = t.editRecord + ' ' + (rec.runNumberRaw ?? t.unknownValue);
+                  const deleteLabel = t.deleteRecord + ' ' + (rec.runNumberRaw ?? t.unknownValue);
+                  return (
                   <tr key={rec.id} style={getMachineRowStyle(rec.machine, machineColorMap)}>
                     <td>{rec.runNumberRaw ?? t.unknownValue}</td>
                     <td className="nowrap">{formatDate(rec.date, locale, t.unknownValue)}</td>
@@ -174,8 +193,33 @@ export function RecordsTable({
                     {/* <td className="center-col">{rec.isWaste ? '☑' : t.unknownValue}</td> */}
                     <td className="center-col">{rec.isLaminate ? '☑' : t.unknownValue}</td>
                     <td className="center-col">{rec.isPalletLoading ? '☑' : t.unknownValue}</td>
+                    {isAdmin && (
+                      <td className="record-actions-cell">
+                        <div className="record-actions">
+                          <button
+                            type="button"
+                            className="record-action-btn"
+                            aria-label={editLabel}
+                            title={editLabel}
+                            onClick={() => onEditRecord?.(rec)}
+                          >
+                            {t.editRecord}
+                          </button>
+                          <button
+                            type="button"
+                            className="record-action-btn record-action-delete"
+                            aria-label={deleteLabel}
+                            title={deleteLabel}
+                            onClick={() => onDeleteRecord?.(rec)}
+                          >
+                            {t.deleteRecord}
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
         </div>

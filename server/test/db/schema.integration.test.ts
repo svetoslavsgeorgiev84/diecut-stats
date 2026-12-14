@@ -13,6 +13,7 @@ const expectedMigrations = [
   '006_persistent_session_revocation.sql',
   '007_operator_catalog_and_manual_run_rules.sql',
   '008_die_tool_parameters.sql',
+  '009_admin_edit_delete_runs.sql',
 ];
 const databaseIntegrationEnabled = Boolean(process.env.TEST_DATABASE_URL);
 
@@ -159,6 +160,36 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL 17 schema integration',
     expect(grants.rows.map((row) => row.column_name)).toEqual(expect.arrayContaining([
       'process_id', 'machine_id', 'material_id', 'operator_id', 'is_new_die', 'has_pertinax',
       'die_number', 'die_complexity', 'source_type',
+    ]));
+  });
+
+  it('grants production-run updates and deletes to admins only', async () => {
+    const privileges = await pool!.query<{
+      admin_update: boolean;
+      admin_delete: boolean;
+      guest_update: boolean;
+      guest_delete: boolean;
+    }>(
+      `SELECT has_table_privilege('diecut_admin', 'public.production_runs', 'UPDATE') AS admin_update,
+              has_table_privilege('diecut_admin', 'public.production_runs', 'DELETE') AS admin_delete,
+              has_table_privilege('diecut_guest', 'public.production_runs', 'UPDATE') AS guest_update,
+              has_table_privilege('diecut_guest', 'public.production_runs', 'DELETE') AS guest_delete`
+    );
+    const policies = await pool!.query<{ policyname: string; cmd: string; roles: string[] }>(
+      `SELECT policyname, cmd, roles::text[] AS roles FROM pg_policies
+       WHERE schemaname = 'public' AND tablename = 'production_runs'
+         AND policyname IN ('production_runs_admin_update', 'production_runs_admin_delete')`
+    );
+
+    expect(privileges.rows[0]).toEqual({
+      admin_update: true,
+      admin_delete: true,
+      guest_update: false,
+      guest_delete: false,
+    });
+    expect(policies.rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ policyname: 'production_runs_admin_update', cmd: 'UPDATE', roles: ['diecut_admin'] }),
+      expect.objectContaining({ policyname: 'production_runs_admin_delete', cmd: 'DELETE', roles: ['diecut_admin'] }),
     ]));
   });
 

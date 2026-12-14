@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AppPage, AuthSession, FilterState, LoadState, Locale, ManualProductionRunInput, ParsedCsvDataset } from './types/production';
+import type { AppPage, AuthSession, FilterState, LoadState, Locale, ManualProductionRunInput, NormalizedProductionRecord, ParsedCsvDataset } from './types/production';
 import { TRANSLATIONS } from './i18n/translations';
+import { formatDate, formatInteger } from './i18n/formatters';
 import { calculateMetrics, filterRecords } from './utils/metrics';
 import { buildMachineColorMap } from './utils/machineColors';
 import { createDefaultFilters, filtersAfterApiLoad } from './utils/filterState';
@@ -9,6 +10,7 @@ import {
   ApiError,
   clearSessionFromStorage,
   createManualRun,
+  deleteProductionRun,
   fetchCatalogs,
   fetchProductionRuns,
   getCurrentSession,
@@ -16,8 +18,9 @@ import {
   loadSessionFromStorage,
   logout,
   saveSessionToStorage,
+  updateProductionRun,
 } from './api/client';
-import type { ApiCatalogs, ApiImportSummary } from './api/client';
+import type { ApiCatalogs, ApiImportSummary, UpdateProductionRunInput } from './api/client';
 import { Header } from './components/Header';
 import { FileUploadBar } from './components/FileUploadBar';
 import { WarningsPanel } from './components/WarningsPanel';
@@ -108,6 +111,7 @@ export default function App() {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'idle' });
   const [catalogs, setCatalogs] = useState<ApiCatalogs | null>(null);
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
+  const [tablePageResetKey, setTablePageResetKey] = useState(0);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const [importSummary, setImportSummary] = useState<ApiImportSummary | null>(null);
@@ -115,6 +119,13 @@ export default function App() {
   const [isSavingManualRun, setIsSavingManualRun] = useState(false);
   const [manualRunMessage, setManualRunMessage] = useState('');
   const [manualRunError, setManualRunError] = useState('');
+  const [editingRecord, setEditingRecord] = useState<NormalizedProductionRecord | null>(null);
+  const [deletingRecord, setDeletingRecord] = useState<NormalizedProductionRecord | null>(null);
+  const [isSavingRecordEdit, setIsSavingRecordEdit] = useState(false);
+  const [isDeletingRecord, setIsDeletingRecord] = useState(false);
+  const [recordEditError, setRecordEditError] = useState('');
+  const [recordDeleteError, setRecordDeleteError] = useState('');
+  const [recordRefreshError, setRecordRefreshError] = useState('');
   const [isCreditsPhotoOpen, setIsCreditsPhotoOpen] = useState(false);
 
   const t = TRANSLATIONS[locale];
@@ -158,6 +169,8 @@ export default function App() {
     setAuthSession(null);
     setCatalogs(null);
     setLoadState({ status: 'idle' });
+    setEditingRecord(null);
+    setDeletingRecord(null);
   }, []);
 
   useEffect(() => {
@@ -272,13 +285,115 @@ export default function App() {
     }
   }, [authSession, clearExpiredSession, t.manualRunError, t.manualRunSaved]);
 
+  const refreshProductionRuns = useCallback(async () => {
+    if (!authSession || authSession.role !== 'admin' || !catalogs) return;
+    try {
+      const runs = await fetchProductionRuns({}, authSession);
+      setLoadState({ status: 'ready', dataset: createApiDataset(runs, catalogs) });
+      setRecordRefreshError('');
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) clearExpiredSession();
+      else setRecordRefreshError(t.recordsRefreshError);
+    }
+  }, [authSession, catalogs, clearExpiredSession, t.recordsRefreshError]);
+
+  const handleUpdateRecord = useCallback(async (payload: UpdateProductionRunInput) => {
+    if (!authSession || authSession.role !== 'admin' || !editingRecord) return;
+    setIsSavingRecordEdit(true);
+    setRecordEditError('');
+    setRecordRefreshError('');
+    try {
+      await updateProductionRun(editingRecord.id, payload, authSession);
+      await refreshProductionRuns();
+      setEditingRecord(null);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        clearExpiredSession();
+        setEditingRecord(null);
+      } else {
+        setRecordEditError(t.updateError);
+      }
+    } finally {
+      setIsSavingRecordEdit(false);
+    }
+  }, [authSession, clearExpiredSession, editingRecord, refreshProductionRuns, t.updateError]);
+
+  const handleDeleteRecord = useCallback(async () => {
+    if (!authSession || authSession.role !== 'admin' || !deletingRecord) return;
+    setIsDeletingRecord(true);
+    setRecordDeleteError('');
+    setRecordRefreshError('');
+    try {
+      await deleteProductionRun(deletingRecord.id, authSession);
+      await refreshProductionRuns();
+      setDeletingRecord(null);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        clearExpiredSession();
+        setDeletingRecord(null);
+      } else {
+        setRecordDeleteError(t.deleteError);
+      }
+    } finally {
+      setIsDeletingRecord(false);
+    }
+  }, [authSession, clearExpiredSession, deletingRecord, refreshProductionRuns, t.deleteError]);
+
+  const handleOpenEdit = useCallback((record: NormalizedProductionRecord) => {
+    setRecordEditError('');
+    setRecordRefreshError('');
+    setDeletingRecord(null);
+    setEditingRecord(record);
+  }, []);
+
+  const handleOpenDelete = useCallback((record: NormalizedProductionRecord) => {
+    setRecordDeleteError('');
+    setRecordRefreshError('');
+    setEditingRecord(null);
+    setDeletingRecord(record);
+  }, []);
+
+  const handleCloseRecordDialogs = useCallback(() => {
+    if (isSavingRecordEdit || isDeletingRecord) return;
+    setEditingRecord(null);
+    setDeletingRecord(null);
+    setRecordEditError('');
+    setRecordDeleteError('');
+  }, [isDeletingRecord, isSavingRecordEdit]);
+
+  const handleFiltersChange = useCallback((nextFilters: FilterState) => {
+    setFilters(nextFilters);
+    setTablePageResetKey((current) => current + 1);
+  }, []);
+
+  const handleSearchChange = useCallback((searchQuery: string) => {
+    setFilters((current) => ({ ...current, searchQuery }));
+    setTablePageResetKey((current) => current + 1);
+  }, []);
+
   const handleResetFilters = useCallback(() => {
+    setTablePageResetKey((current) => current + 1);
     if (loadState.status === 'ready') {
       setFilters(createDefaultFilters(loadState.dataset.minDateIso, loadState.dataset.maxDateIso));
       return;
     }
     setFilters(INITIAL_FILTERS);
   }, [loadState]);
+
+  useEffect(() => {
+    if (activePage === 'data') return;
+    setEditingRecord(null);
+    setDeletingRecord(null);
+  }, [activePage]);
+
+  useEffect(() => {
+    if (!editingRecord && !deletingRecord) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') handleCloseRecordDialogs();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [deletingRecord, editingRecord, handleCloseRecordDialogs]);
 
   const filteredRecords = useMemo(() => {
     if (loadState.status !== 'ready') return [];
@@ -364,6 +479,7 @@ export default function App() {
 
           {loadState.status === 'ready' && activePage === 'data' && (
             <>
+              {recordRefreshError && <p className="pin-gate-error" role="alert">{recordRefreshError}</p>}
               <FilterBar
                 filters={filters}
                 availableMachines={loadState.dataset.availableMachines}
@@ -375,16 +491,19 @@ export default function App() {
                 filteredRows={filteredRecords.length}
                 locale={locale}
                 t={t}
-                onChange={setFilters}
+                onChange={handleFiltersChange}
                 onReset={handleResetFilters}
               />
               <RecordsTable
                 records={filteredRecords}
                 role={role}
+                pageResetKey={tablePageResetKey}
                 machineColorMap={machineColorMap}
                 searchQuery={filters.searchQuery}
-                onSearchChange={(searchQuery) => setFilters((prev) => ({ ...prev, searchQuery }))}
+                onSearchChange={handleSearchChange}
                 onResetFilters={handleResetFilters}
+                onEditRecord={handleOpenEdit}
+                onDeleteRecord={handleOpenDelete}
                 locale={locale}
                 t={t}
               />
@@ -407,7 +526,7 @@ export default function App() {
                 filteredRows={filteredRecords.length}
                 locale={locale}
                 t={t}
-                onChange={setFilters}
+                onChange={handleFiltersChange}
                 onReset={handleResetFilters}
               />
               <KpiGrid metrics={aggregatedMetrics} locale={locale} t={t} />
@@ -433,6 +552,100 @@ export default function App() {
           </p>
         </footer>
       </div>
+      {editingRecord && catalogs && activePage === 'data' && (
+        <div
+          className="record-dialog-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) handleCloseRecordDialogs();
+          }}
+        >
+          <section
+            className="record-dialog edit-record-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-record-dialog-title"
+          >
+            <header className="record-dialog-header">
+              <h2 id="edit-record-dialog-title">
+                {t.editDialogTitle.replace('{runNumber}', editingRecord.runNumberRaw ?? t.unknownValue)}
+              </h2>
+              <button
+                type="button"
+                className="record-dialog-close"
+                aria-label={t.closeDialog}
+                title={t.closeDialog}
+                disabled={isSavingRecordEdit}
+                onClick={handleCloseRecordDialogs}
+              >
+                ×
+              </button>
+            </header>
+            <div className="record-dialog-body">
+              <ProductionRunForm
+                key={editingRecord.id}
+                mode="edit"
+                record={editingRecord}
+                catalogs={catalogs}
+                locale={locale}
+                t={t}
+                isSaving={isSavingRecordEdit}
+                error={recordEditError}
+                onSubmit={handleUpdateRecord}
+                onCancel={handleCloseRecordDialogs}
+              />
+            </div>
+          </section>
+        </div>
+      )}
+      {deletingRecord && activePage === 'data' && (
+        <div
+          className="record-dialog-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) handleCloseRecordDialogs();
+          }}
+        >
+          <section
+            className="record-dialog delete-record-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-record-dialog-title"
+          >
+            <header className="record-dialog-header">
+              <h2 id="delete-record-dialog-title">{t.deleteDialogTitle}</h2>
+              <button
+                type="button"
+                className="record-dialog-close"
+                aria-label={t.closeDialog}
+                title={t.closeDialog}
+                disabled={isDeletingRecord}
+                onClick={handleCloseRecordDialogs}
+              >
+                ×
+              </button>
+            </header>
+            <div className="record-dialog-body">
+              <dl className="delete-record-summary">
+                <div><dt>{t.columns.runNumber}</dt><dd>{deletingRecord.runNumberRaw ?? t.unknownValue}</dd></div>
+                <div><dt>{t.columns.date}</dt><dd>{formatDate(deletingRecord.date, locale, t.unknownValue)}</dd></div>
+                <div><dt>{t.columns.orderNumber}</dt><dd>{deletingRecord.orderNumber ?? t.unknownValue}</dd></div>
+                <div><dt>{t.columns.machine}</dt><dd>{deletingRecord.machine ?? t.unknownValue}</dd></div>
+                <div><dt>{t.columns.material}</dt><dd>{deletingRecord.material ?? t.unknownValue}</dd></div>
+                <div><dt>{t.columns.sheets}</dt><dd>{formatInteger(deletingRecord.sheets, locale, t.unknownValue)}</dd></div>
+              </dl>
+              <p className="delete-record-warning" role="alert">{t.deleteWarning}</p>
+              {recordDeleteError && <p className="pin-gate-error" role="alert">{recordDeleteError}</p>}
+              <div className="record-dialog-actions">
+                <button type="button" className="secondary-btn" disabled={isDeletingRecord} onClick={handleCloseRecordDialogs}>
+                  {t.cancel}
+                </button>
+                <button type="button" className="danger-btn" disabled={isDeletingRecord} onClick={() => { void handleDeleteRecord(); }}>
+                  {isDeletingRecord ? t.deletingRecordLabel : t.deleteConfirm}
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
       {isCreditsPhotoOpen && <CreditsPhotoModal onClose={closeCreditsPhoto} />}
     </div>
   );

@@ -2,6 +2,9 @@ import type { Pool } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
 import { createManualProductionRun, listProductionRuns } from '../../src/repositories/productionRuns';
 import type { ProductionRunRow } from '../../src/mappers/productionRunDto';
+import type { AdminProductionRunDto, ManualProductionRunInput } from '../../src/types/api';
+
+type EditProductionRunInput = Omit<ManualProductionRunInput, 'processId' | 'reportedRunCount'>;
 
 describe('production-run repository guest access', () => {
   it('returns a null order number and excludes order numbers from guest search SQL', async () => {
@@ -122,6 +125,113 @@ describe('manual production-run repository writes', () => {
   });
 });
 
+describe('admin production-run mutations', () => {
+  it('updates one record without changing its run number and recalculates its run count', async () => {
+    const calls: Array<{ statement: string; values: unknown[] }> = [];
+    const client = {
+      query: vi.fn(async (statement: string, values?: unknown[]) => {
+        calls.push({ statement, values: values ?? [] });
+        if (statement.includes('WITH updated AS')) return { rows: [adminUpdatedRow] };
+        return { rows: [] };
+      }),
+      release: vi.fn(),
+    };
+    const pool = { connect: vi.fn(async () => client) } as unknown as Pool;
+    const repository = await import('../../src/repositories/productionRuns');
+    const method = Reflect.get(repository, 'updateProductionRun');
+
+    expect(method).toBeTypeOf('function');
+    const updateProductionRun = method as (
+      id: string,
+      input: EditProductionRunInput,
+      poolOverride?: Pool,
+    ) => Promise<AdminProductionRunDto | null>;
+    const result = await updateProductionRun('run-1', editInput({
+      isSetupOnly: true,
+      sheets: null,
+      isNewDie: null,
+      hasPertinax: null,
+      operatorId: null,
+      shiftNumber: null,
+      orderNumber: null,
+      notes: null,
+    }), pool);
+
+    expect(result).toMatchObject({ id: 'run-1', runNumberRaw: '17', orderNumber: 'ORDER-1' });
+    expect(calls[1]?.statement).toBe('SET LOCAL ROLE diecut_admin');
+    expect(calls[2]?.statement).toContain('reported_run_count = CASE');
+    expect(calls[2]?.statement).not.toMatch(/SET[\s\S]*?run_number\s*=/i);
+    expect(calls[2]?.values).toContain(null);
+    expect(calls[2]?.values).toContain(true);
+  });
+
+  it('returns null when the run to update does not exist', async () => {
+    const client = {
+      query: vi.fn(async () => ({ rows: [] })),
+      release: vi.fn(),
+    };
+    const pool = { connect: vi.fn(async () => client) } as unknown as Pool;
+    const repository = await import('../../src/repositories/productionRuns');
+    const method = Reflect.get(repository, 'updateProductionRun');
+
+    expect(method).toBeTypeOf('function');
+    const updateProductionRun = method as (
+      id: string,
+      input: EditProductionRunInput,
+      poolOverride?: Pool,
+    ) => Promise<AdminProductionRunDto | null>;
+
+    await expect(updateProductionRun('missing-run', editInput(), pool)).resolves.toBeNull();
+  });
+
+  it('deletes only the requested record and reports whether it existed', async () => {
+    const statements: string[] = [];
+    const client = {
+      query: vi.fn(async (statement: string) => {
+        statements.push(statement);
+        return statement.includes('DELETE FROM public.production_runs') ? { rows: [{ id: 'run-1' }] } : { rows: [] };
+      }),
+      release: vi.fn(),
+    };
+    const pool = { connect: vi.fn(async () => client) } as unknown as Pool;
+    const repository = await import('../../src/repositories/productionRuns');
+    const method = Reflect.get(repository, 'deleteProductionRun');
+
+    expect(method).toBeTypeOf('function');
+    const deleteProductionRun = method as (id: string, poolOverride?: Pool) => Promise<boolean>;
+
+    await expect(deleteProductionRun('run-1', pool)).resolves.toBe(true);
+    expect(statements).toContain('SET LOCAL ROLE diecut_admin');
+    expect(statements.some((statement) => statement.includes('DELETE FROM public.production_runs'))).toBe(true);
+  });
+});
+
+function editInput(overrides: Partial<EditProductionRunInput> = {}): EditProductionRunInput {
+  return {
+    machineId: 'machine-1',
+    materialId: 'material-1',
+    dieNumber: null,
+    dieComplexity: null,
+    operatorId: null,
+    productionDate: '2027-01-03',
+    orderNumber: 'ORDER-1',
+    sheets: 500,
+    runDurationHours: 1.5,
+    reportedDurationHours: 1.75,
+    itemsPerSheet: 2,
+    isSetupOnly: false,
+    isNewDie: true,
+    hasPertinax: false,
+    isMySetup: false,
+    isWaste: false,
+    isLaminate: false,
+    isPalletLoading: false,
+    shiftNumber: 1,
+    notes: 'updated',
+    ...overrides,
+  };
+}
+
 const guestRow: ProductionRunRow = {
   id: 'run-1',
   source_row_number: 1,
@@ -156,4 +266,15 @@ const guestRow: ProductionRunRow = {
   reported_run_count: 1,
   notes: null,
   import_batch_id: null,
+};
+
+const adminUpdatedRow: ProductionRunRow = {
+  ...guestRow,
+  run_number: '17',
+  order_number: 'ORDER-1',
+  source_type: 'manual',
+  is_setup_only: true,
+  sheets: null,
+  reported_run_count: 0,
+  notes: null,
 };

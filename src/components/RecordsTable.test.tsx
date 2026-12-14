@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { NormalizedProductionRecord } from '../types/production';
-import { RecordsTable } from './RecordsTable';
+import { getSafeRecordsPage, RecordsTable } from './RecordsTable';
 
 const record: NormalizedProductionRecord = {
   id: 'run-1',
@@ -62,6 +62,12 @@ function renderTable(
 }
 
 describe('v1.6 record-table access', () => {
+  it('keeps the active page after a refresh and backs up when the last page becomes empty', () => {
+    expect(getSafeRecordsPage(2, 120)).toBe(2);
+    expect(getSafeRecordsPage(3, 101)).toBe(3);
+    expect(getSafeRecordsPage(3, 100)).toBe(2);
+  });
+
   it('shows guest records without the order column and uses the guest search placeholder', () => {
     const markup = renderTable('guest');
 
@@ -70,6 +76,9 @@ describe('v1.6 record-table access', () => {
     expect(markup).toContain(TRANSLATIONS.bg.tableSearchPlaceholderGuest);
     expect(markup).not.toContain(TRANSLATIONS.bg.columns.orderNumber);
     expect(markup).not.toContain('ORDER-1');
+    expect(markup).not.toContain(TRANSLATIONS.bg.tableActions);
+    expect(markup).not.toContain(TRANSLATIONS.bg.editRecord);
+    expect(markup).not.toContain(TRANSLATIONS.bg.deleteRecord);
   });
 
   it('renders detailed records to admins', () => {
@@ -85,6 +94,11 @@ describe('v1.6 record-table access', () => {
     expect(markup).toContain(TRANSLATIONS.bg.dieComplexityLabels.complex);
     expect(markup).toContain('die-complexity-pill-complex');
     expect(markup).toContain(TRANSLATIONS.bg.indicatorTrue);
+    expect(markup).toContain('<th>' + TRANSLATIONS.bg.tableActions + '</th>');
+    expect(markup).toContain('aria-label="' + TRANSLATIONS.bg.editRecord + ' RUN-1"');
+    expect(markup).toContain('title="' + TRANSLATIONS.bg.editRecord + ' RUN-1"');
+    expect(markup).toContain('aria-label="' + TRANSLATIONS.bg.deleteRecord + ' RUN-1"');
+    expect(markup).toContain('title="' + TRANSLATIONS.bg.deleteRecord + ' RUN-1"');
     expect(markup).toContain('>—</td>');
   });
 

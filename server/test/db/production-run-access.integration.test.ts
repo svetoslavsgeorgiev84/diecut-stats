@@ -65,6 +65,7 @@ const databaseIntegrationEnabled = Boolean(process.env.TEST_DATABASE_URL);
 describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL guest/admin access integration', () => {
   let pool: Pool | undefined;
   let productionRunId: string;
+  let mutationRunId: string | undefined;
 
   beforeAll(async () => {
     const connectionString = process.env.TEST_DATABASE_URL;
@@ -107,10 +108,21 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL guest/admin access inte
   });
 
   afterAll(async () => {
-    if (pool && productionRunId) {
-      await pool.query('DELETE FROM public.production_runs WHERE id = $1', [productionRunId]);
+    if (pool && (productionRunId || mutationRunId)) {
+      await pool.query('DELETE FROM public.production_runs WHERE id = ANY($1::uuid[])', [
+        [productionRunId, mutationRunId].filter((id): id is string => id !== undefined),
+      ]);
     }
     await pool?.end();
+  });
+
+  it('applies the administrator mutation migration exactly once', async () => {
+    const result = await pool!.query<{ count: string }>(
+      `SELECT count(*)::text AS count FROM public.schema_migrations
+       WHERE name = '009_admin_edit_delete_runs.sql'`
+    );
+
+    expect(result.rows[0]?.count).toBe('1');
   });
 
   it('allows guest analytics and returns a JSON projection with no order number', async () => {
@@ -190,5 +202,55 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL guest/admin access inte
     expect(new Set([firstGuest?.pid, admin?.pid, secondGuest?.pid, outsideTransaction.rows[0]?.pid]).size).toBe(1);
     expect(outsideTransaction.rows[0]?.role).not.toBe('diecut_guest');
     expect(outsideTransaction.rows[0]?.role).not.toBe('diecut_admin');
+  });
+
+  it('allows administrator updates and deletes while denying guest writes at PostgreSQL level', async () => {
+    const inserted = await pool!.query<{ id: string }>(
+      `INSERT INTO public.production_runs (
+         process_id, machine_id, production_date, raw_date, run_number,
+         reported_run_count, sheets, is_setup_only, source_type
+       ) SELECT process.id, machine.id, DATE '2026-03-17', '2026-03-17', 'ACCESS-MUTATION',
+                1, 1200, false, 'manual'
+         FROM public.processes AS process
+         JOIN public.machines AS machine ON machine.process_id = process.id
+         WHERE process.code = 'die_cutting' AND machine.name = 'SH-1060SE'
+       RETURNING id::text AS id`
+    );
+    mutationRunId = inserted.rows[0]?.id;
+    if (!mutationRunId) throw new Error('Could not create the PostgreSQL mutation test run.');
+
+    await expect(withDatabaseRole(
+      'guest',
+      (client) => client.query(
+        'UPDATE public.production_runs SET notes = $2 WHERE id = $1',
+        [mutationRunId, 'guest edit']
+      ),
+      pool!
+    )).rejects.toThrow(/permission denied/i);
+    await expect(withDatabaseRole(
+      'guest',
+      (client) => client.query('DELETE FROM public.production_runs WHERE id = $1', [mutationRunId]),
+      pool!
+    )).rejects.toThrow(/permission denied/i);
+
+    const updated = await withDatabaseRole(
+      'admin',
+      (client) => client.query<{ id: string }>(
+        'UPDATE public.production_runs SET notes = $2 WHERE id = $1 RETURNING id::text AS id',
+        [mutationRunId, 'admin edit']
+      ),
+      pool!
+    );
+    const deleted = await withDatabaseRole(
+      'admin',
+      (client) => client.query<{ id: string }>(
+        'DELETE FROM public.production_runs WHERE id = $1 RETURNING id::text AS id',
+        [mutationRunId]
+      ),
+      pool!
+    );
+
+    expect(updated.rows).toHaveLength(1);
+    expect(deleted.rows).toHaveLength(1);
   });
 });

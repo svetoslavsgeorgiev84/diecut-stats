@@ -1,28 +1,84 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import type { ApiCatalogs } from '../api/client';
+import type { ApiCatalogs, UpdateProductionRunInput } from '../api/client';
 import { formatInteger } from '../i18n/formatters';
 import { DIE_COMPLEXITY_OPTIONS } from '../types/production';
-import type { DieComplexity, Locale, ManualProductionRunInput } from '../types/production';
+import type { DieComplexity, Locale, ManualProductionRunInput, NormalizedProductionRecord } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
 import { sortMaterialsByWeight } from '../utils/metrics';
 import { ClockTimeInput, parseClockDuration } from './ClockTimeInput';
 import { LocalizedDateInput } from './LocalizedDateInput';
 
-interface ProductionRunFormProps {
+interface ProductionRunFormBaseProps {
   readonly catalogs: ApiCatalogs;
   readonly locale: Locale;
   readonly t: TranslationDictionary;
   readonly isSaving: boolean;
-  readonly message: string;
   readonly error: string;
-  readonly onSubmit: (input: ManualProductionRunInput) => Promise<void>;
 }
+
+type ProductionRunFormProps = ProductionRunFormBaseProps & (
+  | {
+      readonly mode?: 'create';
+      readonly message: string;
+      readonly onSubmit: (input: ManualProductionRunInput) => Promise<void>;
+    }
+  | {
+      readonly mode: 'edit';
+      readonly record: NormalizedProductionRecord;
+      readonly onCancel: () => void;
+      readonly onSubmit: (input: UpdateProductionRunInput) => Promise<void>;
+    }
+);
 
 function localDateValue(): string {
   const now = new Date();
   now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
   return now.toISOString().slice(0, 10);
+}
+
+export function formatDurationForClockInput(hours: number | null): string {
+  if (hours === null || !Number.isFinite(hours) || hours < 0) return '';
+  const totalMinutes = Math.round(hours * 60);
+  const hourCount = Math.floor(totalMinutes / 60);
+  const minuteCount = totalMinutes % 60;
+  return `${String(hourCount).padStart(2, '0')}:${String(minuteCount).padStart(2, '0')}`;
+}
+
+export function resolveHistoricalIndicator(
+  value: boolean,
+  initialValue: boolean | null | undefined,
+  wasChanged: boolean,
+  isEditing: boolean
+): boolean | null {
+  return isEditing && initialValue === null && !wasChanged ? null : value;
+}
+
+export function toUpdateProductionRunPayload(
+  input: ManualProductionRunInput
+): UpdateProductionRunInput {
+  return {
+    machineId: input.machineId,
+    materialId: input.materialId,
+    dieNumber: input.dieNumber ?? null,
+    dieComplexity: input.dieComplexity ?? null,
+    operatorId: input.operatorId,
+    productionDate: input.productionDate,
+    orderNumber: input.orderNumber,
+    sheets: input.sheets,
+    runDurationHours: input.runDurationHours,
+    reportedDurationHours: input.reportedDurationHours,
+    itemsPerSheet: input.itemsPerSheet,
+    isSetupOnly: input.isSetupOnly,
+    isNewDie: input.isNewDie,
+    hasPertinax: input.hasPertinax,
+    isMySetup: input.isMySetup,
+    isWaste: input.isWaste,
+    isLaminate: input.isLaminate,
+    isPalletLoading: input.isPalletLoading,
+    shiftNumber: input.shiftNumber,
+    notes: input.notes,
+  };
 }
 
 export function normalizePositiveIntegerInput(value: string): string | null {
@@ -107,36 +163,45 @@ export function calculateManualRunLivePreview(
   };
 }
 
-export function ProductionRunForm({
-  catalogs,
-  locale,
-  t,
-  isSaving,
-  message,
-  error,
-  onSubmit,
-}: ProductionRunFormProps) {
-  const [productionDate, setProductionDate] = useState(localDateValue);
-  const [processId, setProcessId] = useState(() => defaultProcessId(catalogs));
-  const [machineId, setMachineId] = useState(() => defaultMachineId(catalogs));
-  const [materialId, setMaterialId] = useState('');
-  const [dieNumber, setDieNumber] = useState('');
-  const [dieComplexity, setDieComplexity] = useState<DieComplexity>('standard');
-  const [operatorId, setOperatorId] = useState(() => defaultOperatorId(catalogs));
-  const [shiftNumber, setShiftNumber] = useState<'' | '1' | '2'>('');
-  const [orderNumber, setOrderNumber] = useState('');
-  const [sheets, setSheets] = useState('');
-  const [runDuration, setRunDuration] = useState('');
-  const [reportedDuration, setReportedDuration] = useState('');
-  const [itemsPerSheet, setItemsPerSheet] = useState('');
-  const [isSetupOnly, setIsSetupOnly] = useState(false);
-  const [isNewDie, setIsNewDie] = useState(false);
-  const [hasPertinax, setHasPertinax] = useState(false);
-  const [isMySetup, setIsMySetup] = useState(false);
-  const [isWaste, setIsWaste] = useState(false);
-  const [isLaminate, setIsLaminate] = useState(false);
-  const [isPalletLoading, setIsPalletLoading] = useState(false);
-  const [notes, setNotes] = useState('');
+export function ProductionRunForm(props: ProductionRunFormProps) {
+  const { catalogs, locale, t, isSaving, error } = props;
+  const isEditMode = props.mode === 'edit';
+  const initialRecord = isEditMode ? props.record : null;
+  const [productionDate, setProductionDate] = useState(() => initialRecord === null
+    ? localDateValue()
+    : initialRecord.dateIso ?? '');
+  const [processId, setProcessId] = useState(() => initialRecord === null
+    ? defaultProcessId(catalogs)
+    : initialRecord.processId ?? catalogs.machines.find((machine) => machine.id === initialRecord.machineId)?.processId ?? '');
+  const [machineId, setMachineId] = useState(() => initialRecord === null
+    ? defaultMachineId(catalogs)
+    : initialRecord.machineId ?? '');
+  const [materialId, setMaterialId] = useState(() => initialRecord?.materialId ?? '');
+  const [dieNumber, setDieNumber] = useState(() => initialRecord?.dieNumber ?? '');
+  const [dieComplexity, setDieComplexity] = useState<DieComplexity | ''>(() => initialRecord === null
+    ? 'standard'
+    : initialRecord.dieComplexity ?? '');
+  const [operatorId, setOperatorId] = useState(() => initialRecord === null
+    ? defaultOperatorId(catalogs)
+    : initialRecord.operatorId ?? '');
+  const [shiftNumber, setShiftNumber] = useState<'' | '1' | '2'>(() => initialRecord === null || initialRecord.shiftNumber === null
+    ? ''
+    : String(initialRecord.shiftNumber) as '1' | '2');
+  const [orderNumber, setOrderNumber] = useState(() => initialRecord?.orderNumber ?? '');
+  const [sheets, setSheets] = useState(() => initialRecord === null || initialRecord.sheets === null ? '' : String(initialRecord.sheets));
+  const [runDuration, setRunDuration] = useState(() => formatDurationForClockInput(initialRecord?.runDurationHours ?? null));
+  const [reportedDuration, setReportedDuration] = useState(() => formatDurationForClockInput(initialRecord?.reportedDurationHours ?? null));
+  const [itemsPerSheet, setItemsPerSheet] = useState(() => initialRecord === null || initialRecord.itemsPerSheet === null ? '' : String(initialRecord.itemsPerSheet));
+  const [isSetupOnly, setIsSetupOnly] = useState(() => initialRecord?.isSetupOnly ?? false);
+  const [isNewDie, setIsNewDie] = useState(() => initialRecord?.isNewDie === true);
+  const [hasPertinax, setHasPertinax] = useState(() => initialRecord?.hasPertinax === true);
+  const [isNewDieChanged, setIsNewDieChanged] = useState(false);
+  const [hasPertinaxChanged, setHasPertinaxChanged] = useState(false);
+  const [isMySetup, setIsMySetup] = useState(() => initialRecord?.isMySetup ?? false);
+  const [isWaste, setIsWaste] = useState(() => initialRecord?.isWaste ?? false);
+  const [isLaminate, setIsLaminate] = useState(() => initialRecord?.isLaminate ?? false);
+  const [isPalletLoading, setIsPalletLoading] = useState(() => initialRecord?.isPalletLoading ?? false);
+  const [notes, setNotes] = useState(() => initialRecord?.notes ?? '');
   const [formError, setFormError] = useState('');
 
   const availableMachines = useMemo(
@@ -152,13 +217,7 @@ export function ProductionRunForm({
     [catalogs.materials]
   );
 
-  useEffect(() => {
-    if (!message) return;
-    setDieNumber('');
-    setDieComplexity('standard');
-  }, [message]);
-
-  const resetForm = () => {
+  const resetForm = useCallback(() => {
     setProductionDate(localDateValue());
     setProcessId(defaultProcessId(catalogs));
     setMachineId(defaultMachineId(catalogs));
@@ -175,13 +234,20 @@ export function ProductionRunForm({
     setIsSetupOnly(false);
     setIsNewDie(false);
     setHasPertinax(false);
+    setIsNewDieChanged(false);
+    setHasPertinaxChanged(false);
     setIsMySetup(false);
     setIsWaste(false);
     setIsLaminate(false);
     setIsPalletLoading(false);
     setNotes('');
     setFormError('');
-  };
+  }, [catalogs]);
+
+  const creationMessage = props.mode === 'edit' ? '' : props.message;
+  useEffect(() => {
+    if (creationMessage) resetForm();
+  }, [creationMessage, resetForm]);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -199,12 +265,12 @@ export function ProductionRunForm({
       return;
     }
     setFormError('');
-    void onSubmit({
+    const input: ManualProductionRunInput = {
       processId,
       machineId,
       materialId,
       dieNumber: dieNumber.trim() || null,
-      dieComplexity,
+      dieComplexity: dieComplexity || null,
       operatorId: operatorId || null,
       productionDate,
       orderNumber: orderNumber.trim() || null,
@@ -214,15 +280,17 @@ export function ProductionRunForm({
       itemsPerSheet: parsedItemsPerSheet!,
       reportedRunCount: deriveReportedRunCount(isSetupOnly ? null : parsedSheets!, isSetupOnly),
       isSetupOnly,
-      isNewDie,
-      hasPertinax,
+      isNewDie: resolveHistoricalIndicator(isNewDie, initialRecord?.isNewDie, isNewDieChanged, isEditMode),
+      hasPertinax: resolveHistoricalIndicator(hasPertinax, initialRecord?.hasPertinax, hasPertinaxChanged, isEditMode),
       isMySetup,
       isWaste,
       isLaminate,
       isPalletLoading,
       shiftNumber: shiftNumber === '' ? null : Number(shiftNumber) as 1 | 2,
       notes: notes.trim() || null,
-    });
+    };
+    if (props.mode === 'edit') void props.onSubmit(toUpdateProductionRunPayload(input));
+    else void props.onSubmit(input);
   };
 
   const livePreview = calculateManualRunLivePreview(
@@ -232,15 +300,15 @@ export function ProductionRunForm({
   );
 
   return (
-    <section className="filter-card manual-run-card" aria-label={t.manualRunTitle}>
-      <div className="entry-card-header">
+    <section className="filter-card manual-run-card" aria-label={isEditMode ? t.editRunHeading : t.manualRunTitle}>
+      {!isEditMode && <div className="entry-card-header">
         <h2 className="section-title">{t.manualRunTitle}</h2>
         <p className="entry-live-preview" aria-live="polite">
           {t.entryPreviewTotal}: {formatInteger(livePreview.totalItems, locale)} {t.entryPreviewItemsUnit}
           {' · '}
           {formatInteger(livePreview.sheetsPerHour, locale)} {t.entryPreviewSpeedUnit}
         </p>
-      </div>
+      </div>}
       <form
         className="manual-run-form"
         onSubmit={handleSubmit}
@@ -334,9 +402,11 @@ export function ProductionRunForm({
                 value={dieComplexity}
                 onChange={(event) => {
                   const nextComplexity = event.target.value;
-                  if (isDieComplexity(nextComplexity)) setDieComplexity(nextComplexity);
+                  if (isEditMode && nextComplexity === '') setDieComplexity('');
+                  else if (isDieComplexity(nextComplexity)) setDieComplexity(nextComplexity);
                 }}
               >
+                {isEditMode && <option value="">{t.manualRunNotSpecified}</option>}
                 {DIE_COMPLEXITY_OPTIONS.map((complexity) => (
                   <option key={complexity} value={complexity}>
                     {t.dieComplexityLabels[complexity]}
@@ -423,18 +493,36 @@ export function ProductionRunForm({
                 type="checkbox"
                 checked={isNewDie}
                 aria-label={t.filterNewDie}
-                onChange={(event) => setIsNewDie(event.target.checked)}
+                title={isEditMode && initialRecord?.isNewDie === null && !isNewDieChanged ? t.historicalIndicatorUnknown : undefined}
+                onChange={(event) => {
+                  setIsNewDie(event.target.checked);
+                  setIsNewDieChanged(true);
+                }}
               />
-              <span>{t.filterNewDie}</span>
+              <span>
+                {t.filterNewDie}
+                {isEditMode && initialRecord?.isNewDie === null && !isNewDieChanged && (
+                  <small className="entry-chip-unknown">{t.historicalIndicatorUnknown}</small>
+                )}
+              </span>
             </label>
             <label className="entry-chip">
               <input
                 type="checkbox"
                 checked={hasPertinax}
                 aria-label={t.filterPertinax}
-                onChange={(event) => setHasPertinax(event.target.checked)}
+                title={isEditMode && initialRecord?.hasPertinax === null && !hasPertinaxChanged ? t.historicalIndicatorUnknown : undefined}
+                onChange={(event) => {
+                  setHasPertinax(event.target.checked);
+                  setHasPertinaxChanged(true);
+                }}
               />
-              <span>{t.filterPertinax}</span>
+              <span>
+                {t.filterPertinax}
+                {isEditMode && initialRecord?.hasPertinax === null && !hasPertinaxChanged && (
+                  <small className="entry-chip-unknown">{t.historicalIndicatorUnknown}</small>
+                )}
+              </span>
             </label>
             <label className="entry-chip">
               <input type="checkbox" checked={isLaminate} onChange={(event) => setIsLaminate(event.target.checked)} />
@@ -466,11 +554,15 @@ export function ProductionRunForm({
         </label>
 
         {(formError || error) && <p className="pin-gate-error" role="alert">{formError || error}</p>}
-        {message && <p className="manual-run-success" role="status">{message}</p>}
+        {props.mode !== 'edit' && props.message && <p className="manual-run-success" role="status">{props.message}</p>}
         <div className="entry-footer">
-          <button type="reset" className="secondary-btn" disabled={isSaving}>{t.manualRunReset}</button>
+          {props.mode === 'edit'
+            ? <button type="button" className="secondary-btn" disabled={isSaving} onClick={props.onCancel}>{t.cancel}</button>
+            : <button type="reset" className="secondary-btn" disabled={isSaving}>{t.manualRunReset}</button>}
           <button type="submit" className="primary-btn" disabled={isSaving || availableMachines.length === 0 || catalogs.processes.length === 0 || catalogs.materials.length === 0}>
-            {isSaving ? t.manualRunSaving : t.manualRunSubmit}
+            {isSaving
+              ? (props.mode === 'edit' ? t.savingChanges : t.manualRunSaving)
+              : (props.mode === 'edit' ? t.saveChanges : t.manualRunSubmit)}
           </button>
         </div>
       </form>

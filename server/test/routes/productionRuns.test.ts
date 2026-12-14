@@ -11,6 +11,24 @@ afterEach(async () => {
 });
 
 describe('production run and catalog routes', () => {
+  it('requires a session before routing edit and delete mutations', async () => {
+    const app = await buildApp({ config: makeApiConfig(), dependencies: makeDependencies() });
+    apps.push(app);
+
+    const patch = await app.inject({
+      method: 'PATCH',
+      url: '/api/production-runs/11111111-1111-4111-8111-111111111111',
+      payload: {},
+    });
+    const remove = await app.inject({
+      method: 'DELETE',
+      url: '/api/production-runs/11111111-1111-4111-8111-111111111111',
+    });
+
+    expect(patch.statusCode).toBe(401);
+    expect(remove.statusCode).toBe(401);
+  });
+
   it('accepts the /api/runs alias and validates process filters', async () => {
     const listProductionRuns = vi.fn(async (_filters: ProductionRunFilters, role: UserRole): Promise<ProductionRunListResult> => ({
       records: role === 'admin' ? [{ ...runDto(), orderNumber: 'ORDER-SECRET' }] : [runDto()],

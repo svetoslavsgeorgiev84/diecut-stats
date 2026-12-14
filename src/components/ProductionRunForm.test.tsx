@@ -2,12 +2,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { ApiCatalogs } from '../api/client';
+import type { ManualProductionRunInput, NormalizedProductionRecord } from '../types/production';
 import {
   calculateManualRunLivePreview,
   deriveReportedRunCount,
+  formatDurationForClockInput,
   isBlockedPositiveIntegerKey,
   normalizePositiveIntegerInput,
   parsePositiveIntegerInput,
+  resolveHistoricalIndicator,
+  toUpdateProductionRunPayload,
   ProductionRunForm,
 } from './ProductionRunForm';
 
@@ -27,7 +31,130 @@ const catalogs: ApiCatalogs = {
   ],
 };
 
+const editableRecord: NormalizedProductionRecord = {
+  id: 'run-edit-1',
+  rowNumber: 21,
+  runNumberRaw: 'RUN-21',
+  date: new Date('2027-01-03T00:00:00'),
+  dateIso: '2027-01-03',
+  monthKey: '2027-01',
+  orderNumber: 'ORDER-21',
+  sheets: 1200,
+  runDurationHours: 1.5,
+  reportedDurationHours: 0.75,
+  itemsPerSheet: 4,
+  computedItems: 4800,
+  rowSpeedSheetsPerHour: 800,
+  material: 'РљР°СЂС‚РѕРЅ',
+  materialId: 'material-cardboard',
+  machine: 'SH-1060SE',
+  machineId: 'machine-1',
+  dieNumber: 'DIE-21',
+  dieComplexity: 'complex',
+  processId: 'process-1',
+  processCode: 'die_cutting',
+  processName: 'Р©Р°РЅС†РѕРІР°РЅРµ',
+  operatorId: 'operator-sg',
+  operator: 'РЎ.РГ.',
+  shiftNumber: 2,
+  sourceType: 'manual',
+  ocrConfidence: null,
+  notes: 'Review notes',
+  nRunValue: 1,
+  isMySetup: true,
+  isWaste: true,
+  isLaminate: true,
+  isPalletLoading: true,
+  isSetupOnly: false,
+  isNewDie: null,
+  hasPertinax: true,
+};
+
 describe('admin manual production form', () => {
+  it('converts stored durations to clock fields and preserves untouched unknown indicators', () => {
+    expect(formatDurationForClockInput(1.5)).toBe('01:30');
+    expect(formatDurationForClockInput(0.75)).toBe('00:45');
+    expect(formatDurationForClockInput(null)).toBe('');
+    expect(resolveHistoricalIndicator(false, null, false, true)).toBeNull();
+    expect(resolveHistoricalIndicator(true, null, true, true)).toBe(true);
+    expect(resolveHistoricalIndicator(false, null, true, true)).toBe(false);
+    expect(resolveHistoricalIndicator(false, null, false, false)).toBe(false);
+  });
+
+  it('builds the PATCH payload without create-only fields and keeps unknown historical values null', () => {
+    const createShape: ManualProductionRunInput = {
+      processId: 'process-1',
+      machineId: 'machine-1',
+      materialId: 'material-cardboard',
+      dieNumber: null,
+      dieComplexity: null,
+      operatorId: null,
+      productionDate: '2027-01-03',
+      orderNumber: null,
+      sheets: 1200,
+      runDurationHours: 1.5,
+      reportedDurationHours: 0.75,
+      itemsPerSheet: 4,
+      reportedRunCount: 1,
+      isSetupOnly: false,
+      isNewDie: null,
+      hasPertinax: true,
+      isMySetup: true,
+      isWaste: true,
+      isLaminate: true,
+      isPalletLoading: true,
+      shiftNumber: 2,
+      notes: null,
+    };
+
+    const payload = toUpdateProductionRunPayload(createShape);
+
+    expect(payload).toMatchObject({
+      machineId: 'machine-1',
+      materialId: 'material-cardboard',
+      isNewDie: null,
+      hasPertinax: true,
+    });
+    expect(payload).not.toHaveProperty('processId');
+    expect(payload).not.toHaveProperty('reportedRunCount');
+  });
+
+  it('prefills edit mode from the selected record, including clock values and all seven chips', () => {
+    const markup = renderToStaticMarkup(
+      <ProductionRunForm
+        catalogs={catalogs}
+        mode="edit"
+        record={editableRecord}
+        locale="bg"
+        t={TRANSLATIONS.bg}
+        isSaving={false}
+        error=""
+        onSubmit={async () => undefined}
+        onCancel={() => undefined}
+      />
+    );
+
+    expect(markup).toContain('class="date-display-text">03.01.2027</span>');
+    expect(markup).toContain('value="ORDER-21"');
+    expect(markup).toContain('value="machine-1" selected=""');
+    expect(markup).toContain('value="material-cardboard" selected=""');
+    expect(markup).toContain('value="operator-sg" selected=""');
+    expect(markup).toContain('value="2" selected=""');
+    expect(markup).toContain('value="DIE-21"');
+    expect(markup).toContain('value="complex" selected=""');
+    expect(markup).toContain('value="1200"');
+    expect(markup).toContain('value="01"');
+    expect(markup).toContain('value="30"');
+    expect(markup).toContain('value="00"');
+    expect(markup).toContain('value="45"');
+    expect(markup).toContain('value="4"');
+    expect(markup).toContain('value="Review notes"');
+    expect(markup).toContain(TRANSLATIONS.bg.historicalIndicatorUnknown);
+    expect(markup.match(/class="entry-chip"/g) ?? []).toHaveLength(7);
+    expect(markup).not.toContain(TRANSLATIONS.bg.manualRunTitle);
+    expect(markup).toContain(TRANSLATIONS.bg.cancel);
+    expect(markup).toContain(TRANSLATIONS.bg.saveChanges);
+  });
   it('derives the run indicator from sheet count and setup-only state', () => {
     expect(deriveReportedRunCount(1200, false)).toBe(1);
     expect(deriveReportedRunCount(0, false)).toBe(0);

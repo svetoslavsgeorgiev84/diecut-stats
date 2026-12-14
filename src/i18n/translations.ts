@@ -204,6 +204,9 @@ export interface TranslationDictionary {
   readonly unitCount: string;
   readonly noChartData: string;
   readonly tableTitle: string;
+  readonly tableActions: string;
+  readonly editRecord: string;
+  readonly deleteRecord: string;
   readonly uploadCsvButton: string;
   readonly uploadingCsv: string;
   readonly importSummaryTitle: string;
@@ -230,6 +233,20 @@ export interface TranslationDictionary {
   readonly manualRunNotSpecified: string;
   readonly manualRunReset: string;
   readonly manualRunNotesPlaceholder: string;
+  readonly editRunHeading: string;
+  readonly editDialogTitle: string;
+  readonly deleteDialogTitle: string;
+  readonly deleteWarning: string;
+  readonly deleteConfirm: string;
+  readonly deleteError: string;
+  readonly deletingRecordLabel: string;
+  readonly updateError: string;
+  readonly recordsRefreshError: string;
+  readonly saveChanges: string;
+  readonly savingChanges: string;
+  readonly cancel: string;
+  readonly closeDialog: string;
+  readonly historicalIndicatorUnknown: string;
   readonly entrySectionBasic: string;
   readonly entrySectionQuantities: string;
   readonly entrySectionTechnical: string;
@@ -470,6 +487,9 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unitCount: 'бр.',
     noChartData: 'Няма данни за визуализация при текущите филтри.',
     tableTitle: 'Регистър на тиражите',
+    tableActions: 'Действия',
+    editRecord: 'Редактирай',
+    deleteRecord: 'Изтрий',
     uploadCsvButton: 'Импортирай CSV',
     uploadingCsv: 'Импортиране на CSV…',
     importSummaryTitle: 'Резултат от импорта',
@@ -496,6 +516,20 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     manualRunNotSpecified: '— Не е посочено —',
     manualRunReset: 'Изчисти формата',
     manualRunNotesPlaceholder: 'Опционално: особености по тиража или причини за забавяне',
+    editRunHeading: 'Редактиране на тираж',
+    editDialogTitle: 'Редактиране на Тираж № {runNumber}',
+    deleteDialogTitle: 'Изтриване на тираж',
+    deleteWarning: 'Това действие е необратимо. Записът ще бъде изтрит окончателно.',
+    deleteConfirm: 'Изтрий записа',
+    deleteError: 'Записът не можа да бъде изтрит. Опитайте отново.',
+    deletingRecordLabel: 'Изтриване…',
+    updateError: 'Промените не можаха да бъдат записани. Проверете въведените данни.',
+    recordsRefreshError: 'Записът е променен, но списъкът не можа да се обнови.',
+    saveChanges: 'Запази промените',
+    savingChanges: 'Записване…',
+    cancel: 'Отказ',
+    closeDialog: 'Затвори диалога',
+    historicalIndicatorUnknown: 'Не е посочено в историческия запис',
     entrySectionBasic: 'Основни данни',
     entrySectionQuantities: 'Количества и времена',
     entrySectionTechnical: 'Технологични параметри и настройка',
@@ -522,7 +556,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Непосочено)',
     timeDisclaimerNote:
       'Забележка: „Тиражно време“ и „Отчетно време“ са отделни показатели в отчета; разликата между тях не се тълкува автоматично като престой.',
-    footerNoticePrefix: 'DieCut Stats v2.4 — Разработено от ',
+    footerNoticePrefix: 'DieCut Stats v2.5 — Разработено от ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Тиражи №',
@@ -771,6 +805,9 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unitCount: 'pcs',
     noChartData: 'No data available to chart for the active filters.',
     tableTitle: 'Die-cutting run log',
+    tableActions: 'Actions',
+    editRecord: 'Edit',
+    deleteRecord: 'Delete',
     uploadCsvButton: 'Import CSV',
     uploadingCsv: 'Importing CSV…',
     importSummaryTitle: 'Import result',
@@ -797,6 +834,20 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     manualRunNotSpecified: '— Not specified —',
     manualRunReset: 'Clear form',
     manualRunNotesPlaceholder: 'Optional: run specifics or delay reasons',
+    editRunHeading: 'Edit production run',
+    editDialogTitle: 'Edit Run # {runNumber}',
+    deleteDialogTitle: 'Delete production run',
+    deleteWarning: 'This action cannot be undone. The record will be permanently deleted.',
+    deleteConfirm: 'Delete record',
+    deleteError: 'The record could not be deleted. Try again.',
+    deletingRecordLabel: 'Deleting…',
+    updateError: 'The changes could not be saved. Check the entered data.',
+    recordsRefreshError: 'The record was changed, but the list could not be refreshed.',
+    saveChanges: 'Save changes',
+    savingChanges: 'Saving…',
+    cancel: 'Cancel',
+    closeDialog: 'Close dialog',
+    historicalIndicatorUnknown: 'Not specified in the historical record',
     entrySectionBasic: 'Basic Details',
     entrySectionQuantities: 'Quantities & Times',
     entrySectionTechnical: 'Technical Parameters & Setup',
@@ -823,7 +874,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Unspecified)',
     timeDisclaimerNote:
       'Note: “Run time” and “Reported time” are distinct indicators; their difference is not automatically interpreted as downtime.',
-    footerNoticePrefix: 'DieCut Stats v2.4 — Built by ',
+    footerNoticePrefix: 'DieCut Stats v2.5 — Built by ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Run # (Тиражи №)',

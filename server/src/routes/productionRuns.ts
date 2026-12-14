@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { AppDependencies } from '../app.ts';
 import { requireSession, type SessionRouteOptions } from '../auth/routes.ts';
-import { DIE_COMPLEXITY_OPTIONS, type CreateManualProductionRunInput, type DieComplexity, type ProductionRunFilters } from '../types/api.ts';
+import { DIE_COMPLEXITY_OPTIONS, type CreateManualProductionRunInput, type DieComplexity, type ProductionRunFilters, type UpdateProductionRunInput } from '../types/api.ts';
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -125,10 +125,65 @@ function parseManualRun(value: unknown): CreateManualProductionRunInput | null {
   };
 }
 
+const updateRunRequiredKeys = [
+  'machineId', 'materialId', 'operatorId', 'productionDate', 'orderNumber', 'sheets',
+  'runDurationHours', 'reportedDurationHours', 'itemsPerSheet', 'isSetupOnly', 'isNewDie',
+  'hasPertinax', 'isMySetup', 'isWaste', 'isLaminate', 'isPalletLoading', 'shiftNumber', 'notes',
+] as const;
+const updateRunOptionalKeys = ['dieNumber', 'dieComplexity'] as const;
+const updateRunKeys = [...updateRunRequiredKeys, ...updateRunOptionalKeys];
+
+function parseProductionRunUpdate(value: unknown): UpdateProductionRunInput | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const body = value as Record<string, unknown>;
+  if (Object.keys(body).some((key) => !updateRunKeys.includes(key as typeof updateRunKeys[number]))) return null;
+  if (updateRunRequiredKeys.some((key) => !(key in body))) return null;
+
+  const isNullableId = (candidate: unknown) => candidate === null ||
+    (typeof candidate === 'string' && uuidPattern.test(candidate));
+  const isNullableText = (candidate: unknown, limit: number) => candidate === null ||
+    (typeof candidate === 'string' && candidate.length <= limit);
+  const isNullableNumber = (candidate: unknown) => candidate === null ||
+    (typeof candidate === 'number' && Number.isFinite(candidate) && candidate >= 0);
+  const parsedDate = typeof body.productionDate === 'string' && datePattern.test(body.productionDate)
+    ? new Date(`${body.productionDate}T00:00:00.000Z`)
+    : null;
+  const isDate = parsedDate !== null && Number.isFinite(parsedDate.getTime()) &&
+    parsedDate.toISOString().slice(0, 10) === body.productionDate;
+  const isFlag = (candidate: unknown) => typeof candidate === 'boolean';
+  const isTriState = (candidate: unknown) => candidate === null || typeof candidate === 'boolean';
+  const dieNumber = body.dieNumber;
+  const dieComplexity = body.dieComplexity;
+
+  if (
+    typeof body.machineId !== 'string' || !uuidPattern.test(body.machineId) ||
+    typeof body.materialId !== 'string' || !uuidPattern.test(body.materialId) ||
+    !isNullableId(body.operatorId) || !isDate || !isNullableText(body.orderNumber, 200) ||
+    !isPositiveIntegerOrNull(body.sheets) ||
+    !isNullableNumber(body.runDurationHours) || !hasWholeMinutePrecision(body.runDurationHours) ||
+    !isNullableNumber(body.reportedDurationHours) || !hasWholeMinutePrecision(body.reportedDurationHours) ||
+    !isPositiveIntegerOrNull(body.itemsPerSheet) ||
+    !isFlag(body.isSetupOnly) || !isTriState(body.isNewDie) || !isTriState(body.hasPertinax) ||
+    !isFlag(body.isMySetup) || !isFlag(body.isWaste) || !isFlag(body.isLaminate) || !isFlag(body.isPalletLoading) ||
+    !(dieNumber === undefined || dieNumber === null || typeof dieNumber === 'string') ||
+    !(dieComplexity === undefined || dieComplexity === null || isDieComplexity(dieComplexity)) ||
+    !(body.shiftNumber === null || body.shiftNumber === 1 || body.shiftNumber === 2) ||
+    !isNullableText(body.notes, 2000) ||
+    (body.isSetupOnly === true && body.sheets !== null)
+  ) return null;
+
+  const parsedInput = body as unknown as UpdateProductionRunInput;
+  return {
+    ...parsedInput,
+    dieNumber: typeof dieNumber === 'string' ? dieNumber.trim() || null : null,
+    dieComplexity: isDieComplexity(dieComplexity) ? dieComplexity : null,
+  };
+}
+
 export function registerProductionRunRoutes(
   app: FastifyInstance,
   options: SessionRouteOptions,
-  dependencies: Pick<AppDependencies, 'listProductionRuns' | 'createProductionRun'>
+  dependencies: Pick<AppDependencies, 'listProductionRuns' | 'createProductionRun' | 'updateProductionRun' | 'deleteProductionRun'>
 ): void {
   const listRuns = async (request: FastifyRequest, reply: FastifyReply) => {
     const session = await requireSession(request, reply, options);
@@ -171,5 +226,33 @@ export function registerProductionRunRoutes(
     }
     const result = await dependencies.createProductionRun(input);
     return reply.code(201).send(result);
+  });
+
+  app.patch('/api/production-runs/:id', async (request, reply) => {
+    const session = await requireSession(request, reply, options, 'admin');
+    if (!session) return;
+    const { id } = request.params as { id: string };
+    if (!uuidPattern.test(id)) return reply.code(400).send({ error: 'Invalid production run ID.' });
+    const input = parseProductionRunUpdate(request.body);
+    if (!input) return reply.code(400).send({ error: 'Invalid production run.' });
+    if (!dependencies.updateProductionRun) {
+      return reply.code(503).send({ error: 'Production run editing is unavailable.' });
+    }
+    const result = await dependencies.updateProductionRun(id, input);
+    if (!result) return reply.code(404).send({ error: 'Production run not found.' });
+    return reply.send(result);
+  });
+
+  app.delete('/api/production-runs/:id', async (request, reply) => {
+    const session = await requireSession(request, reply, options, 'admin');
+    if (!session) return;
+    const { id } = request.params as { id: string };
+    if (!uuidPattern.test(id)) return reply.code(400).send({ error: 'Invalid production run ID.' });
+    if (!dependencies.deleteProductionRun) {
+      return reply.code(503).send({ error: 'Production run deletion is unavailable.' });
+    }
+    const deleted = await dependencies.deleteProductionRun(id);
+    if (!deleted) return reply.code(404).send({ error: 'Production run not found.' });
+    return reply.code(200).send({ deleted: true });
   });
 }

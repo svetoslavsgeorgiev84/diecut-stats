@@ -2,7 +2,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import type { ApiConfig } from './config.ts';
 import { registerAuthRoutes } from './auth/routes.ts';
 import type { SessionRevocationStore } from './auth/sessionStore.ts';
-import type { AdminImportResult, CatalogsDto, CreateManualProductionRunInput, ProductionRunFilters, ProductionRunListResult, UserRole } from './types/api.ts';
+import type { AdminImportResult, AdminProductionRunDto, CatalogsDto, CreateManualProductionRunInput, ProductionRunFilters, ProductionRunListResult, UpdateProductionRunInput, UserRole } from './types/api.ts';
 import { registerAdminImportRoute } from './routes/adminImport.ts';
 import { registerCatalogRoutes } from './routes/catalogs.ts';
 import { registerProductionRunRoutes } from './routes/productionRuns.ts';
@@ -13,6 +13,8 @@ export interface AppDependencies {
   readonly listCatalogs: (role: UserRole) => Promise<CatalogsDto>;
   readonly importCsv?: (fileName: string, csvText: string) => Promise<AdminImportResult>;
   readonly createProductionRun?: (input: CreateManualProductionRunInput) => Promise<{ readonly id: string }>;
+  readonly updateProductionRun?: (id: string, input: UpdateProductionRunInput) => Promise<AdminProductionRunDto | null>;
+  readonly deleteProductionRun?: (id: string) => Promise<boolean>;
 }
 
 export interface BuildAppOptions {
@@ -37,7 +39,7 @@ export async function buildApp({ config, dependencies, now = Date.now }: BuildAp
     if (origin) {
       reply
         .header('Access-Control-Allow-Origin', origin)
-        .header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        .header('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
         .header('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-File-Name')
         .header('Vary', 'Origin');
     }
