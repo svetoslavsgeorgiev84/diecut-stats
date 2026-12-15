@@ -1173,6 +1173,10 @@
   min-width: 260px;
 }
 
+.export-csv-btn {
+  white-space: nowrap;
+}
+
 .page-size-label {
   display: inline-flex;
   align-items: center;

@@ -213,6 +213,8 @@ export interface TranslationDictionary {
   readonly tableActions: string;
   readonly editRecord: string;
   readonly deleteRecord: string;
+  readonly exportCsvButton: string;
+  readonly exportCsvTooltip: string;
   readonly uploadCsvButton: string;
   readonly uploadingCsv: string;
   readonly importSummaryTitle: string;
@@ -502,6 +504,8 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     tableActions: 'Действия',
     editRecord: 'Редактирай',
     deleteRecord: 'Изтрий',
+    exportCsvButton: 'Експорт CSV',
+    exportCsvTooltip: 'Експортирай {count} записа в CSV (съвместим с Excel)',
     uploadCsvButton: 'Импортирай CSV',
     uploadingCsv: 'Импортиране на CSV…',
     importSummaryTitle: 'Резултат от импорта',
@@ -568,7 +572,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Непосочено)',
     timeDisclaimerNote:
       'Забележка: „Тиражно време“ и „Отчетно време“ са отделни показатели в отчета; разликата между тях не се тълкува автоматично като престой.',
-    footerNoticePrefix: 'DieCut Stats v2.5 — Разработено от ',
+    footerNoticePrefix: 'DieCut Stats v2.6 — Разработено от ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Тиражи №',
@@ -826,6 +830,8 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     tableActions: 'Actions',
     editRecord: 'Edit',
     deleteRecord: 'Delete',
+    exportCsvButton: 'Export CSV',
+    exportCsvTooltip: 'Export {count} records to CSV (Excel-compatible)',
     uploadCsvButton: 'Import CSV',
     uploadingCsv: 'Importing CSV…',
     importSummaryTitle: 'Import result',
@@ -892,7 +898,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Unspecified)',
     timeDisclaimerNote:
       'Note: “Run time” and “Reported time” are distinct indicators; their difference is not automatically interpreted as downtime.',
-    footerNoticePrefix: 'DieCut Stats v2.5 — Built by ',
+    footerNoticePrefix: 'DieCut Stats v2.6 — Built by ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Run # (Тиражи №)',

@@ -79,6 +79,8 @@ describe('v1.6 record-table access', () => {
     expect(markup).not.toContain(TRANSLATIONS.bg.tableActions);
     expect(markup).not.toContain(TRANSLATIONS.bg.editRecord);
     expect(markup).not.toContain(TRANSLATIONS.bg.deleteRecord);
+    expect(markup).not.toContain(TRANSLATIONS.bg.exportCsvButton);
+    expect(markup).not.toContain('export-csv-btn');
   });
 
   it('renders detailed records to admins', () => {
@@ -100,6 +102,9 @@ describe('v1.6 record-table access', () => {
     expect(markup).toContain('aria-label="' + TRANSLATIONS.bg.deleteRecord + ' RUN-1"');
     expect(markup).toContain('title="' + TRANSLATIONS.bg.deleteRecord + ' RUN-1"');
     expect(markup).toContain('>—</td>');
+    expect(markup).toContain(TRANSLATIONS.bg.exportCsvButton + ' (1)');
+    expect(markup).toContain('title="' + TRANSLATIONS.bg.exportCsvTooltip.replace('{count}', '1') + '"');
+    expect(markup).toContain('export-csv-btn');
   });
 
   it('uses a check only for true die and pertinax values and a dash for false or unknown values', () => {
@@ -130,7 +135,7 @@ describe('v1.6 record-table access', () => {
     ]);
   });
 
-  it('renders the no-results message outside the horizontal table scroller', () => {
+  it('renders the no-results message outside the horizontal table scroller and disables CSV export', () => {
     const markup = renderTable('admin', []);
 
     expect(markup).toContain('class="no-results-box"');
@@ -138,5 +143,7 @@ describe('v1.6 record-table access', () => {
     expect(markup).toContain(TRANSLATIONS.bg.noFilterResultsDescription);
     expect(markup).toContain(TRANSLATIONS.bg.resetFilters);
     expect(markup).not.toContain('class="table-scroll"');
+    expect(markup).toContain(TRANSLATIONS.bg.exportCsvButton + ' (0)');
+    expect(markup).toMatch(/class="[^"]*export-csv-btn[^"]*"[^>]*disabled=""/);
   });
 });

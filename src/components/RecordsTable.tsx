@@ -8,6 +8,7 @@ import {
   formatHoursAsClock,
   formatInteger,
 } from '../i18n/formatters';
+import { downloadRecordsCsv } from '../utils/csvExport';
 
 interface RecordsTableProps {
   readonly records: readonly NormalizedProductionRecord[];
@@ -15,6 +16,7 @@ interface RecordsTableProps {
   readonly pageResetKey?: number;
   readonly onEditRecord?: (record: NormalizedProductionRecord) => void;
   readonly onDeleteRecord?: (record: NormalizedProductionRecord) => void;
+  readonly onExportCsv?: () => void;
   readonly machineColorMap: ReadonlyMap<string, MachineColorEntry>;
   readonly searchQuery: string;
   readonly onSearchChange: (query: string) => void;
@@ -51,6 +53,7 @@ export function RecordsTable({
   pageResetKey = 0,
   onEditRecord,
   onDeleteRecord,
+  onExportCsv,
   machineColorMap,
   searchQuery,
   onSearchChange,
@@ -81,6 +84,8 @@ export function RecordsTable({
     .replace('{from}', formatInteger(records.length === 0 ? 0 : startIndex + 1, locale))
     .replace('{to}', formatInteger(endIndex, locale))
     .replace('{total}', formatInteger(records.length, locale));
+  const formattedCount = formatInteger(records.length, locale);
+  const exportTooltip = t.exportCsvTooltip.replace('{count}', formattedCount);
 
   return (
     <section className="table-card" aria-label={t.tableTitle}>
@@ -98,6 +103,18 @@ export function RecordsTable({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
           />
+          {isAdmin && (
+            <button
+              type="button"
+              className="secondary-btn export-csv-btn"
+              disabled={records.length === 0}
+              title={exportTooltip}
+              aria-label={exportTooltip}
+              onClick={() => (onExportCsv ? onExportCsv() : downloadRecordsCsv(records, locale))}
+            >
+              {t.exportCsvButton} ({formattedCount})
+            </button>
+          )}
         </div>
       </div>
 

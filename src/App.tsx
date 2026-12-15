@@ -27,6 +27,7 @@ import { WarningsPanel } from './components/WarningsPanel';
 import { FilterBar } from './components/FilterBar';
 import { KpiGrid } from './components/KpiGrid';
 import { RecordsTable } from './components/RecordsTable';
+import { downloadRecordsCsv } from './utils/csvExport';
 import { PinGateModal } from './components/PinGateModal';
 import { ProductionRunForm } from './components/ProductionRunForm';
 import { CreditsPhotoModal } from './components/CreditsPhotoModal';
@@ -505,6 +506,7 @@ export default function App() {
                 onResetFilters={handleResetFilters}
                 onEditRecord={handleOpenEdit}
                 onDeleteRecord={handleOpenDelete}
+                onExportCsv={() => downloadRecordsCsv(filteredRecords, locale)}
                 locale={locale}
                 t={t}
               />
