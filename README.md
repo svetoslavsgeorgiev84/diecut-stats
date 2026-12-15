@@ -1,8 +1,10 @@
-# DieCut Stats v2.6
+# DieCut Stats v2.6.1
 
 An internal application for analyzing die-cutting production and planning work. The stack includes a React 19 client, a Fastify API, and PostgreSQL 17.
 
-## Key Features (v2.6)
+## Key Features (v2.6.1)
+
+- **Duplicate Run Check (`#/entry`):** Submitting a new production run checks existing records for the same `Date + Order # + Operator` combination (ignoring empty order numbers) and opens a confirmation dialog showing matching run summaries (`Run #`, `Machine`, `Material`, `Sheets` / `Setup only`, `Run time`) with **Cancel** (`Escape`) and **Save anyway** actions.
 
 - **1-Click Admin CSV Export (`#/data`):** Administrators can export the currently filtered records directly from the `#/data` table header (`Export CSV`), producing a `diecut-stats-export-YYYY-MM-DD.csv` file encoded in UTF-8 with BOM (`\uFEFF`) and CRLF (`\r\n`) line endings for direct opening in Windows Excel. The export respects active filters, preserves `NULL` values as empty cells, and includes all core and 2027 columns (`Operator`, `Shift`, `Die #`, `Complexity`, `New Die`, `Pertinax`, `Notes`) for full round-trip import compatibility.
 

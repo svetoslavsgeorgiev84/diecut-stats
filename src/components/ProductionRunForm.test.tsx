@@ -311,4 +311,28 @@ describe('admin manual production form', () => {
     expect(markup).toContain('— sheets/h');
     expect(markup).toMatch(/class="date-display-text">\d{2}\/\d{2}\/\d{4}<\/span>/);
   });
+
+  it('renders create mode with records prop and includes duplicate confirmation labels in both locales', () => {
+    const markup = renderToStaticMarkup(
+      <ProductionRunForm
+        catalogs={catalogs}
+        records={[editableRecord]}
+        locale="bg"
+        t={TRANSLATIONS.bg}
+        isSaving={false}
+        message=""
+        error=""
+        onSubmit={async () => undefined}
+      />
+    );
+
+    expect(markup).toContain(TRANSLATIONS.bg.manualRunTitle);
+    expect(markup).not.toContain(TRANSLATIONS.bg.duplicateRunDialogTitle);
+    expect(TRANSLATIONS.bg.duplicateRunDialogTitle).toBeTruthy();
+    expect(TRANSLATIONS.bg.duplicateRunWarning).toBeTruthy();
+    expect(TRANSLATIONS.bg.duplicateRunConfirm).toBeTruthy();
+    expect(TRANSLATIONS.en.duplicateRunDialogTitle).toBeTruthy();
+    expect(TRANSLATIONS.en.duplicateRunWarning).toBeTruthy();
+    expect(TRANSLATIONS.en.duplicateRunConfirm).toBeTruthy();
+  });
 });

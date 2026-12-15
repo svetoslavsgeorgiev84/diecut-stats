@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { ApiCatalogs, UpdateProductionRunInput } from '../api/client';
-import { formatInteger } from '../i18n/formatters';
+import { formatHoursAsClock, formatInteger } from '../i18n/formatters';
 import { DIE_COMPLEXITY_OPTIONS } from '../types/production';
 import type { DieComplexity, Locale, ManualProductionRunInput, NormalizedProductionRecord } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
+import { findMatchingRunsByDateOrderOperator } from '../utils/duplicateRunCheck';
 import { sortMaterialsByWeight } from '../utils/metrics';
 import { ClockTimeInput, parseClockDuration } from './ClockTimeInput';
 import { LocalizedDateInput } from './LocalizedDateInput';
@@ -20,6 +21,7 @@ interface ProductionRunFormBaseProps {
 type ProductionRunFormProps = ProductionRunFormBaseProps & (
   | {
       readonly mode?: 'create';
+      readonly records?: readonly NormalizedProductionRecord[];
       readonly message: string;
       readonly onSubmit: (input: ManualProductionRunInput) => Promise<void>;
     }
@@ -30,6 +32,11 @@ type ProductionRunFormProps = ProductionRunFormBaseProps & (
       readonly onSubmit: (input: UpdateProductionRunInput) => Promise<void>;
     }
 );
+
+interface PendingDuplicateConfirmation {
+  readonly input: ManualProductionRunInput;
+  readonly matches: readonly NormalizedProductionRecord[];
+}
 
 function localDateValue(): string {
   const now = new Date();
@@ -203,6 +210,7 @@ export function ProductionRunForm(props: ProductionRunFormProps) {
   const [isPalletLoading, setIsPalletLoading] = useState(() => initialRecord?.isPalletLoading ?? false);
   const [notes, setNotes] = useState(() => initialRecord?.notes ?? '');
   const [formError, setFormError] = useState('');
+  const [pendingDuplicate, setPendingDuplicate] = useState<PendingDuplicateConfirmation | null>(null);
 
   const availableMachines = useMemo(
     () => catalogs.machines.filter((machine) => machine.processId === processId),
@@ -242,12 +250,24 @@ export function ProductionRunForm(props: ProductionRunFormProps) {
     setIsPalletLoading(false);
     setNotes('');
     setFormError('');
+    setPendingDuplicate(null);
   }, [catalogs]);
 
   const creationMessage = props.mode === 'edit' ? '' : props.message;
   useEffect(() => {
     if (creationMessage) resetForm();
   }, [creationMessage, resetForm]);
+
+  useEffect(() => {
+    if (pendingDuplicate === null) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isSaving) {
+        setPendingDuplicate(null);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isSaving, pendingDuplicate]);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -289,8 +309,32 @@ export function ProductionRunForm(props: ProductionRunFormProps) {
       shiftNumber: shiftNumber === '' ? null : Number(shiftNumber) as 1 | 2,
       notes: notes.trim() || null,
     };
-    if (props.mode === 'edit') void props.onSubmit(toUpdateProductionRunPayload(input));
-    else void props.onSubmit(input);
+    if (props.mode === 'edit') {
+      void props.onSubmit(toUpdateProductionRunPayload(input));
+      return;
+    }
+
+    const selectedOperator = operators.find((operator) => operator.id === operatorId);
+    const matches = findMatchingRunsByDateOrderOperator(props.records ?? [], {
+      runDate: productionDate,
+      orderNumber,
+      operatorId: operatorId || null,
+      operatorCode: selectedOperator?.code ?? null,
+      operatorName: selectedOperator?.displayName ?? null,
+    });
+    if (matches.length > 0) {
+      setPendingDuplicate({ input, matches });
+      return;
+    }
+
+    void props.onSubmit(input);
+  };
+
+  const handleConfirmDuplicate = () => {
+    if (props.mode === 'edit' || pendingDuplicate === null) return;
+    const { input } = pendingDuplicate;
+    setPendingDuplicate(null);
+    void props.onSubmit(input);
   };
 
   const livePreview = calculateManualRunLivePreview(
@@ -300,7 +344,8 @@ export function ProductionRunForm(props: ProductionRunFormProps) {
   );
 
   return (
-    <section className="filter-card manual-run-card" aria-label={isEditMode ? t.editRunHeading : t.manualRunTitle}>
+    <>
+      <section className="filter-card manual-run-card" aria-label={isEditMode ? t.editRunHeading : t.manualRunTitle}>
       {!isEditMode && <div className="entry-card-header">
         <h2 className="section-title">{t.manualRunTitle}</h2>
         <p className="entry-live-preview" aria-live="polite">
@@ -567,5 +612,90 @@ export function ProductionRunForm(props: ProductionRunFormProps) {
         </div>
       </form>
     </section>
+      {props.mode !== 'edit' && pendingDuplicate !== null && (
+        <div
+          className="record-dialog-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !isSaving) {
+              setPendingDuplicate(null);
+            }
+          }}
+        >
+          <section
+            className="record-dialog duplicate-run-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="duplicate-run-dialog-title"
+          >
+            <header className="record-dialog-header">
+              <h2 id="duplicate-run-dialog-title">{t.duplicateRunDialogTitle}</h2>
+              <button
+                type="button"
+                className="record-dialog-close"
+                aria-label={t.closeDialog}
+                title={t.closeDialog}
+                disabled={isSaving}
+                onClick={() => setPendingDuplicate(null)}
+              >
+                ×
+              </button>
+            </header>
+            <div className="record-dialog-body">
+              <p className="duplicate-run-warning" role="alert">{t.duplicateRunWarning}</p>
+              <div className="duplicate-run-list">
+                {pendingDuplicate.matches.map((match) => (
+                  <div className="duplicate-run-item" key={match.id}>
+                    <dl className="delete-record-summary">
+                      <div>
+                        <dt>{t.columns.runNumber}</dt>
+                        <dd>{match.runNumberRaw ?? t.unknownValue}</dd>
+                      </div>
+                      <div>
+                        <dt>{t.columns.machine}</dt>
+                        <dd>{match.machine ?? t.unknownValue}</dd>
+                      </div>
+                      <div>
+                        <dt>{t.columns.material}</dt>
+                        <dd>{match.material ?? t.unknownValue}</dd>
+                      </div>
+                      <div>
+                        <dt>{t.columns.sheets}</dt>
+                        <dd>
+                          {match.isSetupOnly
+                            ? t.badgeSetupOnly
+                            : formatInteger(match.sheets, locale, t.unknownValue)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t.columns.runDuration}</dt>
+                        <dd>{formatHoursAsClock(match.runDurationHours, t.unknownValue)}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                ))}
+              </div>
+              <div className="record-dialog-actions">
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  disabled={isSaving}
+                  onClick={() => setPendingDuplicate(null)}
+                >
+                  {t.cancel}
+                </button>
+                <button
+                  type="button"
+                  className="primary-btn"
+                  disabled={isSaving}
+                  onClick={handleConfirmDuplicate}
+                >
+                  {isSaving ? t.manualRunSaving : t.duplicateRunConfirm}
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+    </>
   );
 }

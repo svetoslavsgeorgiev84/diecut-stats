@@ -449,6 +449,7 @@ export default function App() {
           {activePage === 'entry' && role === 'admin' && catalogs && (
             <ProductionRunForm
               catalogs={catalogs}
+              records={loadState.status === 'ready' ? loadState.dataset.records : []}
               locale={locale}
               t={t}
               isSaving={isSavingManualRun}

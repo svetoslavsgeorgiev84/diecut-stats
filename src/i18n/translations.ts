@@ -246,6 +246,9 @@ export interface TranslationDictionary {
   readonly deleteDialogTitle: string;
   readonly deleteWarning: string;
   readonly deleteConfirm: string;
+  readonly duplicateRunDialogTitle: string;
+  readonly duplicateRunWarning: string;
+  readonly duplicateRunConfirm: string;
   readonly deleteError: string;
   readonly deletingRecordLabel: string;
   readonly updateError: string;
@@ -537,6 +540,9 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     deleteDialogTitle: 'Изтриване на тираж',
     deleteWarning: 'Това действие е необратимо. Записът ще бъде изтрит окончателно.',
     deleteConfirm: 'Изтрий записа',
+    duplicateRunDialogTitle: 'Възможен дублиращ се тираж',
+    duplicateRunWarning: 'Вече съществува запис със същата Дата, Поръчка № и Оператор. Искате ли да запишете нов тираж въпреки това?',
+    duplicateRunConfirm: 'Запиши въпреки това',
     deleteError: 'Записът не можа да бъде изтрит. Опитайте отново.',
     deletingRecordLabel: 'Изтриване…',
     updateError: 'Промените не можаха да бъдат записани. Проверете въведените данни.',
@@ -572,7 +578,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Непосочено)',
     timeDisclaimerNote:
       'Забележка: „Тиражно време“ и „Отчетно време“ са отделни показатели в отчета; разликата между тях не се тълкува автоматично като престой.',
-    footerNoticePrefix: 'DieCut Stats v2.6 — Разработено от ',
+    footerNoticePrefix: 'DieCut Stats v2.6.1 — Разработено от ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Тиражи №',
@@ -863,6 +869,9 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     deleteDialogTitle: 'Delete production run',
     deleteWarning: 'This action cannot be undone. The record will be permanently deleted.',
     deleteConfirm: 'Delete record',
+    duplicateRunDialogTitle: 'Possible duplicate run',
+    duplicateRunWarning: 'A record with the same Date, Order #, and Operator already exists. Do you want to save a new run anyway?',
+    duplicateRunConfirm: 'Save anyway',
     deleteError: 'The record could not be deleted. Try again.',
     deletingRecordLabel: 'Deleting…',
     updateError: 'The changes could not be saved. Check the entered data.',
@@ -898,7 +907,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Unspecified)',
     timeDisclaimerNote:
       'Note: “Run time” and “Reported time” are distinct indicators; their difference is not automatically interpreted as downtime.',
-    footerNoticePrefix: 'DieCut Stats v2.6 — Built by ',
+    footerNoticePrefix: 'DieCut Stats v2.6.1 — Built by ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Run # (Тиражи №)',
