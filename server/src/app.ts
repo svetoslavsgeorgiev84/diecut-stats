@@ -1,4 +1,8 @@
+import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import Fastify, { type FastifyInstance } from 'fastify';
+import fastifyStatic from '@fastify/static';
 import type { ApiConfig } from './config.ts';
 import { registerAuthRoutes } from './auth/routes.ts';
 import type { SessionRevocationStore } from './auth/sessionStore.ts';
@@ -63,6 +67,26 @@ export async function buildApp({ config, dependencies, now = Date.now }: BuildAp
   registerProductionRunRoutes(app, authOptions, dependencies);
   registerCatalogRoutes(app, authOptions, dependencies);
   registerAdminImportRoute(app, authOptions, dependencies);
+
+  const distDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..', 'dist');
+  if (existsSync(distDir)) {
+    await app.register(fastifyStatic, {
+      root: distDir,
+      wildcard: false,
+    });
+
+    app.setNotFoundHandler((request, reply) => {
+      const requestPath = request.url.split('?')[0] ?? request.url;
+      if (request.method === 'GET' && requestPath !== '/api' && !requestPath.startsWith('/api/')) {
+        return reply.sendFile('index.html');
+      }
+      return reply.code(404).send({
+        error: 'Not Found',
+        message: `Route ${request.method}:${request.url} not found`,
+        statusCode: 404,
+      });
+    });
+  }
 
   return app;
 }
