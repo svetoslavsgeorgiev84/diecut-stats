@@ -1,8 +1,10 @@
-# DieCut Stats v2.6.1
+# DieCut Stats v2.6.2
 
 An internal application for analyzing die-cutting production and planning work. The stack includes a React 19 client, a Fastify API, and PostgreSQL 17.
 
-## Key Features (v2.6.1)
+## Key Features (v2.6.2)
+
+- **Smart Date Filter Synchronization (`#/analytics`, `#/data`):** Date filter bounds (`fromDate` / `toDate`) automatically synchronize when records are added, edited, imported, or deleted — expanding the end/start date when tracking the dataset edge while preserving manual historical ranges, clamping out-of-range selections on deletion (including shifting single-day selections to the nearest remaining date), and clearing both dates when the dataset becomes empty.
 
 - **Duplicate Run Check (`#/entry`):** Submitting a new production run checks existing records for the same `Date + Order # + Operator` combination (ignoring empty order numbers) and opens a confirmation dialog showing matching run summaries (`Run #`, `Machine`, `Material`, `Sheets` / `Setup only`, `Run time`) with **Cancel** (`Escape`) and **Save anyway** actions.
 

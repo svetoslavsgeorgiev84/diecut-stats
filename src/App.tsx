@@ -4,7 +4,8 @@ import { TRANSLATIONS } from './i18n/translations';
 import { formatDate, formatInteger } from './i18n/formatters';
 import { calculateMetrics, filterRecords } from './utils/metrics';
 import { buildMachineColorMap } from './utils/machineColors';
-import { createDefaultFilters, filtersAfterApiLoad } from './utils/filterState';
+import { createDefaultFilters, filtersAfterApiLoad, syncFilterDateBounds, toDateBounds } from './utils/filterState';
+import type { DateBounds } from './utils/filterState';
 import type { MachineColorEntry } from './utils/machineColors';
 import {
   ApiError,
@@ -109,6 +110,7 @@ export default function App() {
     resolvePageFromHash(window.location.hash, authSession?.role ?? null).page
   );
   const filterSessionToken = useRef<string | null>(null);
+  const previousDateBoundsRef = useRef<DateBounds | null>(null);
   const [loadState, setLoadState] = useState<LoadState>({ status: 'idle' });
   const [catalogs, setCatalogs] = useState<ApiCatalogs | null>(null);
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
@@ -170,6 +172,7 @@ export default function App() {
     setAuthSession(null);
     setCatalogs(null);
     setLoadState({ status: 'idle' });
+    previousDateBoundsRef.current = null;
     setEditingRecord(null);
     setDeletingRecord(null);
   }, []);
@@ -187,6 +190,7 @@ export default function App() {
 
   useEffect(() => {
     if (!authSession) {
+      previousDateBoundsRef.current = null;
       setLoadState({ status: 'idle' });
       setCatalogs(null);
       return;
@@ -213,13 +217,17 @@ export default function App() {
 
         const dataset = createApiDataset(runs, catalogData);
         setCatalogs(catalogData);
+        const nextBounds = toDateBounds(dataset.minDateIso, dataset.maxDateIso);
+        const previousBounds = previousDateBoundsRef.current;
+        previousDateBoundsRef.current = nextBounds;
         const isFirstLoadForSession = filterSessionToken.current !== validSession.token;
         filterSessionToken.current = validSession.token;
         setFilters((current) => filtersAfterApiLoad(
           current,
           isFirstLoadForSession,
           dataset.minDateIso,
-          dataset.maxDateIso
+          dataset.maxDateIso,
+          previousBounds
         ));
         setLoadState({ status: 'ready', dataset });
       } catch (error) {
@@ -290,7 +298,12 @@ export default function App() {
     if (!authSession || authSession.role !== 'admin' || !catalogs) return;
     try {
       const runs = await fetchProductionRuns({}, authSession);
-      setLoadState({ status: 'ready', dataset: createApiDataset(runs, catalogs) });
+      const dataset = createApiDataset(runs, catalogs);
+      const nextBounds = toDateBounds(dataset.minDateIso, dataset.maxDateIso);
+      const previousBounds = previousDateBoundsRef.current;
+      previousDateBoundsRef.current = nextBounds;
+      setFilters((current) => syncFilterDateBounds(current, previousBounds, nextBounds));
+      setLoadState({ status: 'ready', dataset });
       setRecordRefreshError('');
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) clearExpiredSession();
