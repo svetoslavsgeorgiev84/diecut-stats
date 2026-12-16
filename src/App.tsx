@@ -33,6 +33,7 @@ import { PinGateModal } from './components/PinGateModal';
 import { ProductionRunForm } from './components/ProductionRunForm';
 import { CreditsPhotoModal } from './components/CreditsPhotoModal';
 import './App.css';
+import { WorksheetScanner } from './ocr/WorksheetScanner';
 
 const PlanningPage = lazy(async () => {
   const module = await import('./components/PlanningPage');
@@ -455,6 +456,10 @@ export default function App() {
               error={importError}
               onFileSelected={(file) => { void handleFileSelected(file); }}
             />
+          )}
+          {activePage === 'entry' && authSession?.role === 'admin' && catalogs && (
+            <WorksheetScanner session={authSession} catalogs={catalogs} locale={locale}
+              onExpired={clearExpiredSession} onSaved={refreshProductionRuns} />
           )}
           {activePage === 'entry' && role === 'admin' && dataWarnings.length > 0 && (
             <WarningsPanel warnings={dataWarnings} locale={locale} t={t} />

@@ -1,3 +1,4 @@
+import { importWorksheet } from './repositories/worksheet.ts';
 import { Pool } from 'pg';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +30,7 @@ export async function startServer(): Promise<void> {
         sessionRevocations: createPostgresSessionRevocationStore(),
         listProductionRuns,
         listCatalogs,
+        importWorksheet,
         createProductionRun: createManualProductionRun,
         updateProductionRun,
         deleteProductionRun,

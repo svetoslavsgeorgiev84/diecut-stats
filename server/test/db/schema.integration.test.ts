@@ -14,6 +14,7 @@ const expectedMigrations = [
   '007_operator_catalog_and_manual_run_rules.sql',
   '008_die_tool_parameters.sql',
   '009_admin_edit_delete_runs.sql',
+  '010_ocr_worksheet_import.sql',
 ];
 const databaseIntegrationEnabled = Boolean(process.env.TEST_DATABASE_URL);
 

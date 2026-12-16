@@ -16,6 +16,8 @@ export interface ProductionRunRow {
   readonly die_complexity: DieComplexity | null;
   readonly operator_id: string | null;
   readonly order_number?: string | null;
+  readonly setup_sheets?: number | null;
+  readonly setup_minutes?: number | null;
   readonly sheets: number | string | null;
   readonly run_duration_hours: number | string | null;
   readonly reported_duration_hours: number | string | null;
@@ -91,7 +93,7 @@ export function mapProductionRunRow(
     isNewDie: row.is_new_die,
     hasPertinax: row.has_pertinax,
     sourceType: row.source_type,
-    ocrConfidence: nullableNumber(row.ocr_confidence),
+    ocrConfidence: role === 'admin' ? nullableNumber(row.ocr_confidence) : null,
     shiftNumber: row.shift_number === 1 || row.shift_number === 2 ? row.shift_number : null,
     operator: row.operator_name,
     notes: row.notes,
@@ -99,6 +101,7 @@ export function mapProductionRunRow(
   };
 
   return role === 'admin'
-    ? { ...base, orderNumber: row.order_number ?? null }
+    ? { ...base, orderNumber: row.order_number ?? null,
+        ...(row.source_type === 'ocr' && { setupSheets: row.setup_sheets ?? null, setupMinutes: row.setup_minutes ?? null }) }
     : base;
 }

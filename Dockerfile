@@ -15,6 +15,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY db ./db
 COPY server/src ./server/src
+COPY shared ./shared
 COPY scripts/import-production.ts scripts/legacyArchive.ts ./scripts/
 COPY src/utils/csvParser.ts ./src/utils/csvParser.ts
 COPY docker/api-entrypoint.sh /usr/local/bin/api-entrypoint

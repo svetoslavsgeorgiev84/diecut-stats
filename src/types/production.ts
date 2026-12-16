@@ -79,6 +79,8 @@ export interface NormalizedProductionRecord {
   readonly operator: string | null;
   readonly shiftNumber: 1 | 2 | null;
   readonly sourceType: 'csv_import' | 'manual' | 'ocr';
+  readonly setupSheets?: number | null;
+  readonly setupMinutes?: number | null;
   readonly ocrConfidence: number | null;
   readonly notes: string | null;
   readonly nRunValue: number | null;

@@ -178,6 +178,10 @@ export function RecordsTable({
                     </td>
                     <td className="num-col nowrap">
                       {formatHoursAsClock(rec.reportedDurationHours, t.unknownValue)}
+                      {isAdmin && rec.setupMinutes != null && <div><small>
+                        {locale === 'bg' ? 'Подг.' : 'Setup'} {formatHoursAsClock(rec.setupMinutes / 60, t.unknownValue)}
+                        {rec.setupSheets != null && ' · ' + rec.setupSheets + (locale === 'bg' ? ' л.' : ' sheets')}
+                      </small></div>}
                     </td>
                     <td className="num-col">
                       {formatInteger(rec.itemsPerSheet, locale, t.unknownValue)}

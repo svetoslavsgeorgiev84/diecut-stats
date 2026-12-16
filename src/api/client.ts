@@ -1,3 +1,4 @@
+import type { ImportOutcome, WorksheetImport } from '../../shared/worksheet';
 import type {
   AuthSession,
   DieComplexity,
@@ -53,6 +54,8 @@ export interface ApiProductionRunDto {
   readonly isNewDie: boolean | null;
   readonly hasPertinax: boolean | null;
   readonly sourceType: 'csv_import' | 'manual' | 'ocr';
+  readonly setupSheets?: number | null;
+  readonly setupMinutes?: number | null;
   readonly ocrConfidence: number | null;
   readonly notes: string | null;
   readonly orderNumber?: string | null;
@@ -225,7 +228,7 @@ export async function fetchProductionRuns(
       hasPertinax: dto.hasPertinax,
     };
     return session.role === 'admin'
-      ? { ...base, orderNumber: dto.orderNumber ?? null }
+      ? { ...base, orderNumber: dto.orderNumber ?? null, setupSheets: dto.setupSheets, setupMinutes: dto.setupMinutes }
       : base;
   });
   return { ...result, records };
@@ -259,6 +262,10 @@ export async function deleteProductionRun(id: string, session: AuthSession): Pro
     method: 'DELETE',
     session,
   });
+}
+
+export function importWorksheet(sheet: WorksheetImport, session: AuthSession): Promise<ImportOutcome> {
+  return requestJson('/api/admin/ocr/import', { method: 'POST', session, body: JSON.stringify(sheet) });
 }
 
 export async function importCsv(file: File, session: AuthSession): Promise<ApiImportSummary> {

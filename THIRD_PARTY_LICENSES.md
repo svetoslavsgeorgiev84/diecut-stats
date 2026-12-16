@@ -1,5 +1,12 @@
 # Third-Party Open Source Licenses
 
+## Локално разпознаване на работните листове
+
+- OpenCV.js чрез @techstark/opencv-js 5.0.0-release.1 и jsQR 1.4.0 — [Apache License 2.0](public/ocr/Apache-2.0.txt).
+- ONNX Runtime Web 1.31.1 — MIT, Copyright (c) Microsoft Corporation. Текстът на MIT по-долу важи и за този пакет.
+- [MNIST-12](https://huggingface.co/onnxmodelzoo/mnist-12/tree/1cd752f) — непроменен файл от ONNX Model Zoo, публикуван с Apache-2.0. [Оригиналното описание](https://github.com/onnx/models/blob/main/validated/vision/classification/mnist/README.md) посочва MIT. SHA-256 `5c688690f8bacf667d4c2074af5ad0646ca328d7ab03eccf944a65b320171bdd`.
+
+
 This project uses open-source libraries bundled locally at build time. Below are the MIT license notices for the included libraries.
 
 ---

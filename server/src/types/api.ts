@@ -146,6 +146,8 @@ export interface GuestProductionRunDto {
 }
 
 export type AdminProductionRunDto = Omit<GuestProductionRunDto, 'orderNumber'> & {
+  readonly setupSheets?: number | null;
+  readonly setupMinutes?: number | null;
   readonly orderNumber: string | null;
 };
 

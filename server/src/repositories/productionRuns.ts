@@ -109,6 +109,7 @@ export async function listProductionRuns(
               r.die_complexity,
               r.operator_id::text AS operator_id,
               ${role === 'admin' ? 'r.order_number' : 'NULL::text'} AS order_number,
+              ${role === 'admin' ? 'r.setup_sheets, r.setup_minutes,' : ''}
               r.sheets,
               r.run_duration_hours,
               r.reported_duration_hours,
@@ -368,6 +369,9 @@ export async function updateProductionRun(
              is_pallet_loading = $19::boolean,
              shift_number = $20::smallint,
              notes = $21,
+             setup_minutes = CASE WHEN ocr_scan_id IS NULL THEN setup_minutes
+               WHEN $13::boolean AND $11::numeric > 0 THEN round($11::numeric * 60)::integer
+               WHEN $11::numeric > $10::numeric THEN round(($11::numeric - $10::numeric) * 60)::integer END,
              reported_run_count = CASE WHEN $9::numeric > 0 AND NOT $13::boolean THEN 1 ELSE 0 END,
              updated_at = now()
          WHERE id = $1::uuid
@@ -387,6 +391,7 @@ export async function updateProductionRun(
               r.die_complexity,
               r.operator_id::text AS operator_id,
               r.order_number,
+              r.setup_sheets, r.setup_minutes,
               r.sheets,
               r.run_duration_hours,
               r.reported_duration_hours,

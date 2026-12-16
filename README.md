@@ -2,6 +2,10 @@
 
 An internal application for analyzing die-cutting production and planning work. The stack includes a React 19 client, a Fastify API, and PostgreSQL 17.
 
+## Сканиране на работен лист SH-1060SE
+
+В раздел „Въвеждане“ администраторът може да снима [бланката V2](public/ocr/SH-1060SE-v2.pdf) и да прегледа до шест реда. Вижте [инструкциите за печат, сканиране и внедряване](docs/ocr.md).
+
 ## Key Features (v2.6.2)
 
 - **Smart Date Filter Synchronization (`#/analytics`, `#/data`):** Date filter bounds (`fromDate` / `toDate`) automatically synchronize when records are added, edited, imported, or deleted — expanding the end/start date when tracking the dataset edge while preserving manual historical ranges, clamping out-of-range selections on deletion (including shifting single-day selections to the nearest remaining date), and clearing both dates when the dataset becomes empty.

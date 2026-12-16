@@ -1,0 +1,200 @@
+.scan-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-lg);
+  padding: clamp(14px, 2vw, 24px);
+  margin: 0 0 6px;
+  min-width: 0;
+  color: var(--text-primary);
+}
+.scan-panel h2 {
+  font-size: 19px;
+  margin: 0 0 4px;
+  color: var(--brand-navy);
+}
+.scan-panel p {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.scan-panel a {
+  color: var(--brand-blue);
+  font-size: 14px;
+}
+.scan-panel fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.scan-bar,
+.scan-actions,
+.scan-flags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.scan-bar {
+  justify-content: space-between;
+}
+.scan-actions {
+  justify-content: end;
+}
+.scan-panel button {
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  padding: 10px 16px;
+  background: var(--bg-surface);
+  color: var(--brand-navy);
+  font-weight: 600;
+  cursor: pointer;
+}
+.scan-panel button.primary {
+  background: var(--brand-blue);
+  color: white;
+  border-color: var(--brand-blue);
+}
+.scan-panel button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.scan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  align-items: end;
+  gap: 10px;
+  margin: 12px 0;
+}
+.scan-grid label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+.scan-grid input,
+.scan-grid select,
+.scan-grid strong {
+  display: block;
+  background: var(--bg-surface);
+  font-size: 16px;
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  margin-top: 5px;
+  padding: 8px;
+}
+.scan-grid strong {
+  background: var(--bg-subtle);
+}
+.scan-card {
+  border: 1px solid var(--border-color);
+  margin: 10px 0;
+  border-radius: 9px;
+  padding: 0 12px;
+}
+.scan-card[open] {
+  padding-bottom: 12px;
+}
+.scan-card summary {
+  cursor: pointer;
+  padding: 13px 0;
+  font-variant-numeric: tabular-nums;
+}
+.scan-card summary b {
+  margin-right: 12px;
+}
+.scan-badge {
+  float: right;
+  border-radius: 12px;
+  padding: 3px 9px;
+  font-size: 13px;
+}
+.scan-panel .ok {
+  color: #116246;
+  background: #e4f7ef;
+}
+.scan-panel .warn {
+  color: var(--warning-text);
+  background: var(--warning-bg);
+}
+.scan-panel .bad {
+  color: var(--error-text);
+  background: var(--error-bg);
+}
+.scan-panel .off {
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+}
+.scan-grid .bad :is(input, select) {
+  border-color: var(--error-border);
+}
+.scan-grid .warn :is(input, select) {
+  border-color: var(--warning-border);
+}
+.scan-preview {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 10px 0;
+}
+.scan-preview button {
+  width: 100%;
+  padding: 0;
+  display: block;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+.scan-preview button.zoomed {
+  width: 1800px;
+  cursor: zoom-out;
+}
+.scan-preview img {
+  width: 100%;
+  display: block;
+}
+.scan-year {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px;
+  font-size: 14px;
+}
+.scan-panel .scan-toggle {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  padding: 9px 5px;
+  font-size: 14px;
+}
+.scan-toggle input {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--brand-blue);
+}
+@media (max-width: 560px) {
+  .scan-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .scan-panel fieldset > .scan-grid label:first-child {
+    grid-column: span 2;
+  }
+  .scan-actions {
+    width: 100%;
+  }
+  .scan-actions button {
+    padding: 10px 6px;
+    flex: 1;
+    font-size: 14px;
+  }
+  .scan-panel summary {
+    font-size: 14px;
+  }
+  .scan-badge {
+    font-size: 11px;
+  }
+}

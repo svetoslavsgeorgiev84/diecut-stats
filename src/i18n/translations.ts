@@ -292,7 +292,7 @@ export interface TranslationDictionary {
 export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
   bg: {
     appSubtitleData: 'Заредени записи от щанцоване',
-    appSubtitleEntry: 'Ръчно въвеждане на тиражи и импорт от CSV',
+    appSubtitleEntry: 'Сканиране, ръчно въвеждане и импорт от CSV',
     navData: 'Данни',
     navEntry: 'Въвеждане',
     appTitle: 'DieCut Stats',
@@ -621,7 +621,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
   },
   en: {
     appSubtitleData: 'Loaded die-cutting records',
-    appSubtitleEntry: 'Manual run entry and CSV import',
+    appSubtitleEntry: 'Scan, enter runs or import CSV',
     navData: 'Data',
     navEntry: 'Entry',
     appTitle: 'DieCut Stats',
