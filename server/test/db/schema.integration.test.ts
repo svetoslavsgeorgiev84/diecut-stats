@@ -15,6 +15,7 @@ const expectedMigrations = [
   '008_die_tool_parameters.sql',
   '009_admin_edit_delete_runs.sql',
   '010_ocr_worksheet_import.sql',
+  '011_laminated_corrugated_material.sql',
 ];
 const databaseIntegrationEnabled = Boolean(process.env.TEST_DATABASE_URL);
 
@@ -245,6 +246,15 @@ describe.skipIf(!databaseIntegrationEnabled)('PostgreSQL 17 schema integration',
        WHERE operator.code IN ('С.А.', 'А.И.')`
     );
     expect(oldOperatorReferences.rows[0]?.count).toBe('0');
+  });
+
+  it('осигурява един материал „Велпапе каширано“ за бланката V2', async () => {
+    const { rows } = await pool!.query(
+      'SELECT name FROM public.materials WHERE normalized_name = lower($1)',
+      ['Велпапе каширано']
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].name.toLowerCase()).toBe('велпапе каширано');
   });
 
   it('leaves a second migration run as a no-op', async () => {
