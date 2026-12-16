@@ -1,4 +1,4 @@
-import { isWorksheet, type WorksheetImport, type ImportOutcome } from '../../shared/worksheet.ts';
+import { isWorksheet, type WorksheetImport } from '../../shared/worksheet.ts';
 import { requireSession } from './auth/routes.ts';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -12,12 +12,13 @@ import type { AdminImportResult, AdminProductionRunDto, CatalogsDto, CreateManua
 import { registerAdminImportRoute } from './routes/adminImport.ts';
 import { registerCatalogRoutes } from './routes/catalogs.ts';
 import { registerProductionRunRoutes } from './routes/productionRuns.ts';
+import type { WorksheetImportResult } from './repositories/worksheet.ts';
 
 export interface AppDependencies {
   readonly sessionRevocations: SessionRevocationStore;
   readonly listProductionRuns: (filters: ProductionRunFilters, role: UserRole) => Promise<ProductionRunListResult>;
   readonly listCatalogs: (role: UserRole) => Promise<CatalogsDto>;
-  readonly importWorksheet?: (sheet: WorksheetImport) => Promise<ImportOutcome>;
+  readonly importWorksheet?: (sheet: WorksheetImport) => Promise<WorksheetImportResult>;
   readonly importCsv?: (fileName: string, csvText: string) => Promise<AdminImportResult>;
   readonly createProductionRun?: (input: CreateManualProductionRunInput) => Promise<{ readonly id: string }>;
   readonly updateProductionRun?: (id: string, input: UpdateProductionRunInput) => Promise<AdminProductionRunDto | null>;
@@ -72,6 +73,9 @@ export async function buildApp({ config, dependencies, now = Date.now }: BuildAp
     if (!isWorksheet(request.body)) return reply.code(400).send({ error: 'Invalid worksheet' });
     if (!dependencies.importWorksheet) return reply.code(503).send({ error: 'OCR unavailable' });
     const result = await dependencies.importWorksheet(request.body);
+    if (result.status === 'schemaNotReady') {
+      return reply.code(503).send({ error: 'OCR requires database migration 010.' });
+    }
     return reply.code(result.status === 'saved' ? 201 : 200).send(result);
   });
   registerProductionRunRoutes(app, authOptions, dependencies);

@@ -74,4 +74,23 @@ describe('SH-1060SE V2', () => {
       await app.close();
     }
   });
+
+  it('връща 503 за валиден импорт преди миграция 010', async () => {
+    const app = await buildApp({
+      config: makeApiConfig(),
+      dependencies: makeDependencies({ importWorksheet: async () => ({ status: 'schemaNotReady' }) }),
+    });
+    try {
+      const admin = await login(app, 'admin-pin');
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/admin/ocr/import',
+        payload: sampleSheet(),
+        headers: { authorization: 'Bearer ' + admin.body.token },
+      });
+      expect(response.statusCode).toBe(503);
+    } finally {
+      await app.close();
+    }
+  });
 });

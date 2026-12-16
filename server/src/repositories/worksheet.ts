@@ -1,11 +1,26 @@
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { getDatabasePool, withDatabaseRole } from '../db/withDatabaseRole.ts';
 import { minutes, orderNumber, type ImportOutcome, type WorksheetImport } from '../../../shared/worksheet.ts';
 
-export function importWorksheet(sheet: WorksheetImport, pool?: Pool): Promise<ImportOutcome> {
-  return withDatabaseRole<ImportOutcome>(
+export type WorksheetImportResult = ImportOutcome | { status: 'schemaNotReady' };
+
+export async function hasWorksheetImportSchema(client: PoolClient): Promise<boolean> {
+  const { rows } = await client.query<{ ready: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1 FROM pg_catalog.pg_attribute
+       WHERE attrelid = to_regclass('public.admin_production_runs')
+         AND attname = 'setup_minutes' AND attnum > 0 AND NOT attisdropped
+     ) AS ready`
+  );
+  return rows[0]?.ready === true;
+}
+
+export function importWorksheet(sheet: WorksheetImport, pool?: Pool): Promise<WorksheetImportResult> {
+  return withDatabaseRole<WorksheetImportResult>(
     'admin',
     async (client) => {
+      if (!await hasWorksheetImportSchema(client)) return { status: 'schemaNotReady' };
+
       // Същото заключване като при ръчно въвеждане, включително за повторен опит.
       await client.query('SELECT pg_advisory_xact_lock($1)', [1145324373]);
       const prior = await client.query('SELECT id FROM public.ocr_scans WHERE document_sha256 = $1', [

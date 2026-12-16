@@ -35,6 +35,31 @@ describe('production-run repository guest access', () => {
   });
 });
 
+describe('admin access before the OCR migration', () => {
+  it('lists existing runs on schema 009 without reading OCR setup columns', async () => {
+    const client = {
+      query: vi.fn(async (statement: string) => {
+        if (statement.includes('count(*)::int AS total_rows')) {
+          return { rows: [{ total_rows: 1, min_date_iso: '2026-03-16', max_date_iso: '2026-03-16' }] };
+        }
+        if (statement.includes('SELECT r.id::text AS id')) {
+          if (statement.includes('r.setup_sheets') || statement.includes('r.setup_minutes')) {
+            throw new Error('column r.setup_sheets does not exist');
+          }
+          return { rows: [adminUpdatedRow] };
+        }
+        return { rows: [] };
+      }),
+      release: vi.fn(),
+    };
+    const pool = { connect: vi.fn(async () => client) } as unknown as Pool;
+
+    const result = await listProductionRuns({}, 'admin', pool);
+
+    expect(result.records).toMatchObject([{ id: 'run-1', orderNumber: 'ORDER-1', isNewDie: null }]);
+  });
+});
+
 describe('manual production-run repository writes', () => {
   it('generates the next numeric run number and recalculates the run indicator', async () => {
     const statements: string[] = [];
@@ -159,10 +184,12 @@ describe('admin production-run mutations', () => {
 
     expect(result).toMatchObject({ id: 'run-1', runNumberRaw: '17', orderNumber: 'ORDER-1' });
     expect(calls[1]?.statement).toBe('SET LOCAL ROLE diecut_admin');
-    expect(calls[2]?.statement).toContain('reported_run_count = CASE');
-    expect(calls[2]?.statement).not.toMatch(/SET[\s\S]*?run_number\s*=/i);
-    expect(calls[2]?.values).toContain(null);
-    expect(calls[2]?.values).toContain(true);
+    const update = calls.find(({ statement }) => statement.includes('WITH updated AS'));
+    expect(update?.statement).toContain('reported_run_count = CASE');
+    expect(update?.statement).not.toMatch(/SET[\s\S]*?run_number\s*=/i);
+    expect(update?.statement).not.toMatch(/setup_(sheets|minutes)|ocr_scan_id/);
+    expect(update?.values).toContain(null);
+    expect(update?.values).toContain(true);
   });
 
   it('returns null when the run to update does not exist', async () => {

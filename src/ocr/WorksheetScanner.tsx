@@ -208,6 +208,9 @@ export function WorksheetScanner({ session, catalogs, locale, onSaved, onExpired
       }
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) onExpired();
+      else if (e instanceof ApiError && e.status === 503) {
+        setError(bg ? 'Записът чрез OCR в момента е недостъпен.' : 'OCR import is currently unavailable.');
+      }
       else
         setError(
           bg
