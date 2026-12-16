@@ -35,6 +35,7 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
+  min-width: 0;
 }
 
 .app-logo {
@@ -945,11 +946,6 @@
 }
 
 @media (max-width: 640px) {
-  .header-actions {
-    flex-wrap: nowrap;
-    white-space: nowrap;
-  }
-
   .date-popover {
     left: 0;
     max-width: min(276px, calc(100vw - 2rem));
@@ -1423,6 +1419,7 @@
 }
 
 .app-nav-link:focus-visible,
+.header-actions button:focus-visible,
 .planning-page button:focus-visible,
 .planning-page summary:focus-visible {
   outline: 3px solid #93c5fd;
@@ -2344,6 +2341,12 @@
   justify-content: center;
 }
 
+@media (max-width: 440px) {
+  .app-nav:has(> :nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 600px) {
   .app-header-inner {
     padding: 0.55rem 0.75rem;
@@ -2368,13 +2371,39 @@
   }
 
   .app-nav {
-    order: 3;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(88px, 100%), 1fr));
     width: 100%;
-    justify-content: center;
   }
 
   .app-nav-link {
-    flex: 1;
+    min-height: 44px;
+    padding-inline: 0.3rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .app-nav-link:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .header-actions {
+    margin-inline-start: auto;
+  }
+
+  .header-actions .lang-switcher,
+  .header-actions .app-logout {
+    height: auto;
+    min-height: 44px;
+  }
+
+  .header-actions .lang-switcher {
+    padding-block: 0;
+  }
+
+  .header-actions .lang-btn {
+    min-width: 44px;
+    min-height: 42px;
   }
 
   .planning-card {
