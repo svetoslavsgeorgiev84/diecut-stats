@@ -582,7 +582,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Непосочено)',
     timeDisclaimerNote:
       'Забележка: „Тиражно време“ и „Отчетно време“ са отделни показатели в отчета; разликата между тях не се тълкува автоматично като престой.',
-    footerNoticePrefix: 'DieCut Stats v2.7.2 — Разработено от ',
+    footerNoticePrefix: 'DieCut Stats v2.7.3 — Разработено от ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Тиражи №',
@@ -913,7 +913,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Unspecified)',
     timeDisclaimerNote:
       'Note: “Run time” and “Reported time” are distinct indicators; their difference is not automatically interpreted as downtime.',
-    footerNoticePrefix: 'DieCut Stats v2.7.2 — Built by ',
+    footerNoticePrefix: 'DieCut Stats v2.7.3 — Built by ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Run # (Тиражи №)',

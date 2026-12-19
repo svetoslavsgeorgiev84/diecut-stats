@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { NormalizedProductionRecord } from '../types/production';
+import { createDefaultFilters } from '../utils/filterState';
+import { filterRecords } from '../utils/metrics';
 import { ChartsSection } from './ChartsSection';
 
 vi.mock('react-chartjs-2', () => ({
@@ -93,6 +95,81 @@ describe('speed factor chart minimum sample size', () => {
     const markup = renderCharts(records);
 
     expect(markup).toContain(TRANSLATIONS.bg.chartFactorImpactTitle);
+  });
+});
+
+describe('die complexity chart minimum sample size', () => {
+  const title = TRANSLATIONS.bg.chartDieComplexityImpactTitle;
+  const labels = TRANSLATIONS.bg.dieComplexityLabels;
+
+  function makeComplexityRecords(standard: number, complex: number): NormalizedProductionRecord[] {
+    return [
+      ...Array.from({ length: standard }, (_, index) => ({
+        ...makeRecord(`standard-${index}`, false),
+        dieComplexity: 'standard' as const,
+      })),
+      ...Array.from({ length: complex }, (_, index) => ({
+        ...makeRecord(`complex-${index}`, false),
+        dieComplexity: 'complex' as const,
+      })),
+    ];
+  }
+
+  it.each([
+    [0, 0],
+    [50, 50],
+    [99, 99],
+  ])('hides the card with %i standard and %i complex runs', (standard, complex) => {
+    const markup = renderCharts(makeComplexityRecords(standard, complex));
+
+    expect(markup).not.toContain(title);
+    expect(markup).not.toContain(`data-chart-labels="${labels.standard}|${labels.complex}"`);
+  });
+
+  it.each([
+    [100, 0],
+    [0, 100],
+    [100, 15],
+    [150, 80],
+    [100, 100],
+  ])('shows both categories with %i standard and %i complex runs', (standard, complex) => {
+    const markup = renderCharts(makeComplexityRecords(standard, complex));
+
+    expect(markup).toContain(title);
+    expect(markup).toContain(
+      `data-chart-labels="${labels.standard}|${labels.complex}" data-chart-values="${standard ? 50 : 0}|${complex ? 50 : 0}"`
+    );
+  });
+
+  it.each<[string, Partial<NormalizedProductionRecord>]>([
+    ['unknown historical complexity', { dieComplexity: null }],
+    ['setup-only record', { isSetupOnly: true, isMySetup: true }],
+    ['record from another machine', { machine: 'Other machine', machineId: 'machine-2' }],
+    ['missing sheets', { sheets: null }],
+    ['zero sheets', { sheets: 0 }],
+    ['negative sheets', { sheets: -1 }],
+    ['missing run time', { runDurationHours: null }],
+    ['zero run time', { runDurationHours: 0 }],
+    ['negative run time', { runDurationHours: -1 }],
+  ])('excludes %s from the threshold', (_label, excludedFields) => {
+    const records = makeComplexityRecords(99, 0);
+    const excluded = { ...makeRecord('excluded', false), dieComplexity: 'standard' as const, ...excludedFields };
+
+    expect(renderCharts([...records, excluded])).not.toContain(title);
+  });
+
+  it('hides below the threshold after filtering and reappears when the filter is cleared', () => {
+    const records = [
+      ...makeComplexityRecords(99, 15),
+      { ...makeRecord('other-material', false), dieComplexity: 'standard' as const, material: 'Paper' },
+    ];
+    const defaultFilters = createDefaultFilters(null, null);
+    const renderFiltered = (material: string) =>
+      renderCharts(filterRecords(records, { ...defaultFilters, material }));
+
+    expect(renderFiltered('')).toContain(title);
+    expect(renderFiltered('Board')).not.toContain(title);
+    expect(renderFiltered('')).toContain(title);
   });
 });
 

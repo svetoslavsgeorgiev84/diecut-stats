@@ -55,6 +55,7 @@ declare module 'chart.js' {
 const CHART_LABEL_FONT_FAMILY =
   'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 const SPEED_FACTOR_MACHINE = 'SH-1060SE';
+const MIN_DIE_COMPLEXITY_RUN_COUNT = 100;
 
 const barValueLabelsPlugin: Plugin<'bar'> = {
   id: 'barValueLabels',
@@ -403,8 +404,8 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
     () => computeDieComplexityStats(records, SPEED_FACTOR_MACHINE),
     [records]
   );
-  const hasDieComplexityRecords = records.some(
-    (record) => record.machine === SPEED_FACTOR_MACHINE && record.dieComplexity !== null
+  const hasDieComplexityData = dieComplexityStats.some(
+    ({ runCount }) => runCount >= MIN_DIE_COMPLEXITY_RUN_COUNT
   );
 
   const aggregatedMetrics = useMemo(
@@ -1608,7 +1609,7 @@ export function ChartsSection({ records, machineColorMap, locale, t }: ChartsSec
           </article>
         )}
 
-        {hasDieComplexityRecords && (
+        {hasDieComplexityData && (
           <article className="chart-card chart-card-wide">
             <div className="chart-card-header chart-card-header-split">
               <h3 className="chart-title">{t.chartDieComplexityImpactTitle}</h3>
