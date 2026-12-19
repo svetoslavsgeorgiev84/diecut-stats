@@ -31,6 +31,7 @@ import { RecordsTable } from './components/RecordsTable';
 import { downloadRecordsCsv } from './utils/csvExport';
 import { PinGateModal } from './components/PinGateModal';
 import { ProductionRunForm } from './components/ProductionRunForm';
+import { RunSaveFeedback } from './components/RunSaveToast';
 import { CreditsPhotoModal } from './components/CreditsPhotoModal';
 import './App.css';
 import { WorksheetScanner } from './ocr/WorksheetScanner';
@@ -111,6 +112,7 @@ export default function App() {
     resolvePageFromHash(window.location.hash, authSession?.role ?? null).page
   );
   const filterSessionToken = useRef<string | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
   const previousDateBoundsRef = useRef<DateBounds | null>(null);
   const [loadState, setLoadState] = useState<LoadState>({ status: 'idle' });
   const [catalogs, setCatalogs] = useState<ApiCatalogs | null>(null);
@@ -121,7 +123,6 @@ export default function App() {
   const [importSummary, setImportSummary] = useState<ApiImportSummary | null>(null);
   const [importError, setImportError] = useState('');
   const [isSavingManualRun, setIsSavingManualRun] = useState(false);
-  const [manualRunMessage, setManualRunMessage] = useState('');
   const [manualRunError, setManualRunError] = useState('');
   const [editingRecord, setEditingRecord] = useState<NormalizedProductionRecord | null>(null);
   const [deletingRecord, setDeletingRecord] = useState<NormalizedProductionRecord | null>(null);
@@ -278,22 +279,22 @@ export default function App() {
   }, [authSession, clearExpiredSession, t.importUploadError]);
 
   const handleManualRun = useCallback(async (input: ManualProductionRunInput) => {
-    if (!authSession || authSession.role !== 'admin') return;
+    if (!authSession || authSession.role !== 'admin') return false;
     setIsSavingManualRun(true);
     setImportSummary(null);
-    setManualRunMessage('');
     setManualRunError('');
     try {
       await createManualRun(input, authSession);
-      setManualRunMessage(t.manualRunSaved);
       setReloadNonce((nonce) => nonce + 1);
+      return true;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) clearExpiredSession();
       else setManualRunError(t.manualRunError);
+      return false;
     } finally {
       setIsSavingManualRun(false);
     }
-  }, [authSession, clearExpiredSession, t.manualRunError, t.manualRunSaved]);
+  }, [authSession, clearExpiredSession, t.manualRunError]);
 
   const refreshProductionRuns = useCallback(async () => {
     if (!authSession || authSession.role !== 'admin' || !catalogs) return;
@@ -438,6 +439,7 @@ export default function App() {
 
       <div className={authSession === null ? 'app-locked-blur' : undefined} aria-hidden={authSession === null}>
         <Header
+          ref={headerRef}
           locale={locale}
           activePage={activePage}
           onLocaleChange={setLocale}
@@ -457,24 +459,39 @@ export default function App() {
               onFileSelected={(file) => { void handleFileSelected(file); }}
             />
           )}
-          {activePage === 'entry' && authSession?.role === 'admin' && catalogs && (
-            <WorksheetScanner session={authSession} catalogs={catalogs} locale={locale}
-              onExpired={clearExpiredSession} onSaved={refreshProductionRuns} />
-          )}
-          {activePage === 'entry' && role === 'admin' && dataWarnings.length > 0 && (
-            <WarningsPanel warnings={dataWarnings} locale={locale} t={t} />
-          )}
-          {activePage === 'entry' && role === 'admin' && catalogs && (
-            <ProductionRunForm
-              catalogs={catalogs}
-              records={loadState.status === 'ready' ? loadState.dataset.records : []}
-              locale={locale}
-              t={t}
-              isSaving={isSavingManualRun}
-              message={manualRunMessage}
-              error={manualRunError}
-              onSubmit={handleManualRun}
-            />
+          {activePage === 'entry' && authSession?.role === 'admin' && (
+            <RunSaveFeedback locale={locale} headerRef={headerRef} key={authSession.token}>
+              {(showSaved) => (
+                <>
+                  {catalogs && (
+                    <WorksheetScanner
+                      session={authSession}
+                      catalogs={catalogs}
+                      locale={locale}
+                      onExpired={clearExpiredSession}
+                      onSaved={showSaved}
+                      onRefresh={refreshProductionRuns}
+                    />
+                  )}
+                  {dataWarnings.length > 0 && <WarningsPanel warnings={dataWarnings} locale={locale} t={t} />}
+                  {catalogs && (
+                    <ProductionRunForm
+                      catalogs={catalogs}
+                      records={loadState.status === 'ready' ? loadState.dataset.records : []}
+                      locale={locale}
+                      t={t}
+                      isSaving={isSavingManualRun}
+                      error={manualRunError}
+                      onSubmit={async (input) => {
+                        const saved = await handleManualRun(input);
+                        if (saved) showSaved(1);
+                        return saved;
+                      }}
+                    />
+                  )}
+                </>
+              )}
+            </RunSaveFeedback>
           )}
           {loadState.status === 'loading' && <div className="module-loading" role="status">{t.planningLoading}</div>}
 

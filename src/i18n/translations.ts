@@ -232,7 +232,9 @@ export interface TranslationDictionary {
   readonly manualRunDate: string;
   readonly manualRunSubmit: string;
   readonly manualRunSaving: string;
-  readonly manualRunSaved: string;
+  readonly productionRunSaved: string;
+  readonly productionRunsSaved: string;
+  readonly closeNotification: string;
   readonly manualRunError: string;
   readonly manualRunOperator: string;
   readonly manualRunShift: string;
@@ -526,7 +528,9 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     manualRunDate: 'Дата',
     manualRunSubmit: 'Запиши тиража',
     manualRunSaving: 'Записване…',
-    manualRunSaved: 'Тиражът е записан.',
+    productionRunSaved: 'Тиражът е записан успешно.',
+    productionRunsSaved: 'Успешно записани {count} тиража.',
+    closeNotification: 'Затвори известието',
     manualRunError: 'Тиражът не можа да бъде записан. Проверете въведените данни.',
     manualRunOperator: 'Оператор',
     manualRunShift: 'Смяна',
@@ -578,7 +582,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Непосочено)',
     timeDisclaimerNote:
       'Забележка: „Тиражно време“ и „Отчетно време“ са отделни показатели в отчета; разликата между тях не се тълкува автоматично като престой.',
-    footerNoticePrefix: 'DieCut Stats v2.7.1 — Разработено от ',
+    footerNoticePrefix: 'DieCut Stats v2.7.2 — Разработено от ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Тиражи №',
@@ -855,7 +859,9 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     manualRunDate: 'Date',
     manualRunSubmit: 'Save run',
     manualRunSaving: 'Saving…',
-    manualRunSaved: 'Production run saved.',
+    productionRunSaved: 'Production run saved successfully.',
+    productionRunsSaved: '{count} production runs saved successfully.',
+    closeNotification: 'Close notification',
     manualRunError: 'The run could not be saved. Check the entered data.',
     manualRunOperator: 'Operator',
     manualRunShift: 'Shift',
@@ -907,7 +913,7 @@ export const TRANSLATIONS: Readonly<Record<Locale, TranslationDictionary>> = {
     unspecifiedCategory: '(Unspecified)',
     timeDisclaimerNote:
       'Note: “Run time” and “Reported time” are distinct indicators; their difference is not automatically interpreted as downtime.',
-    footerNoticePrefix: 'DieCut Stats v2.7.1 — Built by ',
+    footerNoticePrefix: 'DieCut Stats v2.7.2 — Built by ',
     footerNoticeSuffix: '.',
     columns: {
       runNumber: 'Run # (Тиражи №)',

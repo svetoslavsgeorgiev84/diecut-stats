@@ -18,7 +18,8 @@ interface Props {
   catalogs: ApiCatalogs;
   locale: Locale;
   onExpired: () => void;
-  onSaved: () => Promise<void>;
+  onSaved: (count: number) => void;
+  onRefresh: () => Promise<void>;
 }
 
 function Preview({ blob, alt }: { blob: Blob; alt: string }) {
@@ -48,7 +49,7 @@ function totalTime(row: WorksheetRow) {
   return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 }
 
-export function WorksheetScanner({ session, catalogs, locale, onSaved, onExpired }: Props) {
+export function WorksheetScanner({ session, catalogs, locale, onSaved, onRefresh, onExpired }: Props) {
   const worker = useRef<Worker | null>(null);
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
@@ -56,7 +57,7 @@ export function WorksheetScanner({ session, catalogs, locale, onSaved, onExpired
   const [reading, setReading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
+  const [alreadySavedMessage, setAlreadySavedMessage] = useState('');
   const [duplicates, setDuplicates] = useState<number[]>([]);
   const [headerChecked, setHeaderChecked] = useState(false);
   const bg = locale === 'bg';
@@ -94,7 +95,7 @@ export function WorksheetScanner({ session, catalogs, locale, onSaved, onExpired
     setHeaderChecked(false);
     setDuplicates([]);
     setError('');
-    setMessage('');
+    setAlreadySavedMessage('');
   }
   function start(file?: File) {
     if (!file) return;
@@ -197,14 +198,12 @@ export function WorksheetScanner({ session, catalogs, locale, onSaved, onExpired
         );
       } else {
         clear();
-        setMessage(
-          result.status === 'saved'
-            ? (bg ? 'Записани редове: ' : 'Saved rows: ') + result.count
-            : bg
-              ? 'Тази снимка вече е записана.'
-              : 'This image has already been saved.'
-        );
-        await onSaved();
+        if (result.status === 'saved') {
+          onSaved(result.count);
+        } else {
+          setAlreadySavedMessage(bg ? 'Тази снимка вече е записана.' : 'This image has already been saved.');
+        }
+        await onRefresh();
       }
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) onExpired();
@@ -397,7 +396,7 @@ export function WorksheetScanner({ session, catalogs, locale, onSaved, onExpired
             : 'Include all four markers. The photo stays on this device.'}
         </p>
       )}
-      {message && <strong role="status">{message}</strong>}
+      {alreadySavedMessage && <strong role="status">{alreadySavedMessage}</strong>}
       {scan && (
         <fieldset disabled={saving}>
           <p>

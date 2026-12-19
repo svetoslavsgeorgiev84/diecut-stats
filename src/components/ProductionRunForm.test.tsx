@@ -169,9 +169,8 @@ describe('admin manual production form', () => {
         locale="bg"
         t={TRANSLATIONS.bg}
         isSaving={false}
-        message=""
         error=""
-        onSubmit={async () => undefined}
+        onSubmit={async () => true}
       />
     );
 
@@ -300,9 +299,8 @@ describe('admin manual production form', () => {
         locale="en"
         t={TRANSLATIONS.en}
         isSaving={false}
-        message=""
         error=""
-        onSubmit={async () => undefined}
+        onSubmit={async () => true}
       />
     );
 
@@ -320,9 +318,8 @@ describe('admin manual production form', () => {
         locale="bg"
         t={TRANSLATIONS.bg}
         isSaving={false}
-        message=""
         error=""
-        onSubmit={async () => undefined}
+        onSubmit={async () => true}
       />
     );
 

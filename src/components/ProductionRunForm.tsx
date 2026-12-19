@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { ApiCatalogs, UpdateProductionRunInput } from '../api/client';
 import { formatHoursAsClock, formatInteger } from '../i18n/formatters';
@@ -22,8 +22,7 @@ type ProductionRunFormProps = ProductionRunFormBaseProps & (
   | {
       readonly mode?: 'create';
       readonly records?: readonly NormalizedProductionRecord[];
-      readonly message: string;
-      readonly onSubmit: (input: ManualProductionRunInput) => Promise<void>;
+      readonly onSubmit: (input: ManualProductionRunInput) => Promise<boolean>;
     }
   | {
       readonly mode: 'edit';
@@ -225,7 +224,7 @@ export function ProductionRunForm(props: ProductionRunFormProps) {
     [catalogs.materials]
   );
 
-  const resetForm = useCallback(() => {
+  function resetForm() {
     setProductionDate(localDateValue());
     setProcessId(defaultProcessId(catalogs));
     setMachineId(defaultMachineId(catalogs));
@@ -251,12 +250,7 @@ export function ProductionRunForm(props: ProductionRunFormProps) {
     setNotes('');
     setFormError('');
     setPendingDuplicate(null);
-  }, [catalogs]);
-
-  const creationMessage = props.mode === 'edit' ? '' : props.message;
-  useEffect(() => {
-    if (creationMessage) resetForm();
-  }, [creationMessage, resetForm]);
+  }
 
   useEffect(() => {
     if (pendingDuplicate === null) return;
@@ -327,14 +321,18 @@ export function ProductionRunForm(props: ProductionRunFormProps) {
       return;
     }
 
-    void props.onSubmit(input);
+    void submitCreate(input);
   };
+
+  async function submitCreate(input: ManualProductionRunInput) {
+    if (props.mode !== 'edit' && await props.onSubmit(input)) resetForm();
+  }
 
   const handleConfirmDuplicate = () => {
     if (props.mode === 'edit' || pendingDuplicate === null) return;
     const { input } = pendingDuplicate;
     setPendingDuplicate(null);
-    void props.onSubmit(input);
+    void submitCreate(input);
   };
 
   const livePreview = calculateManualRunLivePreview(
@@ -599,7 +597,6 @@ export function ProductionRunForm(props: ProductionRunFormProps) {
         </label>
 
         {(formError || error) && <p className="pin-gate-error" role="alert">{formError || error}</p>}
-        {props.mode !== 'edit' && props.message && <p className="manual-run-success" role="status">{props.message}</p>}
         <div className="entry-footer">
           {props.mode === 'edit'
             ? <button type="button" className="secondary-btn" disabled={isSaving} onClick={props.onCancel}>{t.cancel}</button>

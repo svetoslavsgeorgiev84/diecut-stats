@@ -1,7 +1,9 @@
+import type { Ref } from 'react';
 import type { AppPage, Locale, UserRole } from '../types/production';
 import type { TranslationDictionary } from '../i18n/translations';
 
 interface HeaderProps {
+  readonly ref?: Ref<HTMLElement>;
   readonly locale: Locale;
   readonly activePage: AppPage;
   readonly onLocaleChange: (locale: Locale) => void;
@@ -10,9 +12,9 @@ interface HeaderProps {
   readonly onLogout: () => void;
 }
 
-export function Header({ locale, activePage, onLocaleChange, t, role, onLogout }: HeaderProps) {
+export function Header({ ref, locale, activePage, onLocaleChange, t, role, onLogout }: HeaderProps) {
   return (
-    <header className="app-header">
+    <header ref={ref} className="app-header">
       <div className="app-header-inner">
         <div className="app-brand">
           <div className="app-logo" aria-hidden="true">

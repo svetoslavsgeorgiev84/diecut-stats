@@ -390,19 +390,100 @@
 }
 
 .entry-notes,
-.manual-run-form .pin-gate-error,
-.manual-run-success {
+.manual-run-form .pin-gate-error {
   width: 100%;
 }
 
-.manual-run-form .pin-gate-error,
-.manual-run-success {
+.manual-run-form .pin-gate-error {
   margin: 0;
 }
 
-.manual-run-success {
-  color: #047857;
+.run-save-toast {
+  position: fixed;
+  z-index: 80;
+  inset-inline-end: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  inline-size: max-content;
+  max-inline-size: calc(100% - 2.5rem);
+  padding: 0.25rem 0.35rem 0.25rem 0.85rem;
+  border: 1px solid #a7f3d0;
+  border-radius: var(--radius-md);
+  background: #ecfdf5;
+  color: #065f46;
+  box-shadow: var(--shadow-md);
+  font-size: 0.875rem;
   font-weight: 600;
+  pointer-events: none;
+  animation: run-save-toast-in 220ms ease-out;
+}
+
+.run-save-toast-icon {
+  font-size: 1.1rem;
+}
+
+.run-save-toast button {
+  flex: none;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.run-save-toast button:hover {
+  background: #d1fae5;
+}
+
+.run-save-toast button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.run-save-toast[data-closing] {
+  opacity: 0;
+  animation: run-save-toast-out 220ms ease-in;
+}
+
+.run-save-toast[data-closing] button {
+  pointer-events: none;
+}
+
+@keyframes run-save-toast-in {
+  from { opacity: 0; transform: translateY(-0.3rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes run-save-toast-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-0.3rem); }
+}
+
+@media (max-width: 600px) {
+  .run-save-toast {
+    inset-inline: 0.75rem;
+    max-inline-size: calc(100% - 1.5rem);
+    margin-inline: auto;
+  }
+
+  .run-save-toast button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-save-toast,
+  .run-save-toast[data-closing] {
+    animation: none;
+  }
 }
 
 .entry-footer {
